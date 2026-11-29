@@ -103,6 +103,7 @@ tr.cl{cursor:pointer}tr.cl:hover{background:var(--surface2)}
 .drow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:7px;cursor:pointer}
 .drow .hr{font-family:var(--display);font-weight:800;font-size:14px;min-width:92px}.drow .ic{font-size:22px}.drow.on{border:2px solid var(--brand);box-shadow:0 6px 16px rgba(249,115,22,.18)}.drow.ok,.drow.no{opacity:.6}.drow.pul{background:var(--crit-bg);border-color:var(--crit)}.drow.ag{border-color:var(--brand)}.drow.alm{background:var(--warn-bg);border-style:dashed;cursor:default}
 .fpill{display:inline-block;background:#2563eb;color:#fff;font-weight:900;font-size:12px;letter-spacing:.06em;border-radius:999px;padding:4px 10px;vertical-align:middle;box-shadow:0 4px 10px rgba(37,99,235,.3)}
+body.consulta #etapa > .btn{display:none}
 .home{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.hbtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;cursor:pointer;min-height:132px;box-shadow:0 6px 18px rgba(43,26,16,.06)}
 .hbtn{position:relative;overflow:hidden;transition:transform .15s,box-shadow .2s}.hbtn::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#f97316,#fb923c,#38bdf8);opacity:.85}.hbtn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(249,115,22,.18)}
 .hbtn .hic{font-size:26px;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#1c1917;box-shadow:inset 0 0 0 1px #3f3a36,0 6px 14px rgba(28,25,23,.25)}.hbtn b{font-size:16px;font-family:var(--display)}.hbtn small{color:var(--muted);font-size:12px;line-height:1.35}.hbtn.crit{border:2px solid var(--crit)}.hbtn.warn{border:2px solid var(--warn)}.hbtn:active{transform:scale(.98)}
@@ -134,7 +135,8 @@ const S = {view:"hoje", data:"", fil:{}, hist:null};
 const TURNOS = {manha:"☀️ Manhã", tarde:"🌤️ Tarde", noite:"🌙 Noite"};
 const FUNCOES = ["Limpeza", "Triagem", "Manutenção", "Serviços gerais"];
 const ST = {pendente:["🔴 Pendente", "p-pend"], atrasado:["🔴 Atrasado", "p-atr"], andamento:["🟡 Em andamento", "p-and"], concluido:["🟢 Concluído", "p-ok"], concluido_obs:["⚠️ Concluído c/ observação", "p-obs"], nao_realizado:["❌ Não realizado", "p-no"], sem_registro:["❌ Não realizado · sem registro", "p-no"], futuro:["⏳ Programado", "p-fut"], agora:["🔵 Hora de fazer", "p-and"], estourado:["⏰ Passou do horário", "p-atr"]};
-const MOTIVOS = ["Falta de material", "Local ocupado", "Problema estrutural", "Serviço impedido", "Falta de acesso", "Outro"];
+const MOTIVOS = ["Falta de tempo operacional", "Falta de material", "Local ocupado", "Problema estrutural", "Manutenção", "Serviço impedido", "Falta de acesso", "Outro"];
+const MOT_TEMPO = ["Serviço maior que o previsto", "Local muito sujo", "Falta de material", "Local ocupado", "Problema estrutural", "Necessidade de manutenção", "Deslocamento", "Outra situação"];
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const FOTO = {nao:"Sem foto", sim:"📷 Foto obrigatória", antes_depois:"📷 Foto antes e depois"};
 let toastT;
@@ -354,9 +356,11 @@ async function adiantaProxima(x){
 function pedeMaisTempo(id){
   const x = linhaDe(id); if (!x) return; const A = almoco(x.resp), B = blocoDe(x, A);
   openSheet(`<h2>⏱️ Mais tempo · ${esc(x.s.nome)}</h2><p class="meta">Hoje até ${hm(x.s.horario_fim)}. As próximas etapas descem junto. O ${B.fim === A.para ? "almoço (" + A.ini + ") não muda" : "fim do dia é o limite"}.</p>
+    <label class="f">Por que precisa de mais tempo?<select id="mtM" class="inp"><option value="">Escolha o motivo…</option>${MOT_TEMPO.map(m => `<option>${m}</option>`).join("")}</select></label>
     <div class="row">${[10, 15, 20, 30].map(n => `<button class="btn pri" style="flex:1" onclick="maisTempo(${id},${n})">+${n} min</button>`).join("")}</div>`);
 }
 async function maisTempo(id, n){
+  const mot = ($("#mtM") || {}).value; if ($("#mtM") && !mot) return toast("Escolha o motivo.");
   const x = linhaDe(id); if (!x) return; const A = almoco(x.resp), B = blocoDe(x, A), lim = minHM(B.fim);
   const L = linhasDia(hoje()).filter(y => y.resp === x.resp && hm(y.s.horario) >= B.ini && hm(y.s.horario) < B.fim), i = L.findIndex(y => y.s.id === id), itens = [];
   const resto = L.slice(i + 1).filter(y => !y.reg && !FINAL(y.st));   /* cada próxima fica com pelo menos 5 min, sem se chocar */
@@ -370,7 +374,7 @@ async function maisTempo(id, n){
     itens.push({id:y.s.id, ini:hmMin(ni), fim:hmMin(nf)}); fimAnt = nf;
   }
   closeSheet();
-  if (await gravaHorarios(itens, "mais tempo +" + n + " min: " + x.s.nome)) toast("⏱️ +" + n + " min em " + x.s.nome + (itens.length > 1 ? ". As próximas desceram." : ".") + (aperto.length ? " ⚠️ Ficou apertado: " + aperto.join(", ") + "." : "") + " O almoço não muda.");
+  if (await gravaHorarios(itens, "mais tempo +" + n + " min: " + x.s.nome + (mot ? " · " + mot : ""))) toast("⏱️ +" + n + " min em " + x.s.nome + (itens.length > 1 ? ". As próximas desceram." : ".") + (aperto.length ? " ⚠️ Ficou apertado: " + aperto.join(", ") + "." : "") + " O almoço não muda.");
 }
 async function liberaEtapa(id, d, uid, sem){
   try { await api("POST", "/rest/v1/ck_ajustes?on_conflict=servico_id,data", {filial:S.filial, servico_id:id, data:d, responsavel:uid, liberado:true}, {prefer:"resolution=merge-duplicates,return=minimal"}); if (!sem) { closeSheet(); await atualizaDia(); render(); } toast("🔓 Etapa liberada para " + nomeU(uid) + "."); return true; }
@@ -470,9 +474,14 @@ async function mostraFotos(el, fotos){
 }
 
 /* ================= render ================= */
+function bannerConsulta(){
+  const j = S.consulta; if (!j) return "";
+  const t = {fora_local:`🔴 Você está fora do local autorizado (${j.distancia} m). Para iniciar ou concluir, esteja no posto.`, sem_gps:"🔴 Localização desligada. Ligue o GPS para executar as tarefas.", encerrada:"🔒 Expediente de hoje encerrado. Só consulta.", descanso:"🔒 Horário de descanso. Só consulta."}[j.erro] || "🔒 Só consulta.";
+  return `<div class="ban crit" style="font-weight:700">${t}<div class="meta" style="color:inherit;font-weight:400">Modo consulta: dá para ver a escala e o seu dia, pedir material e avisar a administração.</div>${["fora_local", "sem_gps"].includes(j.erro) ? `<button class="btn sm" style="margin-top:6px" onclick="abrirJornada().then(()=>{toast(S.consulta?'Ainda fora do local.':'🟢 Local autorizado.');render()})">📍 Estou no posto: verificar de novo</button>` : ""}</div>`;
+}
 function render(){
-  if (!S.perfil) return;
-  if (S.papel === "colaborador") { $("#tabs").innerHTML = `<div class="tabs">${[["hoje", "✅ Minhas etapas"], ["mat", "📦 Pedir material"]].map(([k, t]) => `<button class="${S.view === k ? "on" : ""}" onclick="S.view='${k}';render()">${t}</button>`).join("")}</div>`; return S.view === "mat" ? telaMatColab() : telaColab(); }
+  if (!S.perfil) return; document.body.classList.toggle("consulta", !!S.consulta);
+  if (S.papel === "colaborador") { $("#tabs").innerHTML = `<div class="tabs">${[["hoje", "✅ Minhas etapas"], ["mat", "📦 Material e avisos"]].map(([k, t]) => `<button class="${S.view === k ? "on" : ""}" onclick="S.view='${k}';render()">${t}</button>`).join("")}</div>`; return S.view === "mat" ? telaMatColab() : telaColab(); }
   const tabs = S.admin ? [["inicio", "🏠 Início"], ["hoje", "📊 Hoje"], ["dem", "📌 Demandas extras"], ["mat", "📦 Materiais" + (S.nPed ? " (" + S.nPed + ")" : "")], ["hist", "📜 Histórico"], ["serv", "🧹 Etapas"], ["equipe", "👥 Equipe"], ["escala", "📅 Escala"], ["epi", "🦺 EPI"], ["cfg", "⚙️ Config"]]
     : [["inicio", "🏠 Início"], ["hoje", "📊 Demandas do dia"], ["dem", "📌 Demandas extras"], ["epi", "🦺 EPI"]];
   if (!tabs.some(t => t[0] === S.view)) S.view = S.admin ? "inicio" : "hoje";
@@ -494,10 +503,10 @@ function telaColab(){
   const C = cafe(), temCafe = C.min && (P.turno || "manha") === "manha", cafRow = `<div class="drow alm"><span class="hr">${C.ini}–${C.fim}</span><span class="ic">☕</span><span style="flex:1"><b>Café</b><div class="meta">${C.min} minutos · todo dia</div></span></div>`;
   let rows = "", alm = !A.min, caf = !temCafe; L.forEach((x, i) => { if (!caf && hm(x.s.horario) >= C.ini) { rows += cafRow; caf = true; } if (!alm && hm(x.s.horario) >= A.ini) { rows += almRow; alm = true; } const [ic, t, c] = est(x); rows += `<button class="drow ${c} ${i === S.etIdx ? "on" : ""}" onclick="S.etIdx=${i};render();scrollTo(0,0)"><span class="hr">${janela(x.s)}</span><span class="ic">${ic}</span><span style="flex:1;min-width:0"><b>${esc(x.s.nome)}</b><div class="meta">📍 ${esc(x.local)} · ${t}</div></span></button>`; }); if (!caf && L.length) rows += cafRow; if (!alm && L.length) rows += almRow;
   const almBan = A.min && ag >= addMin(A.para, -10) && ag < A.fim ? `<div class="ban warn" style="font-size:16px;font-weight:700">🍽️ ${ag < A.para ? "Às " + A.para + " pare e vá bater o ponto. Almoço às " + A.ini + "." : ag < A.ini ? "Pare agora e vá bater o ponto!" : "Hora do almoço até " + A.fim + ". Bom almoço!"}</div>` : "";
-  $("#app").innerHTML = `<div class="cbox"><div class="ola">${h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}, ${esc((P.nome || "").split(" ")[0])}! 👋</div>
+  $("#app").innerHTML = bannerConsulta() + `<div class="cbox"><div class="ola">${h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}, ${esc((P.nome || "").split(" ")[0])}! 👋</div>
       <div class="cpct"><b>${pct}%</b><span class="meta">do seu dia feito · ${feitas} de ${L.length} tarefas</span></div><div class="bar big"><i style="width:${pct}%"></i></div>
       <div class="row" style="margin-top:10px"><button class="btn sm" style="margin:0" onclick="verMeuDia()">🕐 Minhas horas (${hhmm(H.reg)} de ${hhmm(H.meta)})</button></div></div>
-    ${almBan}${temCafe && ag >= C.ini && ag < C.fim ? `<div class="ban info" style="font-size:16px;font-weight:700">☕ Hora do café até ${C.fim}.</div>` : ""}
+    ${almBan}${(() => { const cb = L.filter(x => x.rr && x.rr.cobertura), de = [...new Set(cb.map(x => nomeU(x.rr.de)))]; return cb.length ? `<div class="ban warn" style="font-weight:700">⚠️ COBERTURA DE FOLGA: hoje você está cobrindo as atividades de ${esc(de.join(", "))} (${cb.length} etapa${cb.length > 1 ? "s" : ""}).</div>` : ""; })()}${temCafe && ag >= C.ini && ag < C.fim ? `<div class="ban info" style="font-size:16px;font-weight:700">☕ Hora do café até ${C.fim}.</div>` : ""}
     ${emFolga(P.user_id, d) ? `<div class="cbox" style="text-align:center;background:#2563eb;color:#fff;border:0"><div style="font-size:40px">${/férias/.test(emFolga(P.user_id, d).tipo) ? "🌴" : "🏖️"}</div><div style="font-family:var(--display);font-size:26px;font-weight:900">HOJE É SUA ${esc(emFolga(P.user_id, d).tipo.toUpperCase())}</div><div>Bom descanso!</div></div>` : ""}
     ${dem.length ? `<button class="ban warn" style="width:100%;text-align:left;cursor:pointer;font:inherit;font-weight:700" onclick="verDemandas()">📌 ${dem.length === 1 ? "1 demanda extra" : dem.length + " demandas extras"} para você · toque para ver</button>` : ""}
     ${L.length && atualI < 0 ? telaFimDia(H) : ""}
@@ -551,6 +560,7 @@ const linhaDe = id => linhasDia(hoje()).find(x => x.s.id === id);
 function regBase(x){ const P = S.perfil; return {filial:S.filial, servico_id:x.s.id, data:x.d, user_id:P.user_id, colaborador:P.nome, servico:x.s.nome, local:x.local, horario_previsto:hm(x.s.horario), horario_fim:hm(x.s.horario_fim) || null, cobertura:!!x.rr.cobertura}; }
 let fotosTmp = [];
 function iniciar(id){
+  if (S.consulta) return toast("🔴 Fora do local autorizado: execução bloqueada.");
   const x = linhaDe(id); if (!x) return;
   const L = linhasDia(hoje()).filter(y => y.resp === S.perfil.user_id), i = L.findIndex(y => y.s.id === id), antes = L.slice(0, i).find(y => !FINAL(y.st) && !pulada(y));
   if (pulada(x)) return toast("⏰ O horário desta etapa passou: toque em \"Não deu tempo\" para escrever a observação e assinar.");
@@ -583,6 +593,7 @@ async function pegaFoto(inp, tipo, camera){
   inp.value = "";
 }
 function finalizar(id, nao, soNao){
+  if (S.consulta) return toast("🔴 Fora do local autorizado: execução bloqueada.");
   const x = linhaDe(id); if (!x) return; fotosTmp = []; const marc = LS.get(passosKey(x), []);
   const passos = x.s.passos || [], fim = hm(x.s.horario_fim), atrasado = fim && agoraHM() > addMin(fim, tolerancia());
   const pede = x.s.foto === "antes_depois" ? slotFoto("depois", "📷 Fotos de DEPOIS (obrigatório pelo menos 1)") : slotFoto("foto", x.s.foto === "sim" ? "📷 Fotos da etapa pronta (obrigatório pelo menos 1)" : "📷 Fotos da etapa pronta (opcional)");
@@ -763,13 +774,23 @@ async function linhasPeriodo(ini, fim){
   for (const d of dias) { S.fil[d] = {...(S.fil[d] || {}), reg:(rg || []).filter(r => r.data === d), aj:(aj || []).filter(a => a.data === d), ab:(ab || []).filter(a => a.data === d)}; out.push(...linhasDia(d)); }
   return out;
 }
+function tempoReal(){
+  const L = (S.hist || {}).L; if (!L) return toast("Busque um período primeiro.");
+  const G = {};
+  for (const x of L) { const s0 = (S.servicos || []).find(z => z.id === x.s.id) || x.s, k = s0.id, g = G[k] = G[k] || {s:s0, reais:[], falta:0, mais:0};
+    if (x.reg && x.reg.iniciado_em && x.reg.concluido_em && ["concluido", "concluido_obs"].includes(x.reg.status)) { const m = Math.round((new Date(x.reg.concluido_em) - new Date(x.reg.iniciado_em)) / 60000); if (m > 0 && m < 600) g.reais.push(m); }
+    if (x.reg && /Falta de tempo/.test(x.reg.motivo || "")) g.falta++; }
+  const R = Object.values(G).map(g => { const prev = g.s.horario_fim ? minEntre(hm(g.s.horario), hm(g.s.horario_fim)) : null, med = g.reais.length ? Math.round(g.reais.reduce((a, b) => a + b, 0) / g.reais.length) : null; return {...g, prev, med, dif:prev != null && med != null ? med - prev : null}; }).sort((a, b) => Math.abs(b.dif || 0) - Math.abs(a.dif || 0));
+  openSheet(`<h2>⏱️ Tempo previsto x real</h2><p class="meta">${dBR(S.hist.ini)} a ${dBR(S.hist.fim)} · média do tempo entre o início e a conclusão. O sistema só recomenda: quem muda o horário é você.</p>
+    <div style="overflow-x:auto"><table><tr><th>Etapa</th><th>Previsto</th><th>Real (média)</th><th>Dif.</th><th>Vezes</th><th></th></tr>${R.map(g => `<tr><td>${esc(g.s.nome)}<div class="meta">${esc(g.s.responsavel ? nomeU(g.s.responsavel) : g.s.funcao || "")}${g.falta ? ` · <b style="color:var(--crit)">${g.falta}× falta de tempo</b>` : ""}</div></td><td>${g.prev != null ? g.prev + " min" : "—"}</td><td>${g.med != null ? g.med + " min" : "—"}</td><td style="color:${(g.dif || 0) > 4 ? "var(--crit)" : (g.dif || 0) < -4 ? "var(--good)" : "inherit"}">${g.dif != null ? (g.dif > 0 ? "+" : "") + g.dif : ""}</td><td>${g.reais.length}</td><td>${g.dif != null && Math.abs(g.dif) >= 5 && g.reais.length >= 3 ? `<button class="btn sm" style="margin:0" onclick="closeSheet();formServ(${g.s.id})">ℹ️ Ajustar para ${g.med} min?</button>` : ""}</td></tr>`).join("")}</table></div>`);
+}
 function telaHist(){
   const h = S.hist || (S.hist = {ini:addDia(hoje(), -6), fim:hoje(), g:"u", L:null}); S.fHist = S.fHist || {};
   const L = h.L ? filtra(h.L, S.fHist) : null;
   $("#app").innerHTML = `<div class="card"><h2>📜 Histórico de serviços</h2>
     <div class="row">${[["Hoje", 0], ["7 dias", 6], ["30 dias", 29]].map(([t, n]) => `<button class="btn sm" onclick="S.hist.ini=addDia(hoje(),-${n});S.hist.fim=hoje();buscaHist()">${t}</button>`).join("")}<button class="btn sm" onclick="const d=new Date();S.hist.ini=dStr(new Date(d.getFullYear(),d.getMonth(),1));S.hist.fim=hoje();buscaHist()">Este mês</button></div>
     <div class="grid2"><label class="f">Data inicial<input type="date" class="inp" value="${h.ini}" onchange="S.hist.ini=this.value"></label><label class="f">Data final<input type="date" class="inp" value="${h.fim}" onchange="S.hist.fim=this.value"></label></div>
-    <button class="btn pri" onclick="buscaHist()">🔎 Buscar</button></div>
+    <button class="btn pri" onclick="buscaHist()">🔎 Buscar</button><button class="btn" onclick="tempoReal()">⏱️ Tempo previsto x real</button></div>
     ${L ? `<div class="card">${filtrosHTML("Hist")}
       <select class="inp" style="margin-top:8px" onchange="S.fHist.sv=this.value;render()"><option value="">Todos os serviços</option>${(S.servicos || []).map(s => `<option value="${s.id}" ${String(S.fHist.sv) === String(s.id) ? "selected" : ""}>${hm(s.horario)} ${esc(s.nome)}</option>`).join("")}</select>
       <div class="row" style="margin-top:8px"><span class="meta">Agrupar:</span><button class="btn sm" style="${h.g === "u" ? "background:var(--cyan);color:var(--on-cyan)" : ""}" onclick="S.hist.g='u';render()">Por colaborador</button><button class="btn sm" style="${h.g === "l" ? "background:var(--cyan);color:var(--on-cyan)" : ""}" onclick="S.hist.g='l';render()">Por setor</button></div>
@@ -809,6 +830,16 @@ async function baixa(blob, nome){
 }
 
 /* ---------- admin: locais e serviços ---------- */
+const margem = () => { const m = (S.cfg || {}).margem_min; return m == null ? 5 : +m; };
+const desloc = (a, b) => a && b && a !== b ? +(((S.cfg || {}).desloc || {})[a + "-" + b] || 0) : 0;
+/* sequência de cada pessoa: fim da anterior + deslocamento + margem tem que caber antes da próxima */
+function apertosServ(){
+  const out = [], A = (S.servicos || []).filter(s => s.ativo && !s.arquivado && s.responsavel && s.horario_fim), por = {};
+  A.forEach(s => (por[s.responsavel] = por[s.responsavel] || []).push(s));
+  for (const l of Object.values(por)) { l.sort((a, b) => hm(a.horario).localeCompare(hm(b.horario)));
+    for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], fim = minEntre("00:00", hm(a.horario_fim)), ini = minEntre("00:00", hm(b.horario)), d = desloc(a.local_id, b.local_id), falta = fim + d + margem() - ini; if (ini >= fim && falta > 0) out.push({a, b, d, falta}); } }
+  return out;
+}
 function choquesServ(){
   const A = (S.servicos || []).filter(s => s.ativo && !s.arquivado), out = [];
   A.forEach((a, i) => A.slice(i + 1).forEach(b => { const mesma = a.responsavel ? a.responsavel === b.responsavel : !b.responsavel && a.funcao === b.funcao && a.turno === b.turno;
@@ -820,6 +851,7 @@ function telaServ(){
   $("#app").innerHTML = `<div class="card"><h2>⚙️ Etapas (em sequência, com horário de começo e término)</h2><div class="row"><button class="btn pri sm" onclick="formServ()">+ NOVA ETAPA</button><button class="btn sm" onclick="formLocal()">+ Novo local</button></div>
     <button class="btn" onclick="formPadrao()">✨ Montar equipe e etapas padrão (Denilde, Firmino, Kayo, Teste)</button>
     <div class="row" style="margin-top:8px">${ativos().map(u => `<button class="btn sm" onclick="formOrdem('${u.user_id}')">🔀 Sequência de ${esc(u.nome.split(" ")[0])}</button>`).join("")}</div></div>
+    ${(() => { const AP = apertosServ(); return AP.length ? `<div class="card" style="border:2px solid var(--warn)"><h2 style="color:var(--warn)">⚠️ Sem tempo de deslocamento (${AP.length})</h2><p class="meta">Fim da tarefa anterior + deslocamento + margem de ${margem()} min não cabe antes da próxima. Você decide se corrige.</p>${AP.map(x => `<div style="border-bottom:1px solid var(--line);padding:6px 0"><b>${esc(nomeU(x.a.responsavel))}</b>: ${janela(x.a)} ${esc(nomeL(x.a.local_id))} → <a href="#" onclick="formServ(${x.b.id});return false" style="color:var(--cyan)">${janela(x.b)} ${esc(x.b.nome)}</a> · deslocamento ${x.d} min · <b>falta ${x.falta} min</b></div>`).join("")}</div>` : ""; })()}
     ${CH.length ? `<div class="card" style="border:2px solid var(--crit)"><h2 style="color:var(--crit)">⚠️ Horários que se chocam (${CH.length})</h2><p class="meta">A mesma pessoa não pode ter dois horários iguais ou um pegando o outro. Toque para corrigir.</p>${CH.map(([a, b]) => `<div style="border-bottom:1px solid var(--line);padding:6px 0"><b>${esc(a.responsavel ? nomeU(a.responsavel) : a.funcao)}</b>: <a href="#" onclick="formServ(${a.id});return false" style="color:var(--cyan)">${janela(a)} ${esc(a.nome)}</a> × <a href="#" onclick="formServ(${b.id});return false" style="color:var(--cyan)">${janela(b)} ${esc(b.nome)}</a></div>`).join("")}</div>` : ""}
     ${[...L, {id:null, nome:"Sem local", ativo:true}].map(l => { const sv = (S.servicos || []).filter(s => (s.local_id || null) === l.id && !s.arquivado); if (!l.id && !sv.length) return ""; return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">📍 ${esc(l.nome)} ${l.lat != null ? `<span class="pill p-ok">GPS próprio</span>` : ""} ${l.ativo ? "" : `<span class="pill p-fut">inativo</span>`}</h2>${l.id ? `<button class="btn sm" onclick="formLocal(${l.id})">✏️</button>` : ""}</div>
       ${sv.length ? `<table style="margin-top:6px">${sv.map(s => `<tr class="cl" onclick="formServ(${s.id})" style="${s.ativo ? "" : "opacity:.5"}"><td style="width:34px" onclick="event.stopPropagation()"><input type="checkbox" title="Marcar / desmarcar este horário" ${s.ativo ? "checked" : ""} onchange="ativaServ(${s.id},this.checked)" style="width:22px;height:22px"></td><td><b>${janela(s)}</b></td><td>${s.urgente ? "🚨 " : ""}${esc(s.nome)}${(s.passos || []).length ? ` <span class="meta">· ${s.passos.length} passos</span>` : ""}<div class="meta">${TURNOS[s.turno] || s.turno} · ${esc(s.funcao)} · ${esc(s.responsavel ? nomeU(s.responsavel) : "automático")} · ${freqTxt(s)}${s.foto !== "nao" ? " · " + FOTO[s.foto] : ""}${s.ativo ? "" : " · inativo"}</div></td><td style="width:44px"><button class="btn sm" style="margin:0" title="Apagar" onclick="apagaServ(${s.id},event)">🗑️</button></td></tr>`).join("")}</table>` : `<p class="meta">Nenhum serviço neste local.</p>`}
@@ -880,6 +912,10 @@ function formServ(id, loc){
     { const rs = $("#sR").value || null, fn = $("#sF").value.trim() || "Limpeza", tu = $("#sT").value, f2 = h2 || addMin(h1, 1);
       const ch = (S.servicos || []).filter(o => o.id !== id && o.ativo && !o.arquivado && (rs ? o.responsavel === rs : !o.responsavel && o.funcao === fn && o.turno === tu) && (o.dias || []).some(k => dias.includes(k)) && hm(o.horario) < f2 && h1 < (hm(o.horario_fim) || addMin(hm(o.horario), 1)));
       if (ch.length) return alert("⚠️ Já existe horário nesse período" + (rs ? " para " + nomeU(rs) : "") + ":\n\n" + ch.map(o => janela(o) + " · " + o.nome).join("\n") + "\n\nMude o horário (não pode ter horário igual nem que pegue o horário de outra etapa).");
+      if (rs && h2) { const seq = (S.servicos || []).filter(o => o.id !== id && o.ativo && !o.arquivado && o.responsavel === rs && o.horario_fim), loc = +$("#sL").value || null, ant = seq.filter(o => hm(o.horario_fim) <= h1).sort((a, b) => hm(b.horario_fim).localeCompare(hm(a.horario_fim)))[0], prox = seq.filter(o => hm(o.horario) >= h2).sort((a, b) => hm(a.horario).localeCompare(hm(b.horario)))[0], msgs = [];
+        if (ant) { const f = minEntre(hm(ant.horario_fim), h1) - desloc(ant.local_id, loc) - margem(); if (f < 0) msgs.push("Depois de " + janela(ant) + " " + ant.nome + ": faltam " + (-f) + " min (deslocamento " + desloc(ant.local_id, loc) + " + margem " + margem() + ")."); }
+        if (prox) { const f = minEntre(h2, hm(prox.horario)) - desloc(loc, prox.local_id) - margem(); if (f < 0) msgs.push("Antes de " + janela(prox) + " " + prox.nome + ": faltam " + (-f) + " min (deslocamento " + desloc(loc, prox.local_id) + " + margem " + margem() + ")."); }
+        if (msgs.length && !confirm("⚠️ CONFLITO DE PROGRAMAÇÃO\n\n" + msgs.join("\n") + "\n\nSalvar assim mesmo?")) return; }
       const A = almoco($("#sR").value || null); if (A.min && h1 < A.fim && (h2 || h1) > A.para && !confirm("Esta etapa pega o almoço (" + A.ini + "–" + A.fim + ", parar às " + A.para + " para bater o ponto). Salvar assim mesmo?")) return; }
     const row = {filial:S.filial, nome, local_id:+$("#sL").value || null, horario:h1, horario_fim:h2 || null, passos:$("#sP").value.split("\n").map(x => x.trim()).filter(Boolean), turno:$("#sT").value, funcao:$("#sF").value.trim() || "Limpeza", responsavel:$("#sR").value || null, dias, frequencia:dias.length === 7 ? "todos" : dias.join() === "1,2,3,4,5" ? "seg-sex" : "dias", foto:$("#sFo").value, observacao:$("#sO").value.trim(), urgente:$("#sU").checked, ativo:$("#sA").checked};
     try { if (id) await api("PATCH", "/rest/v1/ck_servicos?id=eq." + id, row, {prefer:"return=minimal"}); else await api("POST", "/rest/v1/ck_servicos", row, {prefer:"return=minimal"}); closeSheet(); await carregaBase(); render(); toast("Etapa salva."); } catch (e) { toast(/horario_fim|passos/.test(e.message) ? "Rode de novo o arquivo 07-checklist.sql no Supabase (campos novos)." : e.message); }
@@ -1082,7 +1118,7 @@ async function apagaFolga(id){ if (!confirm("Apagar esta folga da escala?")) ret
 /* ---------- admin: configuração, retenção e auditoria ---------- */
 async function telaCfg(){
   const c = S.cfg || {retencao_dias:90};
-  $("#app").innerHTML = telaLocal() + telaVisual() + `<div class="card"><h2>🗄️ Armazenamento (retenção)</h2><p class="meta">Registros, fotos e pedidos de material já respondidos mais antigos que o período escolhido são apagados automaticamente (1 vez por dia, quando o administrador abre o checklist). Padrão: 90 dias.</p>
+  $("#app").innerHTML = telaLocal() + cardDesloc() + telaVisual() + `<div class="card"><h2>🗄️ Armazenamento (retenção)</h2><p class="meta">Registros, fotos e pedidos de material já respondidos mais antigos que o período escolhido são apagados automaticamente (1 vez por dia, quando o administrador abre o checklist). Padrão: 90 dias.</p>
     <select id="cR" class="inp">${[60, 90, 120].map(n => `<option value="${n}" ${+c.retencao_dias === n ? "selected" : ""}>${n} dias</option>`).join("")}</select>
     <button class="btn pri" onclick="salvaRet()">💾 Salvar</button><p class="meta">Última limpeza: ${c.ultima_limpeza ? dBR(c.ultima_limpeza) : "nunca"}</p></div>
     <div class="card"><h2>🧾 Auditoria (correções do administrador)</h2><div id="aud" class="meta">Carregando…</div></div>
@@ -1112,15 +1148,25 @@ async function limpezaAuto(){
 }
 /* ---------- pedidos de material ---------- */
 const STP = {pendente:["🟠 Aguardando", "p-and"], atendido:["🟢 Atendido", "p-ok"], recusado:["❌ Não atendido", "p-no"]};
+async function enviaAviso(){
+  const pr = (document.querySelector("[name=avP]:checked") || {}).value || "🟢 Normal", msg = ($("#avM").value || "").trim(); if (!msg) return toast("Escreva a mensagem.");
+  try { await api("POST", "/rest/v1/ck_solicitacoes", {filial:S.filial, user_id:S.perfil.user_id, colaborador:S.perfil.nome, material:"🚨 " + $("#avT").value, quantidade:pr, observacao:msg, urgente:/Prioridade/.test(pr)}, {prefer:"return=minimal"}); toast("🚨 Aviso enviado à administração."); telaMatColab(); } catch (e) { toast(e.message); }
+}
 async function telaMatColab(){
   $("#tSub").textContent = "Pedir material";
-  $("#app").innerHTML = `<div class="card"><h2>📦 Pedir material</h2><p class="meta">Escreva o que está precisando. O administrador recebe na hora e responde aqui.</p>
+  $("#app").innerHTML = bannerConsulta() + `<div class="card" style="border:2px solid var(--crit)"><h2>🚨 Avisar administração</h2>
+    <label class="f">O que aconteceu?<select id="avT" class="inp">${["Problema no banheiro", "Falta de material", "Manutenção", "Local ocupado", "Problema estrutural", "Limpeza urgente", "Outro"].map(t => `<option>${t}</option>`).join("")}</select></label>
+    <div class="row">${[["🟢", "Normal"], ["🟡", "Atenção"], ["🔴", "Prioridade"]].map(([i, t], k) => `<label class="btn sm" style="flex:1;margin:0"><input type="radio" name="avP" value="${i} ${t}" ${k ? "" : "checked"}> ${i} ${t}</label>`).join("")}</div>
+    <label class="f">Mensagem<textarea id="avM" class="inp" rows="2" placeholder="Ex.: banheiro dos motoristas precisa de limpeza, muito movimento"></textarea></label>
+    <button class="btn no" id="btAv">📤 Enviar aviso</button></div>
+    <div class="card"><h2>📦 Pedir material</h2><p class="meta">Escreva o que está precisando. O administrador recebe na hora e responde aqui.</p>
     <label class="f">O que você precisa?<input id="mM" class="inp" placeholder="Ex.: Detergente, saco de lixo 100 L, rodo"></label>
     <label class="f">Quantidade<input id="mQ" class="inp" placeholder="Ex.: 2 frascos"></label>
     <label class="f">Observação (opcional)<textarea id="mO" class="inp" rows="2" placeholder="Ex.: acabou no banheiro dos motoristas"></textarea></label>
     <div class="chk"><label><input type="checkbox" id="mU">🚨 Urgente</label></div>
     <button class="btn pri" id="btM">📤 Enviar pedido</button></div>
-    <div class="card"><h2>Meus pedidos</h2><div id="mL" class="meta">Carregando…</div></div>`;
+    <div class="card"><h2>Meus pedidos e avisos</h2><div id="mL" class="meta">Carregando…</div></div>`;
+  $("#btAv").onclick = enviaAviso;
   $("#btM").onclick = async () => {
     const material = $("#mM").value.trim(); if (!material) return toast("Escreva o material.");
     const b = $("#btM"); b.disabled = true;
@@ -1131,16 +1177,17 @@ async function telaMatColab(){
     $("#mL").innerHTML = L.length ? L.map(x => `<div style="border-bottom:1px solid var(--line);padding:8px 0;color:var(--ink)"><b>${x.urgente ? "🚨 " : ""}${esc(x.material)}</b>${x.quantidade ? " · " + esc(x.quantidade) : ""}<div class="meta">${dhTs(x.criado_em)}${x.observacao ? " · " + esc(x.observacao) : ""}</div><span class="pill ${STP[x.status][1]}">${STP[x.status][0]}</span>${x.resposta ? `<div class="meta" style="margin-top:4px">💬 ${esc(x.resposta)}</div>` : ""}</div>`).join("") : "Nenhum pedido ainda."; }
   catch (e) { if ($("#mL")) $("#mL").textContent = "Sem internet para carregar os pedidos."; }
 }
-async function contaPedidos(){ try { const L = await tb("ck_solicitacoes", "select=id&status=eq.pendente"); const n = (L || []).length; if (n !== S.nPed) { const novo = S.nPed !== undefined && n > S.nPed; S.nPed = n; if (novo) toast("📦 Novo pedido de material."); if (!$("#veil.open")) render(); } } catch (e) {} }
+async function contaPedidos(){ try { const L = await tb("ck_solicitacoes", "select=id&status=eq.pendente"); const n = (L || []).length; if (n !== S.nPed) { const novo = S.nPed !== undefined && n > S.nPed; S.nPed = n; if (novo) notifica("📦 Novo pedido ou 🚨 aviso de colaborador."); if (!$("#veil.open")) render(); } } catch (e) {} }
 async function telaMatAdmin(){
   S.fMat = S.fMat === undefined ? "pendente" : S.fMat;
   $("#app").innerHTML = `<div class="card"><h2>📦 Pedidos de material</h2><div class="row">${[["pendente", "🟠 Aguardando"], ["atendido", "🟢 Atendidos"], ["recusado", "❌ Não atendidos"], ["", "Todos"]].map(([k, t]) => `<button class="btn sm" style="${S.fMat === k ? "background:var(--cyan);color:var(--on-cyan)" : ""}" onclick="S.fMat='${k}';render()">${t}</button>`).join("")}</div></div><div id="mA" class="meta">Carregando…</div>`;
   try { const L = await tb("ck_solicitacoes", "select=*&order=criado_em.desc&limit=200" + (S.fMat ? "&status=eq." + S.fMat : "")); if (!$("#mA")) return; S.pedidos = L; const lib = x => /^etapa:\d+:\d{4}-\d\d-\d\d$/.test(x.observacao || "");
     $("#mA").innerHTML = L.length ? L.map(x => `<div class="card" style="${x.urgente && x.status === "pendente" ? "border-color:var(--crit)" : ""}"><div class="row" style="justify-content:space-between"><b style="font-size:16px;color:var(--ink)">${x.urgente ? "🚨 " : ""}${esc(x.material)}${x.quantidade ? " · " + esc(x.quantidade) : ""}</b><span class="pill ${STP[x.status][1]}">${STP[x.status][0]}</span></div>
       <div class="meta">👤 ${esc(x.colaborador || nomeU(x.user_id))} · ${dhTs(x.criado_em)}${x.observacao && !lib(x) ? "<br>📝 " + esc(x.observacao) : ""}${x.resposta ? "<br>💬 " + esc(x.resposta) : ""}${x.atendido_em ? " · " + dhTs(x.atendido_em) : ""}</div>
-      ${x.status === "pendente" ? `<input class="inp" id="rp${x.id}" placeholder="Resposta (opcional). Ex.: entregue na triagem"><div class="row"><button class="btn sm" style="background:var(--good);color:#04241a" onclick="respPedido(${x.id},'atendido')">${lib(x) ? "🔓 Liberar etapa" : "🟢 Atendido"}</button><button class="btn sm" onclick="respPedido(${x.id},'recusado')">${lib(x) ? "❌ Não liberar" : "❌ Não atendido"}</button></div>` : ""}</div>`).join("") : `<p class="meta">Nenhum pedido aqui.</p>`; }
+      ${x.status === "pendente" ? `<input class="inp" id="rp${x.id}" placeholder="Resposta (opcional). Ex.: entregue na triagem"><div class="row"><button class="btn sm" style="background:var(--good);color:#04241a" onclick="respPedido(${x.id},'atendido')">${lib(x) ? "🔓 Liberar etapa" : "🟢 Atendido"}</button><button class="btn sm" onclick="respPedido(${x.id},'recusado')">${lib(x) ? "❌ Não liberar" : "❌ Não atendido"}</button>${/^🚨/.test(x.material) ? `<button class="btn sm" onclick="avisoDemanda(${x.id})">📋 Transformar em demanda</button>` : ""}</div>` : ""}</div>`).join("") : `<p class="meta">Nenhum pedido aqui.</p>`; }
   catch (e) { if ($("#mA")) $("#mA").textContent = e.message; }
 }
+function avisoDemanda(id){ const x = (S.pedidos || []).find(p => p.id === id); if (!x) return; formDemanda(x.user_id); $("#dmD").value = x.material.replace(/^🚨 /, "") + ": " + (x.observacao || ""); $("#dmHc").checked = false; $("#dmH").disabled = true; }
 async function respPedido(id, st){
   const pd = (S.pedidos || []).find(x => x.id === id), m = pd && String(pd.observacao || "").match(/^etapa:(\d+):(\d{4}-\d\d-\d\d)$/);
   if (m && st === "atendido" && !(await liberaEtapa(+m[1], m[2], pd.user_id, true))) return;
@@ -1212,11 +1259,12 @@ function pegaLocal(){
 async function abrirJornada(){
   if (S.papel === "admin") return true;
   if (S.papel === "lider") { try { const j = await rpc("ck_abrir_jornada", {p_lat:null, p_lng:null, p_prec:null, p_token:LS.get(K.tok, "")}); if (j && j.erro) { telaBloqueio(j); return false; } } catch (e) {} return true; }
-  const cache = LS.get(NS + ".ck.jor", null);
+  const cache = LS.get(NS + ".ck.jor", null); S.consulta = null;
   if (!navigator.onLine) { if (cache && cache.data === hoje() && Date.now() < new Date(cache.ate).getTime()) { S.jor = cache; return true; } telaBloqueio({erro:"offline"}); return false; }
   $("#app").innerHTML = `<div class="msg"><b>📍 Conferindo o local…</b>Permita o acesso à localização quando o celular pedir.</div>`;
   const g = await pegaLocal();
   let j; try { j = await rpc("ck_abrir_jornada", {p_lat:g && g.lat, p_lng:g && g.lng, p_prec:g && g.prec, p_token:LS.get(K.tok, "")}); } catch (e) { if (cache && cache.data === hoje() && Date.now() < new Date(cache.ate).getTime()) { S.jor = cache; return true; } telaBloqueio({erro:"rede", msg:e.message}); return false; }
+  if (j && ["fora_local", "sem_gps", "encerrada", "descanso"].includes(j.erro)) { S.consulta = j; S.bloqueado = false; return true; }   /* consulta: vê escala e o dia, avisa a administração; não executa */
   if (!j || !j.ok) { telaBloqueio(j || {}); return false; }
   S.jor = {data:hoje(), entrada:j.entrada, ate:j.ate, saida:j.saida || null}; LS.set(NS + ".ck.jor", S.jor);
   if (j.nova) toast("🕐 Entrada registrada às " + hmTs(j.entrada) + ". Link aberto até " + hmTs(j.ate) + ".");
@@ -1313,6 +1361,16 @@ async function salvaCfg(campos, txt){
   catch (e) { toast(/column|posto_|jornada|intervalo|janela|descanso|cafe|ponto/.test(e.message) ? "Rode de novo o arquivo 07-checklist.sql no Supabase." : e.message); }
 }
 function salvaCoord(){ const m = ($("#lcXY").value || "").match(/(-?\d+[.,]\d+)\s*[,; ]\s*(-?\d+[.,]\d+)/); if (!m) return toast("Cole assim: -2.5305, -44.3002 (do Google Maps)."); salvaCfg({posto_lat:+m[1].replace(",", "."), posto_lng:+m[2].replace(",", ".")}, "Local do posto gravado."); }
+function cardDesloc(){
+  const pares = {}, A = (S.servicos || []).filter(s => s.ativo && !s.arquivado && s.responsavel && s.local_id), por = {};
+  A.forEach(s => (por[s.responsavel] = por[s.responsavel] || []).push(s));
+  for (const l of Object.values(por)) { l.sort((a, b) => hm(a.horario).localeCompare(hm(b.horario))); for (let i = 1; i < l.length; i++) if (l[i - 1].local_id !== l[i].local_id) pares[l[i - 1].local_id + "-" + l[i].local_id] = 1; }
+  const D = (S.cfg || {}).desloc || {};
+  return `<div class="card"><h2>🚶 Deslocamento e margem</h2><p class="meta">Usado só para avisar quando a sequência não dá tempo. Nada muda sozinho.</p>
+    <label class="f">Margem operacional entre tarefas<select class="inp" onchange="salvaCfg({margem_min:+this.value},'Margem: '+this.value+' min')">${[0, 3, 5, 10, 15].map(n => `<option value="${n}" ${margem() === n ? "selected" : ""}>${n} min</option>`).join("")}</select></label>
+    ${Object.keys(pares).length ? `<table>${Object.keys(pares).map(k => { const [a, b] = k.split("-"); return `<tr><td>${esc(nomeL(+a))} → ${esc(nomeL(+b))}</td><td style="width:110px"><input class="inp" type="number" min="0" max="60" value="${+(D[k] || 0)}" data-dl="${k}" style="padding:6px 8px"></td></tr>`; }).join("")}</table><button class="btn pri" onclick="salvaDesloc()">💾 Salvar deslocamentos (min)</button>` : `<p class="meta">Os pares de locais aparecem aqui quando houver etapas em sequência em locais diferentes.</p>`}</div>`;
+}
+async function salvaDesloc(){ const D = {...((S.cfg || {}).desloc || {})}; $$("[data-dl]").forEach(i => D[i.dataset.dl] = Math.max(0, +i.value || 0)); await salvaCfg({desloc:D}, "Deslocamentos salvos."); }
 function telaLocal(){
   const c = S.cfg || {};
   return `<div class="card"><h2>📍 Local do posto e expediente</h2>
@@ -1526,7 +1584,7 @@ function agoraEquipe(d){
     if (A.min && ag >= A.ini && ag < A.fim) return {o:2.5, c:"alm", uid:u.user_id, t:`🍽️ ${nm} está no horário de almoço (${A.ini}–${A.fim})`};
     if (!l.length) return null;
     const and = l.find(x => x.reg && x.reg.status === "andamento");
-    if (and) return and.st === "estourado" ? {o:0, c:"crit", uid:u.user_id, t:`⏰ ${nm} passou do horário em <b>${esc(and.s.nome)}</b> (até ${hm(and.s.horario_fim)})`} : {o:2, c:"ok", uid:u.user_id, t:`🟡 ${nm} está em andamento: <b>${esc(and.s.nome)}</b> desde ${hmTs(and.reg.iniciado_em)}`};
+    if (and) return and.st === "estourado" ? {o:0, c:"crit", uid:u.user_id, t:`⏰ ${nm} passou do horário em <b>${esc(and.s.nome)}</b> (até ${hm(and.s.horario_fim)})`} : {o:2, c:"ok", uid:u.user_id, t:`🟡 ${nm} está em andamento: <b>${esc(and.s.nome)}</b> desde ${hmTs(and.reg.iniciado_em)} · ${Math.max(0, Math.round((Date.now() - new Date(and.reg.iniciado_em)) / 60000))} de ${and.s.horario_fim ? minEntre(hm(and.s.horario), hm(and.s.horario_fim)) : "?"} min`};
     const par = l.find(x => !x.reg && x.st === "agora" && ag > addMin(hm(x.s.horario), tolerancia()));
     if (par) return {o:1, c:"warn", uid:u.user_id, t:`⏸️ ${nm} ainda não começou <b>${esc(par.s.nome)}</b> (era às ${hm(par.s.horario)})`};
     const pul = l.filter(pulada).length, prox = l.find(x => !FINAL(x.st) && !pulada(x));
@@ -1540,13 +1598,13 @@ function telaInicio(){
     ["escala", "📅", "Escala e folgas", folga.length ? "Hoje de folga: " + folga.map(u => u.nome).join(", ") : "Ler a foto da escala, 6x1, 12x36", ""], ["serv", "🧹", "Etapas e horários", (S.servicos || []).filter(s => s.ativo).length + " etapas cadastradas", ""],
     ["equipe", "👥", "Equipe e links", ativos().length + " colaboradores · enviar ou resetar link", ""], ["mat", "📦", "Pedidos e liberações", pend ? pend + " esperando resposta" : "Nenhum pedido novo", pend ? "warn" : ""],
     ["hist", "📜", "Histórico e relatórios", "PDF e Excel por dia, semana ou mês", ""], ["cfg", "⚙️", "Configurações", "Local do posto, cores, tolerância", ""], ["epi", "🦺", "Entrega de EPI", "Botas, luvas, uniforme… com assinatura", ""]].filter(t => S.admin || ["hoje", "demanda", "epi"].includes(t[0]));
-  const pessoas = ativos().map(u => { const l = L.filter(x => x.resp === u.user_id), ok = l.filter(x => ["concluido", "concluido_obs"].includes(x.st)).length; return {u, n:l.length, ok, pul:l.filter(pulada).length, p:l.length ? Math.round(ok / l.length * 100) : 0}; }).filter(x => x.n || emFolga(x.u.user_id, d));
+  const pessoas = ativos().map(u => { const l = L.filter(x => x.resp === u.user_id), ok = l.filter(x => ["concluido", "concluido_obs"].includes(x.st)).length; return {u, n:l.length, cob:l.filter(x => x.rr && x.rr.cobertura).length, ok, pul:l.filter(pulada).length, p:l.length ? Math.round(ok / l.length * 100) : 0}; }).filter(x => x.n || emFolga(x.u.user_id, d));
   const EQ = agoraEquipe(d), emAnd = EQ.filter(x => x.o === 2).length, parados = EQ.filter(x => x.o <= 1).length, noAlm = EQ.filter(x => x.o === 2.5).length;
   $("#app").innerHTML = heroTec(c.pct, `olá, <em>${esc((S.perfil.nome || "").split(" ")[0])}</em>`, `${DIAS[diaSem(d)]} ${dBR(d)} · ${c.ok} de ${c.tot} etapas concluídas${emAnd ? ` · <b style="color:#fde047">${emAnd} em andamento agora</b>` : ""}${noAlm ? ` · <b style="color:#7dd3fc">${noAlm} no almoço</b>` : ""}${parados ? ` · <b style="color:#fca5a5">${parados} precisa(m) de atenção</b>` : ""}`, `<button class="btn sm" style="margin:0;flex:none" onclick="atualizarTudo(this)">🔄 Atualizar</button>`, EQ.map(x => `<div class="tecr ${x.c || ""}" style="cursor:pointer" onclick="verAndamento('${x.uid}')">${x.t} <span style="float:right;opacity:.6">›</span></div>`).join("")) + `
     <div class="cbox"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="font-size:16px">📈 Acompanhamento das tarefas</b><b style="font-family:var(--display);font-size:28px;color:var(--brand)">${c.pct}%</b></div>
       <div class="bar big"><i style="width:${c.pct}%"></i></div>
       <div class="meta" style="margin-top:6px">✅ ${c.ok} feitas · 🟡 ${c.and} em andamento · 🔴 ${c.atr} atrasadas/puladas · ❌ ${c.no} não feitas · total ${c.tot}</div>
-      ${pessoas.map(x => `<div style="margin-top:10px;cursor:pointer" onclick="verAndamento('${x.u.user_id}')"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><b>${esc(x.u.nome)}</b> ${folgaPill(x.u.user_id, d)} <span class="meta">${x.n ? x.ok + " de " + x.n : "sem tarefas hoje"}${x.pul ? ` · <b style="color:var(--crit)">🔒 ${x.pul} pulada(s)</b>` : ""}</span></span><b>${x.n ? x.p + "%" : ""}</b></div><div class="bar"><i style="width:${x.p}%"></i></div></div>`).join("")}</div>
+      ${pessoas.map(x => `<div style="margin-top:10px;cursor:pointer" onclick="verAndamento('${x.u.user_id}')"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><b>${esc(x.u.nome)}</b> ${folgaPill(x.u.user_id, d)} <span class="meta">${x.n ? x.ok + " de " + x.n + (x.cob ? ` · ${x.n - x.cob} próprias + ${x.cob} de cobertura${x.cob >= x.n - x.cob ? ` <b style="color:var(--crit)">🔴 SOBRECARGA</b>` : ""}` : "") : "sem tarefas hoje"}${x.pul ? ` · <b style="color:var(--crit)">🔒 ${x.pul} pulada(s)</b>` : ""}</span></span><b>${x.n ? x.p + "%" : ""}</b></div><div class="bar"><i style="width:${x.p}%"></i></div></div>`).join("")}</div>
     <div class="home entra">${T.map(([k, ic, t, sub, cl]) => `<button class="hbtn ${cl}" onclick="${k === "demanda" ? "formDemanda()" : `S.view='${k}';render()`}"><span class="hic">${ic}</span><b>${t}</b><small>${esc(sub)}</small></button>`).join("")}</div>`;
 }
 </script>
