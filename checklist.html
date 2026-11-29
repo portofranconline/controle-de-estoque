@@ -288,13 +288,21 @@ async function entrou(offline){
 }
 
 /* ================= dados ================= */
+/* média (mediana) do tempo real de cada etapa nos últimos 30 dias */
+async function carregaMedias(){
+  if (S.medDia === hoje()) return; S.medDia = hoje();
+  try { const R = await tb("ck_registros", "select=servico_id,iniciado_em,concluido_em&status=in.(concluido,concluido_obs)&data=gte." + addDia(hoje(), -30)), G = {};
+    for (const r of R || []) { const m = Math.round((new Date(r.concluido_em) - new Date(r.iniciado_em)) / 60000); if (m > 0 && m < 300) (G[r.servico_id] = G[r.servico_id] || []).push(m); }
+    S.medias = Object.fromEntries(Object.entries(G).filter(([, v]) => v.length >= 3).map(([k, v]) => [k, v.sort((a, b) => a - b)[Math.floor(v.length / 2)]])); } catch (e) {}
+}
+setInterval(() => document.querySelectorAll("[data-crono]").forEach(e => { const s = Math.max(0, Math.round((Date.now() - new Date(e.dataset.crono)) / 1000)); e.textContent = Math.floor(s / 60) + ":" + pad(s % 60); }), 1000);
 async function carregaBase(){
-  const [us, lo, sv, fo, cf] = await Promise.all([tb("ck_usuarios", "select=user_id,nome,login,funcao,turno,ativo,papel,escala,folga_dia,escala_base,cobertura,local_base,almoco_ini&order=nome").catch(() => tb("ck_usuarios", "select=user_id,nome,login,funcao,turno,ativo,papel,escala,folga_dia,escala_base,cobertura,local_base&order=nome")).catch(() => tb("ck_usuarios", "select=user_id,nome,login,funcao,turno,ativo,papel,escala,folga_dia,escala_base,cobertura&order=nome")), tb("ck_locais", "select=*&order=ordem,nome"), tb("ck_servicos", "select=*&order=horario"), tb("ck_folgas", "select=*&order=data_ini.desc"), tb("ck_config", "select=*")]);
+  const [us, lo, sv, fo, cf] = await Promise.all([tb("ck_usuarios", "select=user_id,nome,login,funcao,turno,ativo,papel,escala,folga_dia,escala_base,cobertura,local_base,almoco_ini,hora_ent,hora_sai,foto&order=nome").catch(() => tb("ck_usuarios", "select=user_id,nome,login,funcao,turno,ativo,papel,escala,folga_dia,escala_base,cobertura,local_base,almoco_ini&order=nome")).catch(() => tb("ck_usuarios", "select=user_id,nome,login,funcao,turno,ativo,papel,escala,folga_dia,escala_base,cobertura,local_base&order=nome")).catch(() => tb("ck_usuarios", "select=user_id,nome,login,funcao,turno,ativo,papel,escala,folga_dia,escala_base,cobertura&order=nome")), tb("ck_locais", "select=*&order=ordem,nome"), tb("ck_servicos", "select=*&order=horario"), tb("ck_folgas", "select=*&order=data_ini.desc"), tb("ck_config", "select=*")]);
   Object.assign(S, {usuarios:us || [], locais:lo || [], servicos:sv || [], folgas:fo || [], cfg:(cf || [])[0] || {filial:S.filial, retencao_dias:90}});
   if (S.admin) S.links = await rpc("ck_links").catch(() => ({})) || {};
   if (!S.visTmp) { aplicaVisual(S.cfg.visual); LS.set(NS + ".ck.visual", S.cfg.visual || {}); }
   LS.set(NS + ".ck.base", {usuarios:S.usuarios, locais:S.locais, servicos:S.servicos, folgas:S.folgas, cfg:S.cfg});
-  await atualizaDia();
+  await atualizaDia(); carregaMedias();
 }
 async function atualizaDia(){
   try {
@@ -482,12 +490,12 @@ function bannerConsulta(){
 function render(){
   if (!S.perfil) return; document.body.classList.toggle("consulta", !!S.consulta);
   if (S.papel === "colaborador") { $("#tabs").innerHTML = `<div class="tabs">${[["hoje", "✅ Minhas etapas"], ["mat", "📦 Material e avisos"]].map(([k, t]) => `<button class="${S.view === k ? "on" : ""}" onclick="S.view='${k}';render()">${t}</button>`).join("")}</div>`; return S.view === "mat" ? telaMatColab() : telaColab(); }
-  const tabs = S.admin ? [["inicio", "🏠 Início"], ["hoje", "📊 Hoje"], ["dem", "📌 Demandas extras"], ["mat", "📦 Materiais" + (S.nPed ? " (" + S.nPed + ")" : "")], ["hist", "📜 Histórico"], ["serv", "🧹 Etapas"], ["equipe", "👥 Equipe"], ["escala", "📅 Escala"], ["epi", "🦺 EPI"], ["cfg", "⚙️ Config"]]
-    : [["inicio", "🏠 Início"], ["hoje", "📊 Demandas do dia"], ["dem", "📌 Demandas extras"], ["epi", "🦺 EPI"]];
+  const tabs = S.admin ? [["inicio", "🏠 Início"], ["hoje", "📊 Hoje"], ["dem", "📌 Demandas extras"], ["mat", "📦 Materiais" + (S.nPed ? " (" + S.nPed + ")" : "")], ["hist", "📜 Histórico"], ["serv", "🧹 Etapas"], ["equipe", "👥 Equipe"], ["escala", "📅 Escala"], ["mapa", "🗺️ Mapa"], ["epi", "🦺 EPI"], ["cfg", "⚙️ Config"]]
+    : [["inicio", "🏠 Início"], ["hoje", "📊 Demandas do dia"], ["dem", "📌 Demandas extras"], ["mapa", "🗺️ Mapa"], ["epi", "🦺 EPI"]];
   if (!tabs.some(t => t[0] === S.view)) S.view = S.admin ? "inicio" : "hoje";
   $("#tabs").innerHTML = `<div class="tabs">${tabs.map(([k, t]) => `<button class="${S.view === k ? "on" : ""}" onclick="if(S.view==='cfg'&&'${k}'!=='cfg'){S.visTmp=null;aplicaVisual((S.cfg||{}).visual)}S.view='${k}';render()">${t}</button>`).join("")}</div>`;
   $("#tSub").textContent = (S.nomeFilial ? S.nomeFilial + " · " : "") + (S.admin ? "Administrador" : "Adm. auxiliar · " + (S.perfil.nome || ""));
-  ({inicio:telaInicio, hoje:telaHoje, dem:telaDemandas, mat:telaMatAdmin, hist:telaHist, serv:telaServ, equipe:telaEquipe, escala:telaEscala, cfg:telaCfg, epi:telaEpi})[S.view]();
+  ({inicio:telaInicio, hoje:telaHoje, dem:telaDemandas, mat:telaMatAdmin, hist:telaHist, serv:telaServ, equipe:telaEquipe, escala:telaEscala, cfg:telaCfg, epi:telaEpi, mapa:telaMapa})[S.view]();
 }
 const pill = st => `<span class="pill ${ST[st][1]}">${ST[st][0]}</span>`;
 
@@ -503,9 +511,9 @@ function telaColab(){
   const C = cafe(), temCafe = C.min && (P.turno || "manha") === "manha", cafRow = `<div class="drow alm"><span class="hr">${C.ini}–${C.fim}</span><span class="ic">☕</span><span style="flex:1"><b>Café</b><div class="meta">${C.min} minutos · todo dia</div></span></div>`;
   let rows = "", alm = !A.min, caf = !temCafe; L.forEach((x, i) => { if (!caf && hm(x.s.horario) >= C.ini) { rows += cafRow; caf = true; } if (!alm && hm(x.s.horario) >= A.ini) { rows += almRow; alm = true; } const [ic, t, c] = est(x); rows += `<button class="drow ${c} ${i === S.etIdx ? "on" : ""}" onclick="S.etIdx=${i};render();scrollTo(0,0)"><span class="hr">${janela(x.s)}</span><span class="ic">${ic}</span><span style="flex:1;min-width:0"><b>${esc(x.s.nome)}</b><div class="meta">📍 ${esc(x.local)} · ${t}</div></span></button>`; }); if (!caf && L.length) rows += cafRow; if (!alm && L.length) rows += almRow;
   const almBan = A.min && ag >= addMin(A.para, -10) && ag < A.fim ? `<div class="ban warn" style="font-size:16px;font-weight:700">🍽️ ${ag < A.para ? "Às " + A.para + " pare e vá bater o ponto. Almoço às " + A.ini + "." : ag < A.ini ? "Pare agora e vá bater o ponto!" : "Hora do almoço até " + A.fim + ". Bom almoço!"}</div>` : "";
-  $("#app").innerHTML = bannerConsulta() + `<div class="cbox"><div class="ola">${h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}, ${esc((P.nome || "").split(" ")[0])}! 👋</div>
+  $("#app").innerHTML = bannerConsulta() + `<div class="cbox"><div class="ola">${avatar(usuarioDe(P.user_id), 40)} ${h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}, ${esc((P.nome || "").split(" ")[0])}! 👋</div>
       <div class="cpct"><b>${pct}%</b><span class="meta">do seu dia feito · ${feitas} de ${L.length} tarefas</span></div><div class="bar big"><i style="width:${pct}%"></i></div>
-      <div class="row" style="margin-top:10px"><button class="btn sm" style="margin:0" onclick="verMeuDia()">🕐 Minhas horas (${hhmm(H.reg)} de ${hhmm(H.meta)})</button></div></div>
+      <div class="meta" style="margin-top:6px">📍 Sua localização é compartilhada com o administrador só durante o expediente.</div><div class="row" style="margin-top:10px"><button class="btn sm" style="margin:0" onclick="verMeuDia()">🕐 Minhas horas (${hhmm(H.reg)} de ${hhmm(H.meta)})</button></div></div>
     ${almBan}${(() => { const cb = L.filter(x => x.rr && x.rr.cobertura), de = [...new Set(cb.map(x => nomeU(x.rr.de)))]; return cb.length ? `<div class="ban warn" style="font-weight:700">⚠️ COBERTURA DE FOLGA: hoje você está cobrindo as atividades de ${esc(de.join(", "))} (${cb.length} etapa${cb.length > 1 ? "s" : ""}).</div>` : ""; })()}${temCafe && ag >= C.ini && ag < C.fim ? `<div class="ban info" style="font-size:16px;font-weight:700">☕ Hora do café até ${C.fim}.</div>` : ""}
     ${emFolga(P.user_id, d) ? `<div class="cbox" style="text-align:center;background:#2563eb;color:#fff;border:0"><div style="font-size:40px">${/férias/.test(emFolga(P.user_id, d).tipo) ? "🌴" : "🏖️"}</div><div style="font-family:var(--display);font-size:26px;font-weight:900">HOJE É SUA ${esc(emFolga(P.user_id, d).tipo.toUpperCase())}</div><div>Bom descanso!</div></div>` : ""}
     ${dem.length ? `<button class="ban warn" style="width:100%;text-align:left;cursor:pointer;font:inherit;font-weight:700" onclick="verDemandas()">📌 ${dem.length === 1 ? "1 demanda extra" : dem.length + " demandas extras"} para você · toque para ver</button>` : ""}
@@ -523,9 +531,9 @@ function cardEtapa(x, i, L, atualI){
   const ag = agoraHM(), ini = hm(x.s.horario), fh = hm(x.s.horario_fim), tol = tolerancia();
   let rel = "", rc = "";
   if (fim) { rel = (st === "nao_realizado" ? "❌ Registrada como não realizada às " : "✅ Concluída às ") + hmTs(r && r.concluido_em); rc = st === "nao_realizado" ? "crit" : "good"; }
-  else if (r) { const f = fh ? minEntre(ag, fh) : null; rel = f == null ? "▶️ Em andamento" : f >= 0 ? "⏱️ Faltam " + f + " min para terminar" : "⏰ Passou " + (-f) + " min do horário"; rc = f == null || f >= 0 ? "info" : (-f > tol ? "crit" : "warn"); }
+  else if (r) { const f = fh ? minEntre(ag, fh) : null, md = (S.medias || {})[x.s.id]; rel = `⏱️ <span data-crono="${r.iniciado_em}">0:00</span>${md ? " · costuma levar ~" + md + " min" : ""}${f != null ? (f >= 0 ? " · até " + fh : " · passou do previsto, sem problema: finalize quando terminar") : ""}`; rc = f == null || f >= 0 ? "info" : "warn"; }
   else if (pulada(x)) { rel = "⏰ O horário passou sem você começar. Escreva a observação, assine e avise o líder. Você pode seguir para a próxima."; rc = "crit"; }
-  else if (i === atualI) { const f = minEntre(ag, ini); rel = f > 0 ? "🕐 Começa em " + f + " min (" + ini + ")" : (st === "atrasado" ? "⏰ Atrasada: comece agora" : "▶️ Hora de começar"); rc = f > 0 ? "info" : st === "atrasado" ? "crit" : "warn"; }
+  else if (i === atualI) { const f = minEntre(ag, ini); rel = f > 0 ? "🕐 Começa em " + f + " min (" + ini + ")" : (st === "atrasado" ? "▶️ Pode começar agora" : "▶️ Hora de começar"); rc = f > 0 ? "info" : st === "atrasado" ? "crit" : "warn"; }
   else { rel = "⏳ Libera depois da etapa de agora"; rc = "muted"; }
   const A = almoco(x.resp), ultAlm = !fim && A.min && x === antesAlmoco(L);
   const volta = i === atualI ? "" : atualI >= 0 ? `S.etIdx=${atualI};render()` : i > 0 ? "passa(-1)" : "";
@@ -608,6 +616,7 @@ function finalizar(id, nao, soNao){
     ${passos.length ? `<div class="fslot"><b>Passo a passo</b>${passos.map((p, i) => `<label style="display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-size:15px"><input type="checkbox" data-passo="${i}" ${marc.includes(i) ? "checked" : ""} style="width:22px;height:22px">${esc(p)}</label>`).join("")}</div>` : ""}
     ${pede}
     ${atrasado ? `<div class="ban crit" style="margin-top:10px">⏰ Esta etapa devia terminar às ${fim}. Informe por que não foi concluída no horário (obrigatório).<textarea id="fJus" class="inp" rows="2" placeholder="Ex.: fui chamado para limpar a pista"></textarea></div>` : ""}
+    ${(() => { const md = (S.medias || {})[x.s.id], ini0 = (filaLocal()[x.s.id + "|" + x.d] || x.reg || {}).iniciado_em, dur = ini0 ? Math.round((Date.now() - new Date(ini0)) / 60000) : 0; return md && dur > Math.max(md * 1.5, md + 10) ? `<div class="ban warn" style="margin-top:10px">⏱️ Hoje levou <b>${dur} min</b> (costuma levar ~${md} min). O que aconteceu?<select id="fDem" class="inp"><option value="">Escolha…</option>${MOT_TEMPO.map(m => `<option>${m}</option>`).join("")}</select></div>` : ""; })()}
     <label class="f">Observação (opcional)<textarea id="fObs" class="inp" rows="2" placeholder="Ex.: Faltou produto de limpeza."></textarea></label>
     ${slotFoto("obs", "📷 Fotos da observação (opcional)")}
     <div class="fslot"><div class="row" style="justify-content:space-between"><b>✍️ Assinatura de ${esc(S.perfil.nome || "")}</b><button class="btn sm" style="margin:0" onclick="limpaAssin()">Limpar</button></div><div class="assin" id="assin"><canvas id="cvAssin"></canvas><span class="x">✕</span><i class="lin"></i></div><div class="meta">Assine com o dedo na linha. Fica salva no relatório.</div></div>
@@ -637,7 +646,7 @@ function pegaAssin(nome){
 }
 function envia(id, tipo, soNao){
   const x = linhaDe(id); if (!x) return;
-  const k = x.s.id + "|" + x.d, ant = filaLocal()[k] || x.reg || {}, obs = ($("#fObs").value || "").trim(), passos = x.s.passos || [];
+  const k = x.s.id + "|" + x.d, ant = filaLocal()[k] || x.reg || {}, obs = [($("#fObs").value || "").trim(), $("#fDem") && $("#fDem").value ? "⏱️ Demorou mais que o costume: " + $("#fDem").value : ""].filter(Boolean).join(" · "), passos = x.s.passos || [];
   const marcados = $$("[data-passo]").filter(c => c.checked).map(c => passos[+c.dataset.passo]);
   const fim = hm(x.s.horario_fim), atraso = fim && agoraHM() > addMin(fim, tolerancia()) ? Math.round((Date.now() - new Date(x.d + "T" + fim + ":00").getTime()) / 60000) : 0, jus = (($("#fJus") || {}).value || "").trim();
   const assin = pegaAssin(); if (!assin) return toast("✍️ Assine na linha antes de enviar.");
@@ -647,6 +656,7 @@ function envia(id, tipo, soNao){
     if (passos.length && marcados.length < passos.length && !obs) return toast("Marque todos os passos. Se algum ficou faltando, escreva em Observação.");
     if (x.s.foto === "sim" && !fotosTmp.some(f => f.tipo === "foto") && !(ant.fotos || []).some(f => f.tipo === "foto")) return toast("Tire a foto da etapa.");
     if (x.s.foto === "antes_depois" && !fotosTmp.some(f => f.tipo === "depois")) return toast("Tire a foto de DEPOIS.");
+    if ($("#fDem") && !$("#fDem").value) return toast("Conte o que aconteceu: demorou mais que o costume.");
     if (atraso > 0 && !jus) return toast("Informe por que não foi concluída no horário.");
     if (obs || marcados.length < passos.length) status = "concluido_obs";
   } else {
@@ -678,7 +688,7 @@ function avisos(){
     let t = "";
     if (x.st === "atrasado") t = "⏰ Fora do horário: " + x.s.nome + " (" + janela(x.s) + ") não foi feita. O administrador foi avisado.";
     else if (x.st === "estourado") t = "⏰ O horário de " + x.s.nome + " terminou às " + hm(x.s.horario_fim) + ". Finalize e informe o motivo.";
-    else if (x.st === "agora" && !x.reg && agoraHM() > addMin(hm(x.s.horario), tolerancia())) { if (avisados["par" + x.s.id]) continue; avisados["par" + x.s.id] = 1; notifica("⏸️ Já passou do começo de " + x.s.nome + " (" + hm(x.s.horario) + "). Comece agora: o administrador foi avisado."); continue; }
+    else if (x.st === "agora" && !x.reg && agoraHM() > addMin(hm(x.s.horario), tolerancia())) { if (avisados["par" + x.s.id]) continue; avisados["par" + x.s.id] = 1; notifica("▶️ Quando puder, comece: " + x.s.nome + " (" + hm(x.s.horario) + ") 🙂"); continue; }
     else if (x.st === "agora") t = "▶️ Hora de começar: " + x.s.nome + (x.s.horario_fim ? " (até " + hm(x.s.horario_fim) + ")" : "") + ".";
     if (!t) continue; avisados[k] = 1; notifica(t);
   }
@@ -1039,13 +1049,20 @@ function epiFicha(nome){
     <p style="font-size:11px;margin-top:16px">Declaro ter recebido os equipamentos acima, em perfeito estado, e me comprometo a usá-los e conservá-los.</p></body></html>`); w.document.close();
 }
 /* ---------- admin: equipe ---------- */
+async function fotoUser(uid, inp){
+  const f = inp.files && inp.files[0]; inp.value = ""; if (!f) return;
+  try { const img = await new Promise((ok, er) => { const i = new Image(); i.onload = () => ok(i); i.onerror = er; i.src = URL.createObjectURL(f); }), l = Math.min(img.width, img.height), cv = document.createElement("canvas"); cv.width = cv.height = 160;
+    cv.getContext("2d").drawImage(img, (img.width - l) / 2, (img.height - l) / 2, l, l, 0, 0, 160, 160);
+    await api("PATCH", "/rest/v1/ck_usuarios?user_id=eq." + uid, {foto:cv.toDataURL("image/jpeg", .8)}, {prefer:"return=minimal"}); await carregaBase(); render(); toast("📷 Foto salva."); }
+  catch (e) { toast(/foto/.test(e.message) ? "Rode de novo o arquivo 07-checklist.sql no Supabase." : "Não foi possível usar essa foto."); }
+}
 function linkDe(u){ return new URL("checklist.html", location.href).href.split("?")[0] + "?f=" + encodeURIComponent(S.filial) + "&u=" + encodeURIComponent(u.login) + "&t=" + encodeURIComponent((S.links || {})[u.user_id] || ""); }
 async function resetarLink(id){ const u = S.usuarios.find(x => x.user_id === id); if (!confirm("Resetar o link de " + u.nome + "? O link antigo para de funcionar e o celular dele é desconectado.")) return; try { const t = await rpc("ck_resetar_link", {p_user:id}); S.links = {...(S.links || {}), [id]:t}; toast("Link novo gerado."); enviaLink(id); } catch (e) { toast(/ck_resetar/.test(e.message) ? "Rode de novo o arquivo 07-checklist.sql no Supabase." : e.message); } }
 function telaEquipe(){
   const U = S.usuarios || [];
   $("#app").innerHTML = `<div class="card"><h2>👥 Colaboradores e líderes</h2><p class="meta">Cada pessoa tem login próprio só do checklist (não entra no estoque nem nas metas) e o próprio link, que abre direto a tela dela. <b>⭐ Administrador auxiliar</b>: entra com usuário e senha próprios, de qualquer lugar; vê a porcentagem das tarefas, passa demandas extras e pode abonar qualquer tarefa. Não mexe em etapas, equipe nem configurações.</p><button class="btn pri" onclick="formUser()">+ Novo colaborador ou líder</button><button class="btn" onclick="formPadrao()">✨ Montar equipe e etapas padrão (Denilde, Firmino, Kayo, Teste)</button></div>
-    ${U.map(u => `<div class="card" style="${u.ativo ? "" : "opacity:.55"}"><div><b style="font-size:16px">${esc(u.nome)}</b> ${folgaPill(u.user_id, hoje())} ${u.papel === "lider" ? `<span class="pill p-and">⭐ Administrador auxiliar</span>` : ""} ${u.ativo ? "" : `<span class="pill p-fut">inativo</span>`}<div class="meta">login: ${esc(u.login)}${u.papel === "lider" ? "" : " · " + esc(u.funcao) + " · " + (TURNOS[u.turno] || esc(u.turno))}${u.local_base ? " · 📍 " + esc(nomeL(u.local_base)) : ""}${u.papel === "lider" ? "" : " · 🍽️ almoço " + almoco(u.user_id).ini}</div></div>
-      <div class="row"><button class="btn sm" onclick="enviaLink('${u.user_id}')">📤 Enviar link</button><button class="btn sm" onclick="resetarLink('${u.user_id}')">🔄 Resetar link</button><button class="btn sm" onclick="formUser('${u.user_id}')">✏️ Editar</button><button class="btn sm" onclick="senhaUser('${u.user_id}')">🔑 Nova senha</button>${u.papel === "lider" ? "" : `<button class="btn sm" onclick="histUser('${u.user_id}')">📜 Histórico</button>`}</div></div>`).join("") || `<p class="meta">Ninguém cadastrado ainda.</p>`}`;
+    ${U.map(u => `<div class="card" style="${u.ativo ? "" : "opacity:.55"}"><div>${avatar(u, 44)} <b style="font-size:16px">${esc(u.nome)}</b> ${folgaPill(u.user_id, hoje())} ${u.papel === "lider" ? `<span class="pill p-and">⭐ Administrador auxiliar</span>` : ""} ${u.ativo ? "" : `<span class="pill p-fut">inativo</span>`}<div class="meta">login: ${esc(u.login)}${u.papel === "lider" ? "" : " · " + esc(u.funcao) + " · " + (TURNOS[u.turno] || esc(u.turno))}${u.local_base ? " · 📍 " + esc(nomeL(u.local_base)) : ""}${u.papel === "lider" ? "" : " · 🍽️ almoço " + almoco(u.user_id).ini}</div></div>
+      <div class="row"><label class="btn sm" style="cursor:pointer">📷 Foto<input type="file" accept="image/*" hidden onchange="fotoUser('${u.user_id}',this)"></label><button class="btn sm" onclick="enviaLink('${u.user_id}')">📤 Enviar link</button><button class="btn sm" onclick="resetarLink('${u.user_id}')">🔄 Resetar link</button><button class="btn sm" onclick="formUser('${u.user_id}')">✏️ Editar</button><button class="btn sm" onclick="senhaUser('${u.user_id}')">🔑 Nova senha</button>${u.papel === "lider" ? "" : `<button class="btn sm" onclick="histUser('${u.user_id}')">📜 Histórico</button>`}</div></div>`).join("") || `<p class="meta">Ninguém cadastrado ainda.</p>`}`;
 }
 async function enviaLink(id){
   const u = S.usuarios.find(x => x.user_id === id), url = linkDe(u), t = `✅ CHECKLIST SERVIÇOS GERAIS · ${S.perfil.nome_filial || ""}\nOlá, ${u.nome.split(" ")[0]}! Este é o seu link. Abra no seu celular, entre com a sua senha e registre os seus serviços. Os horários são atualizados sozinhos.`;
@@ -1061,6 +1078,7 @@ function formUser(id){
     ${id ? `<p class="meta">Login: <b>${esc(u.login)}</b></p>` : `<div class="grid2"><label class="f">Usuário (login)<input id="uL" class="inp" autocapitalize="none" placeholder="denilde"></label><label class="f">Senha inicial (mín. 6)<input id="uS" class="inp" type="text" autocomplete="off"></label></div>`}
     <div class="grid2"><label class="f">Função<input id="uF" class="inp" list="lFun2" value="${esc(u.funcao)}"><datalist id="lFun2">${FUNCOES.map(f => `<option>${f}</option>`).join("")}</datalist></label>
       <label class="f">Turno<select id="uT" class="inp">${Object.entries(TURNOS).map(([k, t]) => `<option value="${k}" ${u.turno === k ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
+    <div class="grid2"><label class="f">🕐 Entrada<input id="uEn" type="time" class="inp" value="${u.hora_ent ? hm(u.hora_ent) : ""}"></label><label class="f">🏁 Saída<input id="uSa" type="time" class="inp" value="${u.hora_sai ? hm(u.hora_sai) : ""}"></label></div>
     <label class="f">🍽️ Horário de almoço (vazio = o da Config, ${hm((S.cfg || {}).intervalo_ini || "12:00")})<input id="uAl" type="time" class="inp" value="${u.almoco_ini ? hm(u.almoco_ini) : ""}"></label>
     <label class="f">Local de trabalho (onde o link abre)<select id="uLb" class="inp"><option value="">🏢 Posto (Config)</option>${(S.locais || []).filter(l => l.lat != null || l.id === u.local_base).map(l => `<option value="${l.id}" ${l.id === u.local_base ? "selected" : ""}>📍 ${esc(l.nome)}</option>`).join("")}</select></label>
     ${id ? `<label class="f"><input type="checkbox" id="uA" ${u.ativo ? "checked" : ""}> Ativo (desmarcado: não consegue mais entrar)</label>` : ""}
@@ -1069,10 +1087,11 @@ function formUser(id){
     const nome = $("#uN").value.trim(), funcao = $("#uF").value.trim() || "Limpeza", turno = $("#uT").value, papel = $("#uPa").value; if (!nome) return toast("Digite o nome.");
     try {
       const lb = +$("#uLb").value || null, extra = lb || u.local_base ? {local_base:lb} : {}, al = $("#uAl").value || null; if (al !== (u.almoco_ini ? hm(u.almoco_ini) : null)) extra.almoco_ini = al;
+      for (const [cp, el] of [["hora_ent", "#uEn"], ["hora_sai", "#uSa"]]) { const v = $(el).value || null; if (v !== (u[cp] ? hm(u[cp]) : null)) extra[cp] = v; }
       if (id) await api("PATCH", "/rest/v1/ck_usuarios?user_id=eq." + id, {nome, funcao, turno, papel, ativo:$("#uA").checked, ...extra}, {prefer:"return=minimal"});
       else { const l = $("#uL").value.trim(), s = $("#uS").value; if (!l) return toast("Digite o usuário."); if (s.length < 6) return toast("Senha com pelo menos 6 caracteres.");
         const nid = await rpc("ck_criar_colaborador", {p_login:l, p_senha:s, p_nome:nome, p_funcao:funcao, p_turno:turno});
-        if (papel === "lider" || lb || al) await api("PATCH", "/rest/v1/ck_usuarios?user_id=eq." + nid, {papel, ...extra}, {prefer:"return=minimal"}); }
+        if (papel === "lider" || Object.keys(extra).length) await api("PATCH", "/rest/v1/ck_usuarios?user_id=eq." + nid, {papel, ...extra}, {prefer:"return=minimal"}); }
       closeSheet(); await carregaBase(); render(); toast(id ? "Salvo." : "Criado. Toque em 📤 Enviar link para mandar o acesso.");
     } catch (e) { toast(/papel|almoco|local_base/.test(e.message) ? "Rode de novo o arquivo 07-checklist.sql no Supabase (campos novos)." : e.message); }
   };
@@ -1084,24 +1103,6 @@ function senhaUser(id){
 }
 
 /* ---------- admin: escala ---------- */
-function telaEscala(){
-  const mes = S.escMes || hoje().slice(0, 7); S.escMes = mes;
-  const [a, m] = mes.split("-").map(Number), nd = new Date(a, m, 0).getDate(), dia = k => mes + "-" + pad(k), col = ativos();
-  const hojeF = col.map(u => [u, emFolga(u.user_id, hoje())]).filter(x => x[1]);
-  $("#app").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn sm" style="margin:0" onclick="mudaMesEsc(-1)">◀</button><b style="font-family:var(--display);font-size:16px;text-align:center;flex:1">📅 ${["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"][m - 1]} ${a}</b><button class="btn sm" style="margin:0" onclick="mudaMesEsc(1)">▶</button></div>
-    <label class="btn pri xl" style="cursor:pointer">📷 Ler foto da escala de folgas<input type="file" accept="image/*" hidden onchange="lerFotoEscala(this)"></label>
-    <p class="meta" style="margin:6px 0 0">Escolha a foto da escala: o sistema acha a linha dos <b>dias do mês</b> e, na linha de cada colaborador, vê em qual dia está <b>FR</b> (folga), <b>FF</b> (folga feriado) ou <b>FÉRIAS</b>, marcando o calendário dele e mostra para você conferir antes de salvar. Em folga ou férias, outro colaborador assume as etapas automaticamente. Também dá para tocar nos dias abaixo para marcar ou tirar folga.</p>
-    ${hojeF.length ? `<div class="ban warn" style="margin-top:10px">Hoje: ${hojeF.map(([u, f]) => `<b>${esc(u.nome)}</b> de ${esc(f.tipo)} → cobre <b>${esc(nomeU(responsavelCob(u.user_id, hoje())) || "ninguém definido")}</b>`).join(" · ")}</div>` : ""}</div>
-    ${col.map(u => { const nf = Array.from({length:nd}, (_, i) => emFolga(u.user_id, dia(i + 1))).filter(Boolean).length; return `<div class="card"><div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(u.nome)} ${folgaPill(u.user_id, hoje())}</b><span class="meta">${esc(u.funcao)} · ${TURNOS[u.turno] || ""} · ${nf} folga(s) no mês</span></div>
-      <div class="grid2"><label class="f">Tipo de escala<select class="inp" onchange="salvaEscala('${u.user_id}','escala',this.value)">${[["livre", "Pela foto / manual"], ["6x1", "6x1 (1 folga por semana)"], ["12x36", "12x36 (dia sim, dia não)"]].map(([k, t]) => `<option value="${k}" ${(u.escala || "livre") === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-        ${u.escala === "6x1" ? `<label class="f">Dia da folga<select class="inp" onchange="salvaEscala('${u.user_id}','folga_dia',this.value)"><option value="">Escolha…</option>${DIAS.map((t, i) => `<option value="${i}" ${String(u.folga_dia) === String(i) ? "selected" : ""}>${t}</option>`).join("")}</select></label>` : ""}
-        ${u.escala === "12x36" ? `<label class="f">Um dia em que trabalha<input type="date" class="inp" value="${u.escala_base || ""}" onchange="salvaEscala('${u.user_id}','escala_base',this.value)"></label>` : ""}
-        <label class="f">Quem cobre as folgas<select class="inp" onchange="salvaEscala('${u.user_id}','cobertura',this.value)"><option value="">Automático (triagem)</option>${col.filter(x => x.user_id !== u.user_id).map(x => `<option value="${x.user_id}" ${u.cobertura === x.user_id ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}</select></label></div>
-      <div class="cal">${DIAS.map(t => `<b>${t}</b>`).join("")}${Array.from({length:(new Date(a, m - 1, 1).getDay())}, () => "<i></i>").join("")}${Array.from({length:nd}, (_, i) => { const d = dia(i + 1), f = emFolga(u.user_id, d); return `<button class="${f ? (f.auto ? "fr" : f.cod === "escala-ferias" || f.cod === "férias" ? "fe" : f.cod === "escala-feriado" ? "ff" : "fo") : ""} ${d === hoje() ? "hj" : ""}" onclick="toggleFolga('${u.user_id}','${d}')" title="${f ? esc(f.tipo) : "trabalha"}">${i + 1}</button>`; }).join("")}</div>
-      <div class="meta" style="margin-top:4px"><span class="lg fo"></span> FR folga <span class="lg ff"></span> FF feriado <span class="lg fe"></span> férias <span class="lg fr"></span> pela regra ${u.escala === "livre" ? "" : u.escala}</div></div>`; }).join("") || `<p class="meta">Cadastre os colaboradores em 👥 Equipe.</p>`}
-    <div class="card"><h2>🏖️ Férias e ausências</h2><button class="btn" onclick="formFolga()">+ Férias / ausência / folga avulsa</button>
-      ${(S.folgas || []).filter(f => !ehEscala(f.tipo) && f.data_fim >= addDia(hoje(), -30)).map(f => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span><b>${esc(nomeU(f.user_id))}</b> · ${esc(f.tipo)} · ${dBR(f.data_ini)}${f.data_fim !== f.data_ini ? " a " + dBR(f.data_fim) : ""}</span><button class="btn sm" onclick="apagaFolga(${f.id})">🗑️</button></div>`).join("") || `<p class="meta">Nenhuma.</p>`}</div>`;
-}
 function formFolga(){
   openSheet(`<h2>Nova folga / férias / ausência</h2>
     <label class="f">Colaborador<select id="fU" class="inp">${ativos().map(u => `<option value="${u.user_id}">${esc(u.nome)}</option>`).join("")}</select></label>
@@ -1266,7 +1267,7 @@ async function abrirJornada(){
   let j; try { j = await rpc("ck_abrir_jornada", {p_lat:g && g.lat, p_lng:g && g.lng, p_prec:g && g.prec, p_token:LS.get(K.tok, "")}); } catch (e) { if (cache && cache.data === hoje() && Date.now() < new Date(cache.ate).getTime()) { S.jor = cache; return true; } telaBloqueio({erro:"rede", msg:e.message}); return false; }
   if (j && ["fora_local", "sem_gps", "encerrada", "descanso"].includes(j.erro)) { S.consulta = j; S.bloqueado = false; return true; }   /* consulta: vê escala e o dia, avisa a administração; não executa */
   if (!j || !j.ok) { telaBloqueio(j || {}); return false; }
-  S.jor = {data:hoje(), entrada:j.entrada, ate:j.ate, saida:j.saida || null}; LS.set(NS + ".ck.jor", S.jor);
+  S.jor = {data:hoje(), entrada:j.entrada, ate:j.ate, saida:j.saida || null}; LS.set(NS + ".ck.jor", S.jor); if (g) rpc("ck_minha_posicao", {p_lat:g.lat, p_lng:g.lng, p_prec:g.prec}).catch(() => {});
   if (j.nova) toast("🕐 Entrada registrada às " + hmTs(j.entrada) + ". Link aberto até " + hmTs(j.ate) + ".");
   return true;
 }
@@ -1428,7 +1429,137 @@ function abonarDemanda(id){
     try { await api("POST", "/rest/v1/ck_abonos?on_conflict=servico_id,data", {filial:S.filial, servico_id:sv, data:dm.data, motivo:"Demanda extra: " + dm.descricao, demanda_id:dm.id, por_nome:S.perfil.nome || S.perfil.login}, {prefer:"resolution=merge-duplicates,return=minimal"});
       await api("PATCH", "/rest/v1/ck_demandas?id=eq." + dm.id, {servico_abonado:sv}, {prefer:"return=minimal"}); closeSheet(); await atualizaDia(); render(); toast("Etapa abonada."); } catch (e) { toast(e.message); } };
 }
-function mudaMesEsc(n){ const [a, m] = S.escMes.split("-").map(Number), d = new Date(a, m - 1 + n, 1); S.escMes = d.getFullYear() + "-" + pad(d.getMonth() + 1); render(); }
+/* ---------- escala por PERÍODO (ex.: 16/nov a 15/dez), no mesmo formato da planilha ---------- */
+const MESES3 = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"], SEM3 = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+function periodoDe(d){
+  const dia = Math.min(28, Math.max(1, +((S.cfg || {}).escala_dia || 16))); let [a, m, dd] = d.split("-").map(Number);
+  if (dd < dia) { m--; if (!m) { m = 12; a--; } }
+  const ini = a + "-" + pad(m) + "-" + pad(dia), m2 = m === 12 ? 1 : m + 1, a2 = m === 12 ? a + 1 : a, fim = addDia(a2 + "-" + pad(m2) + "-" + pad(dia), -1), datas = [];
+  for (let x = ini; x <= fim; x = addDia(x, 1)) datas.push(x);
+  return {ini, fim, n:datas.length, datas, nums:datas.map(x => +x.slice(8)), titulo:+ini.slice(8) + "/" + MESES3[+ini.slice(5, 7) - 1] + " a " + +fim.slice(8) + "/" + MESES3[+fim.slice(5, 7) - 1] + " " + fim.slice(0, 4)};
+}
+function mudaPer(n){ const P = periodoDe(S.escRef || hoje()); S.escRef = n > 0 ? addDia(P.fim, 1) : addDia(P.ini, -1); render(); }
+const codDia = (uid, d) => { const f = emFolga(uid, d); if (!f) return ""; if (f.auto) return "RG"; return /férias/.test(f.tipo) ? "FE" : /feriado/.test(f.tipo) ? "FF" : "FR"; };
+const avatar = (u, t) => { t = t || 30; return `<span class="av" style="width:${t}px;height:${t}px;font-size:${Math.round(t / 2.6)}px">${u && u.foto ? `<img src="${esc(u.foto)}" alt="">` : esc(((u && u.nome) || "?").split(" ").map(p => p[0]).slice(0, 2).join("").toUpperCase())}</span>`; };
+function tabelaEscala(P, col, cel, clicavel){
+  const fimAlm = u => { const A = almoco(u.user_id); return A.fim; };
+  return `<div class="escw"><table class="esc"><tr><th class="nm" rowspan="2">ESCALA DE FOLGA<br><small>Serviços gerais</small></th><th rowspan="2">Entr.</th><th rowspan="2">Almoço</th><th rowspan="2">Volta</th><th rowspan="2">Saída</th>${P.datas.map(d => { const w = new Date(d + "T12:00:00").getDay(); return `<th class="${w === 0 || w === 6 ? "fds" : "sem"}">${SEM3[w]}</th>`; }).join("")}</tr>
+    <tr>${P.datas.map(d => `<th class="dt ${d === hoje() ? "hj" : ""}"><span>${+d.slice(8)}-${MESES3[+d.slice(5, 7) - 1]}</span></th>`).join("")}</tr>
+    ${col.map(u => `<tr><td class="nm" ${clicavel ? `onclick="formUser('${u.user_id}')" style="cursor:pointer"` : ""}>${avatar(u, 24)} ${esc(u.nome.split(" ")[0].toUpperCase())}</td><td>${u.hora_ent ? hm(u.hora_ent) : "—"}</td><td class="rd">${almoco(u.user_id).ini}</td><td class="rd">${fimAlm(u)}</td><td>${u.hora_sai ? hm(u.hora_sai) : "—"}</td>
+      ${P.datas.map((d, i) => { const c = cel(u, d, i + 1), ant = i ? cel(u, P.datas[i - 1], i) : ""; return `<td class="c-${(c || "").toLowerCase()} ${d === hoje() ? "hj" : ""}" ${clicavel !== false ? `onclick="${clicavel ? `cicloDia('${u.user_id}','${d}')` : `tglPrev('${u.user_id}',${i + 1})`}"` : ""}>${c === "FE" ? (ant === "FE" ? "" : "FÉR") : c === "RG" ? "fr" : c}</td>`; }).join("")}</tr>`).join("")}</table></div>`;
+}
+function telaEscala(){
+  const P = S.escP = periodoDe(S.escRef || hoje()), col = ativos(), hojeF = col.map(u => [u, emFolga(u.user_id, hoje())]).filter(x => x[1]);
+  $("#app").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn sm" style="margin:0" onclick="mudaPer(-1)">◀</button><b style="font-family:var(--display);font-size:16px;text-align:center;flex:1">📅 Escala de folga · ${P.titulo}</b><button class="btn sm" style="margin:0" onclick="mudaPer(1)">▶</button></div>
+      <div class="row" style="margin-top:8px"><label class="btn pri" style="cursor:pointer;flex:1;margin:0">📷 Ler foto da escala<input type="file" accept="image/*" hidden onchange="lerFotoEscala(this)"></label><button class="btn" style="flex:1;margin:0" onclick="imprimeEscala()">🖨️ Imprimir / enviar</button></div>
+      <p class="meta" style="margin:8px 0 0">Toque no dia para trocar: trabalha → <b style="color:#2f6fd0">FR</b> → <b style="color:#2e9e4f">FF</b> → <b style="color:#6b7280">FÉRIAS</b>. Toque no nome para mudar os horários. Para fazer a próxima escala, toque em ▶.</p>
+      <label class="f" style="margin-top:6px">A escala começa no dia<select class="inp" onchange="salvaCfg({escala_dia:+this.value},'A escala começa no dia '+this.value)">${Array.from({length:28}, (_, i) => `<option ${+((S.cfg || {}).escala_dia || 16) === i + 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></label>
+      ${hojeF.length ? `<div class="ban warn" style="margin-top:8px">Hoje: ${hojeF.map(([u, f]) => `<b>${esc(u.nome)}</b> de ${esc(f.tipo)} → cobre <b>${esc(nomeU(responsavelCob(u.user_id, hoje())) || "ninguém definido")}</b>`).join(" · ")}</div>` : ""}</div>
+    <div class="card" style="padding:8px">${tabelaEscala(P, col, (u, d) => codDia(u.user_id, d), true)}
+      <div class="meta" style="margin-top:6px"><span class="lg" style="background:#2f6fd0"></span> FR folga <span class="lg" style="background:#2e9e4f"></span> FF folga feriado <span class="lg" style="background:#a3a3a3"></span> férias <span class="lg" style="background:#bfdbfe"></span> pela regra 6x1/12x36</div></div>
+    <details class="card"><summary><b>⚙️ Regras de cada um (6x1, 12x36, quem cobre a folga)</b></summary>${col.map(u => `<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><b>${esc(u.nome)}</b><div class="grid2">
+      <label class="f">Tipo de escala<select class="inp" onchange="salvaEscala('${u.user_id}','escala',this.value)">${[["livre", "Pela escala (dias marcados)"], ["6x1", "6x1 (1 folga por semana)"], ["12x36", "12x36 (dia sim, dia não)"]].map(([k, t]) => `<option value="${k}" ${(u.escala || "livre") === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      ${u.escala === "6x1" ? `<label class="f">Dia da folga<select class="inp" onchange="salvaEscala('${u.user_id}','folga_dia',this.value)"><option value="">Escolha…</option>${DIAS.map((t, i) => `<option value="${i}" ${String(u.folga_dia) === String(i) ? "selected" : ""}>${t}</option>`).join("")}</select></label>` : ""}
+      ${u.escala === "12x36" ? `<label class="f">Um dia em que trabalha<input type="date" class="inp" value="${u.escala_base || ""}" onchange="salvaEscala('${u.user_id}','escala_base',this.value)"></label>` : ""}
+      <label class="f">Quem cobre as folgas<select class="inp" onchange="salvaEscala('${u.user_id}','cobertura',this.value)"><option value="">Automático</option>${col.filter(x => x.user_id !== u.user_id).map(x => `<option value="${x.user_id}" ${u.cobertura === x.user_id ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}</select></label></div></div>`).join("")}</details>
+    <div class="card"><h2>🏖️ Férias e ausências (período longo)</h2><button class="btn" onclick="formFolga()">+ Férias / ausência / folga avulsa</button>
+      ${(S.folgas || []).filter(f => !ehEscala(f.tipo) && f.data_fim >= addDia(hoje(), -30)).map(f => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span><b>${esc(nomeU(f.user_id))}</b> · ${esc(f.tipo)} · ${dBR(f.data_ini)}${f.data_fim !== f.data_ini ? " a " + dBR(f.data_fim) : ""}</span><button class="btn sm" onclick="apagaFolga(${f.id})">🗑️</button></div>`).join("") || `<p class="meta">Nenhuma.</p>`}</div>`;
+  const h = document.querySelector(".esc td.hj"); if (h) h.scrollIntoView({block:"nearest", inline:"center"});
+}
+/* toque no dia: trabalha → FR → FF → FÉRIAS → trabalha (12x36: intercala os dias) */
+async function cicloDia(uid, d){
+  const u = usuarioDe(uid) || {}; if (u.escala === "12x36" && !(S.folgas || []).some(f => f.user_id === uid && f.data_ini === d && f.data_fim === d && /feriado|ferias/.test(f.tipo))) return toggleFolga(uid, d);
+  const longa = (S.folgas || []).find(f => f.user_id === uid && f.data_ini <= d && f.data_fim >= d && f.data_ini !== f.data_fim); if (longa) return toast(nomeU(uid) + ": " + longa.tipo + " de " + dBR(longa.data_ini) + " a " + dBR(longa.data_fim) + ". Mude em Férias e ausências.");
+  const ex = (S.folgas || []).find(f => f.user_id === uid && f.data_ini === d && f.data_fim === d), atual = ex ? ({"escala":"FR", "escala-feriado":"FF", "escala-ferias":"FE"}[ex.tipo] || "FR") : "", prox = {"":"FR", FR:"FF", FF:"FE", FE:""}[atual];
+  try { if (ex) await api("DELETE", "/rest/v1/ck_folgas?id=eq." + ex.id);
+    if (prox) await api("POST", "/rest/v1/ck_folgas", {filial:S.filial, user_id:uid, tipo:COD[prox], data_ini:d, data_fim:d, cobertura:u.cobertura || null, motivo:"escala · " + CODT[prox]}, {prefer:"return=minimal"});
+    await carregaBase(); const sx = (document.querySelector(".escw") || {}).scrollLeft; render(); const w = document.querySelector(".escw"); if (w) w.scrollLeft = sx; } catch (e) { toast(e.message); }
+}
+function imprimeEscala(){
+  const P = S.escP || periodoDe(hoje()), w = window.open("", "_blank"); if (!w) return toast("Permita abrir janelas para imprimir.");
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Escala de folga ${P.titulo}</title><style>@page{size:A4 landscape;margin:8mm}body{font-family:Arial,sans-serif;margin:0}${ESC_CSS}.esc{font-size:10px}.esc th,.esc td{min-width:22px;height:24px}button{padding:8px 14px;font-weight:bold;margin:8px}@media print{button{display:none}}</style></head><body><button onclick="print()">🖨️ Imprimir / PDF</button>
+    <div style="display:flex;align-items:center;gap:10px;margin:6px 8px"><img src="logo-aldo.png" style="height:34px" onerror="this.remove()"><b style="font-size:18px">ESCALA DE FOLGA · Serviços Gerais · ${P.titulo}</b></div>${tabelaEscala(P, ativos(), (u, d) => codDia(u.user_id, d), false)}</body></html>`); w.document.close();
+}
+const ESC_CSS = `.escw{overflow-x:auto;-webkit-overflow-scrolling:touch}.esc{border-collapse:collapse;font-size:12px}.esc th,.esc td{border:1px solid #9ca3af;text-align:center;padding:0 2px;min-width:30px;height:30px;font-weight:700;color:#111}
+.esc th{background:#cfd8e6;font-size:11px}.esc th.fds{background:#dc2626;color:#fff}.esc th.dt{background:#f5d0b5;height:58px}.esc th.dt span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px}
+.esc .nm{position:sticky;left:0;z-index:1;background:#fff;text-align:left;padding:0 6px;min-width:96px;white-space:nowrap}.esc th.nm{background:#fff;font-size:13px}.esc td.rd{color:#b91c1c}
+.esc td.c-fr{background:#2f6fd0;color:#fff}.esc td.c-ff{background:#2e9e4f;color:#fff}.esc td.c-fe{background:#a3a3a3;color:#374151}.esc td.c-rg{background:#bfdbfe;color:#1e3a8a;font-weight:400}.esc .hj{outline:3px solid #f97316;outline-offset:-3px}
+.esc td{cursor:pointer;background:#fff}.esc .av{display:inline-flex;vertical-align:middle;border-radius:50%;overflow:hidden;background:#e5e7eb;align-items:center;justify-content:center;color:#6b7280}.esc .av img{width:100%;height:100%;object-fit:cover}`;
+/* ---------- leitura da foto da escala no formato da planilha ---------- */
+function nomesDasPalavras(words, users, k){
+  const out = [];
+  for (const u of users) { const p = semAc(u.nome).split(" ")[0].replace(/[^A-Z]/g, ""); if (p.length < 3) continue; const pre = p.slice(0, Math.max(3, p.length - 1));
+    const w = (words || []).filter(w => semAc(w.text).replace(/[^A-Z]/g, "").includes(pre)).sort((a, b) => a.bbox.x0 - b.bbox.x0)[0];
+    if (w) out.push({uid:u.user_id, y:(w.bbox.y0 + w.bbox.y1) / 2 / k, h:Math.max(6, (w.bbox.y1 - w.bbox.y0) / k), x1:w.bbox.x1 / k}); }
+  return out;
+}
+/* acha as linhas verticais da grade na linha de cada nome: os últimos N quadradinhos são os dias do período; lê a cor de cada um */
+function gradeEscala(img, rows, n){
+  if (!rows.length) return null;
+  const ys0 = rows.map(r => r.y).sort((a, b) => a - b), gaps = ys0.slice(1).map((y, i) => y - ys0[i]).filter(g => g > 4).sort((a, b) => a - b), gap = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 1e9;
+  rows = rows.map(r => ({...r, h:Math.min(r.h, gap * .8)}));   /* altura da linha da tabela (a caixa da palavra pode vir maior) */
+  const cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height; const g = cv.getContext("2d", {willReadFrequently:true}); g.drawImage(img, 0, 0);
+  const W = cv.width, H = cv.height, D = g.getImageData(0, 0, W, H).data, px = (x, y) => { const i = (Math.round(y) * W + Math.round(x)) * 4; return [D[i], D[i + 1], D[i + 2]]; };
+  const escuro = (x, y) => { const [r, gg, b] = px(x, y), mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); return mx < 140 && mx - mn < 45; };
+  const linhasEm = r => { const ys = [r.y - r.h * .35, r.y, r.y + r.h * .35].filter(y => y >= 0 && y < H), L = []; let ini = -1;
+    for (let x = Math.round(r.x1); x < W; x++) { const v = ys.filter(y => escuro(x, y)).length >= 2; if (v && ini < 0) ini = x; if (!v && ini >= 0) { if (x - ini <= Math.max(5, W / 200)) L.push((ini + x - 1) / 2); ini = -1; } } return L; };
+  /* as linhas da grade às vezes somem perto das células coloridas: usa a largura mais comum das células e a borda da direita */
+  const LL = rows.map(linhasEm).filter(L => L.length >= 3), ws = [], hist = {}; if (!LL.length) return null;
+  LL.forEach(L => L.slice(1).forEach((x, i) => ws.push(x - L[i]))); ws.forEach(v => { const k = Math.round(v); if (k >= 6) hist[k] = (hist[k] || 0) + 1; });
+  const w0 = +Object.keys(hist).sort((a, b) => ((hist[b - 1] || 0) + hist[b] + (hist[+b + 1] || 0)) - ((hist[a - 1] || 0) + hist[a] + (hist[+a + 1] || 0)))[0], perto = ws.filter(v => Math.abs(v - w0) <= 1.5);
+  if (!w0 || perto.length < 5) return null;
+  const cw = perto.reduce((a, b) => a + b, 0) / perto.length, fins = LL.map(L => L[L.length - 1]).sort((a, b) => a - b), Rx = fins[Math.floor(fins.length / 2)];
+  const B = Array.from({length:n + 1}, (_, i) => Rx - (n - i) * cw); if (B[0] < Math.min(...rows.map(r => r.x1))) return null;
+  const res = {};
+  for (const r of rows) {
+    const set = {};
+    for (let k = 1; k <= n; k++) { const x0 = B[k - 1], x1 = B[k], w = x1 - x0; let az = 0, ve = 0, ci = 0, t = 0;
+      for (let x = x0 + w * .25; x <= x1 - w * .25; x += Math.max(1, w / 12)) for (let y = r.y - r.h * .4; y <= r.y + r.h * .4; y += Math.max(1, r.h / 8)) { if (y < 0 || y >= H) continue; const [rr, gg, bb] = px(x, y), mx = Math.max(rr, gg, bb), mn = Math.min(rr, gg, bb), lu = .3 * rr + .59 * gg + .11 * bb; t++;
+        if (bb > 110 && bb - rr > 35 && bb - gg > 12) az++; else if (gg > 100 && gg - rr > 30 && gg - bb > 15) ve++; else if (mx - mn < 22 && lu > 95 && lu < 215) ci++; }
+      if (!t) continue; if (az / t > .35) set[k] = "FR"; else if (ve / t > .35) set[k] = "FF"; else if (ci / t > .45) set[k] = "FE"; }
+    if (Object.keys(set).length) res[r.uid] = Object.assign(res[r.uid] || {}, set);
+  }
+  return res;
+}
+async function lerFotoEscala(inp){
+  const f = inp.files && inp.files[0]; inp.value = ""; if (!f) return;
+  openSheet(`<h2>📷 Lendo a escala…</h2><p class="meta">Pode levar alguns segundos.</p>`);
+  try {
+    const T = await carregaTesseract(), img = await new Promise((ok, er) => { const i = new Image(); i.onload = () => ok(i); i.onerror = er; i.src = URL.createObjectURL(f); });
+    const P = S.escP || periodoDe(hoje()), nd = P.n, pos = {}; let grade = null, azuis = null;
+    const w = await T.createWorker("por"); let txt = "";
+    try { for (const [larg, lim] of [[2000, 150], [2400, 170]]) { const k = Math.min(4, larg / img.width), r = (await w.recognize(prepImg(img, larg, lim), {}, {text:true, blocks:true})).data, words = palavrasOCR(r); txt += "\n" + r.text;
+      if (!grade) grade = gradeEscala(img, nomesDasPalavras(words, ativos(), k), nd);
+      const p = parseEscalaPos(words, nd, ativos(), P.nums); if (p) { for (const [kk, v] of Object.entries(p)) if (!pos[kk]) pos[kk] = v; if (!azuis) azuis = folgasAzuis(img, k, p._grade, nd); } } }
+    finally { await w.terminate(); }
+    const dias = {...parseEscala(txt, nd, P.nums)};
+    for (const fonte of [azuis, pos, grade]) for (const [kk, v] of Object.entries(fonte || {})) dias[kk] = {...(dias[kk] || {}), ...v};
+    S.escLida = {P, dias, pos:Object.keys(grade || pos)};
+    previaEscala();
+  } catch (e) { console.error(e); openSheet(`<h2>Não foi possível ler</h2><p class="meta">${esc(e.message || "Tente uma foto mais nítida, de frente e com boa luz.")}</p><button class="btn" onclick="closeSheet()">Fechar</button>`); }
+}
+function previaEscala(){
+  const E = S.escLida, P = E.P, col = ativos();
+  openSheet(`<h2>📅 Conferir a escala lida · ${P.titulo}</h2><p class="meta">Confira com a foto. Toque no dia para corrigir (trabalha → FR → FF → FÉRIAS). Quem não apareceu na foto fica sem alteração. Só vale depois de <b>✅ Confirmar</b>.</p>
+    ${tabelaEscala(P, col, (u, d, k) => (E.dias[u.user_id] || {})[k] || "", null)}
+    <p class="meta">${col.map(u => `${esc(u.nome.split(" ")[0])}: ${E.dias[u.user_id] ? Object.keys(E.dias[u.user_id]).length + " dia(s)" : "não encontrado"}`).join(" · ")}</p>
+    <button class="btn pri xl" onclick="salvaEscalaLida(this)">✅ Confirmar escala</button><button class="btn" onclick="closeSheet()">Cancelar</button>`);
+}
+function tglPrev(uid, k){ const l = S.escLida.dias[uid] = S.escLida.dias[uid] || {}, prox = {undefined:"FR", FR:"FF", FF:"FE", FE:undefined}[l[k]]; if (prox) l[k] = prox; else delete l[k]; const w = document.querySelector("#sheet .escw"), sx = w && w.scrollLeft, sc = $("#sheet").scrollTop; previaEscala(); $("#sheet").scrollTop = sc; const w2 = document.querySelector("#sheet .escw"); if (w2) w2.scrollLeft = sx; }
+async function salvaEscalaLida(b){
+  const E = S.escLida, P = E.P; b.disabled = true;
+  try {
+    for (const [uid, dias] of Object.entries(E.dias)) {
+      await api("DELETE", `/rest/v1/ck_folgas?user_id=eq.${uid}&tipo=like.escala*&data_ini=gte.${P.ini}&data_ini=lte.${P.fim}`);
+      const cob = (usuarioDe(uid) || {}).cobertura || null, ks = Object.keys(dias).map(Number).filter(k => k >= 1 && k <= P.n);
+      if (ks.length) await api("POST", "/rest/v1/ck_folgas", ks.map(k => ({filial:S.filial, user_id:uid, tipo:COD[dias[k]] || "escala", data_ini:P.datas[k - 1], data_fim:P.datas[k - 1], cobertura:cob, motivo:"foto da escala · " + (CODT[dias[k]] || "Folga")})), {prefer:"return=minimal"});
+      if ((usuarioDe(uid) || {}).escala && usuarioDe(uid).escala !== "livre") await api("PATCH", "/rest/v1/ck_usuarios?user_id=eq." + uid, {escala:"livre"}, {prefer:"return=minimal"});
+    }
+    closeSheet(); await carregaBase(); render(); toast("✅ Escala confirmada. Nos dias de folga e férias, as tarefas vão para quem cobre.");
+  } catch (e) { b.disabled = false; toast(e.message); }
+}
+
+document.head.insertAdjacentHTML("beforeend", "<style>" + ESC_CSS + ".av{display:inline-flex;flex:none;vertical-align:middle;border-radius:50%;overflow:hidden;background:var(--surface2);border:1px solid var(--line);align-items:center;justify-content:center;font-weight:800;color:var(--muted)}.av img{width:100%;height:100%;object-fit:cover}</style>");
 const usuarioDe = id => (S.usuarios || []).find(u => u.user_id === id);
 function responsavelCob(uid, d){ const f = emFolga(uid, d), u = usuarioDe(uid) || {}; return [f && f.cobertura, u.cobertura].find(c => c && !emFolga(c, d)) || (ativos().find(x => /triagem/i.test(x.funcao) && x.user_id !== uid && !emFolga(x.user_id, d)) || {}).user_id; }
 async function salvaEscala(uid, campo, v){
@@ -1447,7 +1578,8 @@ function carregaTesseract(){ if (window.Tesseract) return Promise.resolve(window
 function prepImg(img, larg, lim){ const k = Math.min(4, larg / img.width), cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); const g = cv.getContext("2d"); g.drawImage(img, 0, 0, cv.width, cv.height); const d = g.getImageData(0, 0, cv.width, cv.height); for (let i = 0; i < d.data.length; i += 4) { const r = d.data[i], gg = d.data[i + 1], bb = d.data[i + 2], lu = 0.3 * r + 0.59 * gg + 0.11 * bb, sat = Math.max(r, gg, bb) - Math.min(r, gg, bb); const y = sat > 50 && lu > 90 ? 255 : lu < lim ? 0 : 255;   /* célula colorida (ex.: azul da folga) vira branco para ler o texto */ d.data[i] = d.data[i + 1] = d.data[i + 2] = y; } g.putImageData(d, 0, 0); return cv; }
 const semAc = v => String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
 /* lê o texto da foto: em cada linha com o nome de alguém, pega os dias de folga (números do dia, ou a grade de letras com F/X/D) */
-function parseEscala(txt, nd){
+function parseEscala(txt, nd, mapa){
+  const off = n => mapa ? mapa.indexOf(n) + 1 : n;
   const res = {};
   for (const bruto of String(txt).split(/\n+/)) {
     const l = semAc(bruto).replace(/[|]/g, " ").replace(/\s+/g, " ").trim(); if (!l) continue;
@@ -1457,7 +1589,7 @@ function parseEscala(txt, nd){
     const cod = t => /^(FF|FFE|FD)$/.test(t) ? "FF" : /^(FE|FER|FERIA|FERIAS)$/.test(t) ? "FE" : /^(FR|F|FO|FG|X|D|DS|FL)$/.test(t) ? "FR" : null;
     if (letras.length >= Math.min(nd, 20)) letras.slice(0, nd).forEach((t, i) => { const c = cod(t); if (c) set[i + 1] = c; });
     else { let c = "FR"; for (const t of resto.replace(/(\d{1,2})\s*(?:A|ATE|-)\s*(\d{1,2})/g, "$1~$2").split(" ")) { if (/^(FF|FERIADO)$/.test(t)) c = "FF"; else if (/^FERIAS?$/.test(t)) c = "FE"; else if (/^(FR|FOLGA|FOLGAS)$/.test(t)) c = "FR";
-      const m = t.match(/^(\d{1,2})(?:~(\d{1,2}))?$/); if (m) for (let n = +m[1]; n <= +(m[2] || m[1]); n++) if (n >= 1 && n <= nd) set[n] = c; } }
+      const m = t.match(/^(\d{1,2})(?:~(\d{1,2}))?$/); if (m) for (let n = +m[1], q = 0; q < 32; q++, n = n >= 31 ? 1 : n + 1) { const o = off(n); if (o >= 1 && o <= nd) set[o] = c; if (n === +(m[2] || m[1])) break; } } }
   }
   return res;
 }
@@ -1466,8 +1598,8 @@ function palavrasOCR(data){
   if (data.words && data.words.length) return data.words;
   const W = []; for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) W.push(...(l.words || [])); return W;
 }
-function parseEscalaPos(words, nd, users){
-  const W = (words || []).map(w => { const raw = semAc(w.text), dt = raw.match(/^(\d{1,2})[\/.\-]\d{1,2}/); return {t:dt ? dt[1] : raw.replace(/[^A-Z0-9]/g, ""), x0:w.bbox.x0, x1:w.bbox.x1, y0:w.bbox.y0, y1:w.bbox.y1}; }).filter(w => w.t);
+function parseEscalaPos(words, nd, users, mapa){
+  const W = (words || []).map(w => { const raw = semAc(w.text), dt = raw.match(/^(\d{1,2})\s*[\/.\-]?\s*(\d{1,2}|[A-Z]{3})/); let t = dt ? dt[1] : raw.replace(/[^A-Z0-9]/g, ""); if (mapa && /^\d{1,2}$/.test(t)) t = mapa.includes(+t) ? String(mapa.indexOf(+t) + 1) : "x"; return {t, x0:w.bbox.x0, x1:w.bbox.x1, y0:w.bbox.y0, y1:w.bbox.y1}; }).filter(w => w.t);
   W.forEach(w => { w.xc = (w.x0 + w.x1) / 2; w.yc = (w.y0 + w.y1) / 2; w.h = Math.max(4, w.y1 - w.y0); });
   /* cabeçalho dos dias: a maior sequência de números crescentes (1..N) da esquerda para a direita, aceitando foto um pouco torta */
   const N = W.filter(o => /^\d{1,2}$/.test(o.t) && +o.t >= 1 && +o.t <= nd).sort((a, b) => a.xc - b.xc);
@@ -1526,51 +1658,36 @@ function sugereEscala(dias, mes){
   if (dif.filter(x => x === 2).length >= dif.length * .8 && l.length >= 6) { const t = l[0] % 2 === 1 ? 2 : 1; return {escala:"12x36", escala_base:mes + "-" + pad(t), txt:"12x36 · dia sim, dia não (detectado)"}; }
   return null;
 }
-async function lerFotoEscala(inp){
-  const f = inp.files && inp.files[0]; inp.value = ""; if (!f) return;
-  openSheet(`<h2>📷 Lendo a escala…</h2><p class="meta">Pode levar alguns segundos.</p>`);
-  try {
-    const T = await carregaTesseract(), img = await new Promise((ok, er) => { const i = new Image(); i.onload = () => ok(i); i.onerror = er; i.src = URL.createObjectURL(f); });
-    const [a, m] = S.escMes.split("-").map(Number), nd = new Date(a, m, 0).getDate(), pos = {}; let azuis = null;
-    const w = await T.createWorker("por"); let txt = ""; try { for (const [larg, lim] of [[2000, 150], [2400, 170]]) { const r = (await w.recognize(prepImg(img, larg, lim), {}, {text:true, blocks:true})).data; txt += "\n" + r.text; const p = parseEscalaPos(palavrasOCR(r), nd, ativos()); if (p) { for (const [k, v] of Object.entries(p)) if (!pos[k]) pos[k] = v;
-      if (!azuis) { azuis = folgasAzuis(img, Math.min(4, larg / img.width), p._grade, nd); for (const [k, v] of Object.entries(azuis)) pos[k] = {...v, ...(pos[k] || {})}; } } } } finally { await w.terminate(); }
-    S.escLida = {mes:S.escMes, dias:{...parseEscala(txt, nd), ...pos}, pos:Object.keys(pos)};
-    previaEscala();
-  } catch (e) { console.error(e); openSheet(`<h2>Não foi possível ler</h2><p class="meta">${esc(e.message || "Tente uma foto mais nítida, de frente e com boa luz.")}</p><button class="btn" onclick="closeSheet()">Fechar</button>`); }
-}
-function previaEscala(){
-  const E = S.escLida, [a, m] = E.mes.split("-").map(Number), nd = new Date(a, m, 0).getDate(), col = ativos();
-  openSheet(`<h2>📅 Conferir a escala lida</h2><p class="meta">Os dias pintados de <b>azul</b> na foto e os escritos FR viram folga; 7 ou mais dias azuis seguidos viram férias. Toque no dia para trocar: trabalha → <b>FR</b> folga → <b>FF</b> folga feriado → <b>FÉRIAS</b>. Nos dias de folga e férias as etapas vão sozinhas para quem cobre. Quem não apareceu na foto fica sem alteração.</p>
-    ${col.map(u => { const d = E.dias[u.user_id], fr = d ? Object.keys(d).filter(k => d[k] === "FR").map(Number) : [], sg = d ? sugereEscala(fr, E.mes) : null, n = c => d ? Object.values(d).filter(v => v === c).length : 0; return `<div class="fslot"><div class="row" style="justify-content:space-between"><b>${esc(u.nome)}</b><span class="meta">${d ? `FR ${n("FR")} · FF ${n("FF")} · férias ${n("FE")}${(E.pos || []).includes(u.user_id) ? " · 📐 lido pela coluna do dia" : ""}` : "não encontrado na foto"}</span></div>
-      ${d ? `<div class="cal">${DIAS.map(t => `<b>${t}</b>`).join("")}${Array.from({length:(new Date(a, m - 1, 1).getDay())}, () => "<i></i>").join("")}${Array.from({length:nd}, (_, i) => `<button class="${({FR:"fo", FF:"ff", FE:"fe"})[d[i + 1]] || ""}" onclick="tglPrev('${u.user_id}',${i + 1})">${d[i + 1] ? `<small style="display:block;font-size:9px">${d[i + 1] === "FE" ? "FÉR" : d[i + 1]}</small>` : ""}${i + 1}</button>`).join("")}</div>
-      ${sg ? `<label class="meta" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-sug="${u.user_id}" ${sg && sg.escala === "12x36" ? "checked" : ""}> Usar a regra <b>${sg.txt}</b> nos próximos meses</label>` : ""}` : `<button class="btn sm" onclick="S.escLida.dias['${u.user_id}']={};previaEscala()">+ Marcar folgas à mão</button>`}</div>`; }).join("")}
-    <button class="btn pri xl" onclick="salvaEscalaLida(this)">💾 Salvar escala</button><button class="btn" onclick="closeSheet()">Cancelar</button>`);
-}
-function tglPrev(uid, k){ const l = S.escLida.dias[uid] = S.escLida.dias[uid] || {}, prox = {undefined:"FR", FR:"FF", FF:"FE", FE:undefined}[l[k]]; if (prox) l[k] = prox; else delete l[k]; const sc = $("#sheet").scrollTop; previaEscala(); $("#sheet").scrollTop = sc; }
-async function salvaEscalaLida(b){
-  const E = S.escLida, [a, m] = E.mes.split("-").map(Number), nd = new Date(a, m, 0).getDate(), ini = E.mes + "-01", fim = E.mes + "-" + pad(nd);
-  b.disabled = true;
-  try {
-    for (const [uid, dias] of Object.entries(E.dias)) {
-      await api("DELETE", `/rest/v1/ck_folgas?user_id=eq.${uid}&tipo=like.escala*&data_ini=gte.${ini}&data_ini=lte.${fim}`);
-      const cob = (usuarioDe(uid) || {}).cobertura || null, ks = Object.keys(dias).map(Number);
-      if (ks.length) await api("POST", "/rest/v1/ck_folgas", ks.map(k => ({filial:S.filial, user_id:uid, tipo:COD[dias[k]] || "escala", data_ini:E.mes + "-" + pad(k), data_fim:E.mes + "-" + pad(k), cobertura:cob, motivo:"foto da escala · " + (CODT[dias[k]] || "Folga")})), {prefer:"return=minimal"});
-      const sg = $(`[data-sug="${uid}"]`), s = sg && sg.checked ? sugereEscala(ks.filter(k => dias[k] === "FR"), E.mes) : null;
-      if (s) { const {txt, ...campos} = s; await api("PATCH", "/rest/v1/ck_usuarios?user_id=eq." + uid, campos, {prefer:"return=minimal"}); }
-      else if ((usuarioDe(uid) || {}).escala && usuarioDe(uid).escala !== "livre") await api("PATCH", "/rest/v1/ck_usuarios?user_id=eq." + uid, {escala:"livre"}, {prefer:"return=minimal"});   /* folga da escala = dia que a empresa marcou */
-    }
-    closeSheet(); await carregaBase(); render(); toast("Escala salva. Nos dias de folga, as etapas vão para quem cobre.");
-  } catch (e) { b.disabled = false; toast(e.message); }
-}
 /* início do administrador: botões grandes */
 setInterval(() => { const ag = agoraHM(); document.querySelectorAll("[data-relogio]").forEach(e => e.textContent = ag); }, 15000);
 const heroTec = (pct, titulo, sub, extra, lista) => `<div class="tec" style="flex-wrap:wrap"><div class="anel" style="--p:${pct}"><b>${pct}%</b></div><div style="position:relative;z-index:1;flex:1;min-width:0"><div class="oi">${titulo}</div><div class="meta">${sub}</div><span class="relp"><i></i>agora <span data-relogio>${agoraHM()}</span></span></div>${extra || ""}${lista ? `<div class="tecl">${lista}</div>` : ""}</div>`;
 /* situação de cada colaborador agora (atualiza sozinho a cada minuto) */
 async function atualizarTudo(b){ if (b) b.disabled = true; try { await carregaBase(); if (S.admin) await contaPedidos(); render(); toast("🔄 Atualizado às " + agoraHM() + "."); } catch (e) { toast("Sem internet para atualizar."); if (b) b.disabled = false; } }
 /* andamento de um colaborador: todas as etapas do dia, com a situação de cada uma */
+/* colaborador: manda a posição a cada 3 min, só com o link aberto no expediente (o banco ignora fora do expediente) */
+function enviaPosicao(){ if (S.papel !== "colaborador" || S.consulta || document.visibilityState !== "visible") return; pegaLocal().then(g => { if (g) rpc("ck_minha_posicao", {p_lat:g.lat, p_lng:g.lng, p_prec:g.prec}).catch(() => {}); }); }
+setInterval(enviaPosicao, 180000);
+let leafP = null;
+function carregaMapa(){ if (window.L) return Promise.resolve(window.L); if (!leafP) leafP = new Promise((ok, er) => { const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(c); const sc = document.createElement("script"); sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; sc.onload = () => ok(window.L); sc.onerror = () => { leafP = null; er(new Error("Sem internet para abrir o mapa.")); }; document.head.appendChild(sc); }); return leafP; }
+async function telaMapa(){
+  $("#app").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🗺️ Onde a equipe está</h2><button class="btn sm" style="margin:0" onclick="telaMapa()">🔄</button></div><p class="meta">Posição do celular de cada colaborador, enviada a cada 3 minutos enquanto o link está aberto no expediente.</p><div id="mapa" style="height:420px;border-radius:14px;overflow:hidden;border:1px solid var(--line)"></div><div id="mapaL" style="margin-top:8px" class="meta">Carregando…</div></div>`;
+  try {
+    const [Lf, P] = await Promise.all([carregaMapa(), tb("ck_posicao", "select=*")]); if (!$("#mapa")) return;
+    const c = S.cfg || {}, base = c.posto_lat != null ? [c.posto_lat, c.posto_lng] : P[0] ? [P[0].lat, P[0].lng] : [-6.34, -47.39];
+    const m = Lf.map("mapa").setView(base, 17); Lf.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"© OpenStreetMap"}).addTo(m);
+    if (c.posto_lat != null) Lf.circle([c.posto_lat, c.posto_lng], {radius:+c.posto_raio || 200, color:"#f97316", weight:2, fillOpacity:.08}).addTo(m).bindTooltip("Posto");
+    (S.locais || []).filter(l => l.lat != null).forEach(l => Lf.circle([l.lat, l.lng], {radius:+l.raio || 200, color:"#2563eb", weight:2, fillOpacity:.06}).addTo(m).bindTooltip(l.nome));
+    const pts = [];
+    for (const p of P) { const u = usuarioDe(p.user_id) || {nome:"?"}, min = Math.round((Date.now() - new Date(p.em)) / 60000), velho = min > 15;
+      Lf.marker([p.lat, p.lng], {icon:Lf.divIcon({className:"", html:`<div style="display:flex;flex-direction:column;align-items:center;opacity:${velho ? .5 : 1}">${avatar(u, 38)}<b style="background:#1c1917;color:#fff;border-radius:8px;padding:1px 6px;font-size:11px;white-space:nowrap">${esc(u.nome.split(" ")[0])} · ${min < 1 ? "agora" : min + " min"}</b></div>`, iconSize:[60, 60], iconAnchor:[30, 30]})}).addTo(m); pts.push([p.lat, p.lng]); }
+    if (pts.length) m.fitBounds(pts.concat([base]), {padding:[40, 40], maxZoom:18});
+    $("#mapaL").innerHTML = P.length ? P.sort((a, b) => b.em < a.em ? -1 : 1).map(p => { const u = usuarioDe(p.user_id) || {nome:"?"}, d = c.posto_lat != null ? Math.round(ckDist(p.lat, p.lng, c.posto_lat, c.posto_lng)) : null; return `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;color:var(--ink)"><span>${avatar(u, 26)} <b>${esc(u.nome)}</b> <span class="meta">${hmTs(p.em)}${d != null ? " · " + (d > 1000 ? (d / 1000).toFixed(1) + " km" : d + " m") + " do posto" : ""}</span></span><a class="btn sm" style="margin:0" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${p.lat},${p.lng}">Abrir</a></div>`; }).join("") : "Ninguém enviou a posição hoje ainda (o colaborador precisa abrir o link e permitir a localização).";
+  } catch (e) { if ($("#mapaL")) $("#mapaL").textContent = /ck_posicao/.test(e.message) ? "Rode de novo o arquivo 07-checklist.sql no Supabase." : e.message; }
+}
+const ckDist = (a, b, c, d) => { const r = x => x * Math.PI / 180, h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(h)); };
 function verAndamento(uid){
   const d = S.data || hoje(), L = linhasDia(d).filter(x => x.resp === uid), H = horasDia(uid, d), c = contagem(L), f = emFolga(uid, d), u = usuarioDe(uid) || {};
-  openSheet(`<h2>👷 ${esc(u.nome || nomeU(uid))} ${folgaPill(uid, d)}</h2><p class="meta">${dBR(d)} · ${c.ok} de ${L.length} etapas feitas (${c.pct}%) · ${hhmm(H.reg)} de ${hhmm(H.meta)} registradas · 🍽️ almoço ${almoco(uid).ini}–${almoco(uid).fim}</p><div class="bar big"><i style="width:${c.pct}%"></i></div>
+  openSheet(`<h2>${avatar(u, 40)} ${esc(u.nome || nomeU(uid))} ${folgaPill(uid, d)}</h2><p class="meta">${dBR(d)} · ${c.ok} de ${L.length} etapas feitas (${c.pct}%) · ${hhmm(H.reg)} de ${hhmm(H.meta)} registradas · 🍽️ almoço ${almoco(uid).ini}–${almoco(uid).fim}</p><div class="bar big"><i style="width:${c.pct}%"></i></div>
     ${f ? `<div class="ban info">Hoje de ${esc(f.tipo)}: as etapas dela(e) foram para ${esc(nomeU(responsavelCob(uid, d)) || "—")}.</div>` : ""}
     <div style="margin-top:10px">${L.map(x => `<button class="drow ${FINAL(x.st) ? "ok" : pulada(x) ? "pul" : x.reg ? "ag" : ""}" onclick="closeSheet();detalhe(${x.s.id},'${d}')"><span class="hr">${janela(x.s)}</span><span style="flex:1;min-width:0"><b>${esc(x.s.nome)}</b><div class="meta">${pill(x.st)}${x.reg && x.reg.iniciado_em ? " · início " + hmTs(x.reg.iniciado_em) : ""}${x.reg && x.reg.concluido_em ? " · fim " + hmTs(x.reg.concluido_em) : ""}${x.reg && x.reg.motivo ? "<br>📝 " + esc(x.reg.motivo) : ""}${x.reg && x.reg.observacao ? "<br>💬 " + esc(x.reg.observacao) : ""}</div></span><span>›</span></button>`).join("") || `<p class="meta">Nenhuma etapa neste dia.</p>`}</div>
     <div class="row"><button class="btn sm" onclick="closeSheet();formDemanda('${uid}')">📌 Passar demanda extra</button><button class="btn sm" onclick="closeSheet();horasDetalhe('${uid}','${d}')">⏱️ Horas do dia</button></div>`);
@@ -1578,7 +1695,7 @@ function verAndamento(uid){
 function agoraEquipe(d){
   const L = linhasDia(d), ag = agoraHM();
   return ativos().filter(u => !/teste/i.test(u.funcao + u.nome)).map(u => {
-    const f = emFolga(u.user_id, d), l = L.filter(x => x.resp === u.user_id), nm = `<b>${esc(u.nome.split(" ")[0])}</b>`;
+    const f = emFolga(u.user_id, d), l = L.filter(x => x.resp === u.user_id), nm = `${avatar(u, 22)} <b>${esc(u.nome.split(" ")[0])}</b>`;
     if (f) return {o:5, uid:u.user_id, t:`${/férias/.test(f.tipo) ? "🌴" : "🏖️"} ${nm} está de ${esc(f.tipo)}`};
     const A = almoco(u.user_id);
     if (A.min && ag >= A.ini && ag < A.fim) return {o:2.5, c:"alm", uid:u.user_id, t:`🍽️ ${nm} está no horário de almoço (${A.ini}–${A.fim})`};
@@ -1588,7 +1705,7 @@ function agoraEquipe(d){
     const par = l.find(x => !x.reg && x.st === "agora" && ag > addMin(hm(x.s.horario), tolerancia()));
     if (par) return {o:1, c:"warn", uid:u.user_id, t:`⏸️ ${nm} ainda não começou <b>${esc(par.s.nome)}</b> (era às ${hm(par.s.horario)})`};
     const pul = l.filter(pulada).length, prox = l.find(x => !FINAL(x.st) && !pulada(x));
-    if (!prox) return {o:4, uid:u.user_id, t:`✅ ${nm} terminou as tarefas do dia${pul ? ` · <b style="color:#fca5a5">${pul} pulada(s)</b>` : ""}`};
+    if (!prox) return pul ? {o:3.5, uid:u.user_id, t:`📋 ${nm}: ${pul} etapa(s) ficaram para trás, sem observação ainda`} : {o:4, uid:u.user_id, t:`✅ ${nm} terminou as tarefas do dia`};
     return {o:3, uid:u.user_id, t:`⏳ ${nm}: próxima <b>${esc(prox.s.nome)}</b> às ${hm(prox.s.horario)}${pul ? ` · <b style="color:#fca5a5">${pul} pulada(s)</b>` : ""}`};
   }).filter(Boolean).sort((a, b) => a.o - b.o);
 }
@@ -1597,14 +1714,15 @@ function telaInicio(){
   const T = [["hoje", "📊", "Acompanhar o dia", `${c.ok} de ${c.tot} etapas · ${fora} fora do horário`, fora ? "crit" : ""], ["demanda", "📌", "Passar demanda extra", "Mandar uma tarefa para alguém agora", ""],
     ["escala", "📅", "Escala e folgas", folga.length ? "Hoje de folga: " + folga.map(u => u.nome).join(", ") : "Ler a foto da escala, 6x1, 12x36", ""], ["serv", "🧹", "Etapas e horários", (S.servicos || []).filter(s => s.ativo).length + " etapas cadastradas", ""],
     ["equipe", "👥", "Equipe e links", ativos().length + " colaboradores · enviar ou resetar link", ""], ["mat", "📦", "Pedidos e liberações", pend ? pend + " esperando resposta" : "Nenhum pedido novo", pend ? "warn" : ""],
-    ["hist", "📜", "Histórico e relatórios", "PDF e Excel por dia, semana ou mês", ""], ["cfg", "⚙️", "Configurações", "Local do posto, cores, tolerância", ""], ["epi", "🦺", "Entrega de EPI", "Botas, luvas, uniforme… com assinatura", ""]].filter(t => S.admin || ["hoje", "demanda", "epi"].includes(t[0]));
+    ["hist", "📜", "Histórico e relatórios", "PDF e Excel por dia, semana ou mês", ""], ["cfg", "⚙️", "Configurações", "Local do posto, cores, tolerância", ""], ["epi", "🦺", "Entrega de EPI", "Botas, luvas, uniforme… com assinatura", ""], ["mapa", "🗺️", "Mapa da equipe", "Onde cada um está agora (GPS)", ""]].filter(t => S.admin || ["hoje", "demanda", "epi", "mapa"].includes(t[0]));
   const pessoas = ativos().map(u => { const l = L.filter(x => x.resp === u.user_id), ok = l.filter(x => ["concluido", "concluido_obs"].includes(x.st)).length; return {u, n:l.length, cob:l.filter(x => x.rr && x.rr.cobertura).length, ok, pul:l.filter(pulada).length, p:l.length ? Math.round(ok / l.length * 100) : 0}; }).filter(x => x.n || emFolga(x.u.user_id, d));
   const EQ = agoraEquipe(d), emAnd = EQ.filter(x => x.o === 2).length, parados = EQ.filter(x => x.o <= 1).length, noAlm = EQ.filter(x => x.o === 2.5).length;
   $("#app").innerHTML = heroTec(c.pct, `olá, <em>${esc((S.perfil.nome || "").split(" ")[0])}</em>`, `${DIAS[diaSem(d)]} ${dBR(d)} · ${c.ok} de ${c.tot} etapas concluídas${emAnd ? ` · <b style="color:#fde047">${emAnd} em andamento agora</b>` : ""}${noAlm ? ` · <b style="color:#7dd3fc">${noAlm} no almoço</b>` : ""}${parados ? ` · <b style="color:#fca5a5">${parados} precisa(m) de atenção</b>` : ""}`, `<button class="btn sm" style="margin:0;flex:none" onclick="atualizarTudo(this)">🔄 Atualizar</button>`, EQ.map(x => `<div class="tecr ${x.c || ""}" style="cursor:pointer" onclick="verAndamento('${x.uid}')">${x.t} <span style="float:right;opacity:.6">›</span></div>`).join("")) + `
     <div class="cbox"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="font-size:16px">📈 Acompanhamento das tarefas</b><b style="font-family:var(--display);font-size:28px;color:var(--brand)">${c.pct}%</b></div>
       <div class="bar big"><i style="width:${c.pct}%"></i></div>
       <div class="meta" style="margin-top:6px">✅ ${c.ok} feitas · 🟡 ${c.and} em andamento · 🔴 ${c.atr} atrasadas/puladas · ❌ ${c.no} não feitas · total ${c.tot}</div>
-      ${pessoas.map(x => `<div style="margin-top:10px;cursor:pointer" onclick="verAndamento('${x.u.user_id}')"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><b>${esc(x.u.nome)}</b> ${folgaPill(x.u.user_id, d)} <span class="meta">${x.n ? x.ok + " de " + x.n + (x.cob ? ` · ${x.n - x.cob} próprias + ${x.cob} de cobertura${x.cob >= x.n - x.cob ? ` <b style="color:var(--crit)">🔴 SOBRECARGA</b>` : ""}` : "") : "sem tarefas hoje"}${x.pul ? ` · <b style="color:var(--crit)">🔒 ${x.pul} pulada(s)</b>` : ""}</span></span><b>${x.n ? x.p + "%" : ""}</b></div><div class="bar"><i style="width:${x.p}%"></i></div></div>`).join("")}</div>
+      ${pessoas.map(x => `<div style="margin-top:10px;cursor:pointer" onclick="verAndamento('${x.u.user_id}')"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>${avatar(x.u, 26)} <b>${esc(x.u.nome)}</b> ${folgaPill(x.u.user_id, d)} <span class="meta">${x.n ? x.ok + " de " + x.n + (x.cob ? ` · ${x.n - x.cob} próprias + ${x.cob} de cobertura${x.cob >= x.n - x.cob ? ` <b style="color:var(--crit)">🔴 SOBRECARGA</b>` : ""}` : "") : "sem tarefas hoje"}${x.pul ? ` · <b style="color:var(--crit)">🔒 ${x.pul} pulada(s)</b>` : ""}</span></span><b>${x.n ? x.p + "%" : ""}</b></div><div class="bar"><i style="width:${x.p}%"></i></div></div>`).join("")}</div>
+    ${(() => { const F = L.filter(x => x.resp && !x.ab && (pulada(x) || x.st === "sem_registro" || (x.reg && x.reg.status === "nao_realizado"))).sort((a, b) => (b.s.urgente ? 1 : 0) - (a.s.urgente ? 1 : 0) || hm(a.s.horario).localeCompare(hm(b.s.horario))); return F.length ? `<div class="cbox"><b style="font-size:16px">📋 Faltou fazer hoje (${F.length})</b>${F.slice(0, 8).map(x => `<div style="border-bottom:1px solid var(--line);padding:6px 0;cursor:pointer" onclick="detalhe(${x.s.id},'${d}')">${x.s.urgente ? "🚨 " : ""}<b>${janela(x.s)}</b> ${esc(x.s.nome)} <span class="meta">· ${esc(nomeU(x.resp))}${x.reg && x.reg.motivo ? " · " + esc(x.reg.motivo) : ""}</span></div>`).join("")}${F.length > 8 ? `<button class="btn sm" onclick="S.view='hoje';render()">Ver todas</button>` : ""}</div>` : ""; })()}
     <div class="home entra">${T.map(([k, ic, t, sub, cl]) => `<button class="hbtn ${cl}" onclick="${k === "demanda" ? "formDemanda()" : `S.view='${k}';render()`}"><span class="hic">${ic}</span><b>${t}</b><small>${esc(sub)}</small></button>`).join("")}</div>`;
 }
 </script>
