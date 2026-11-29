@@ -113,6 +113,51 @@ body.cardEscuro .etapa{background:#1c1917;border-color:#292524;color:#fafaf9;box
 body.cardEscuro .passo{background:#292524;border-color:#3f3a36;color:#fafaf9}body.cardEscuro .passo span{border-color:#57534e}body.cardEscuro .etapa .btn:not(.pri):not(.ok){background:#292524;border-color:#3f3a36;color:#fafaf9}
 @media(max-width:560px){.hide-m{display:none}.grid2{grid-template-columns:1fr}table{font-size:12px}th,td{padding:7px 3px}td .pill{font-size:10.5px;padding:2px 6px;white-space:nowrap}}
 @media print{.top,.tabs,.sync,#toast{display:none}}
+
+.tec{background:linear-gradient(135deg,#1c1917 0%,#3b1d0b 60%,var(--brand) 175%)}
+/* ===== visual moderno + movimento ao rolar (29/11) ===== */
+html{scroll-behavior:smooth}
+.mv{opacity:0;transform:translateY(18px) scale(.985);transition:opacity .55s cubic-bezier(.2,.7,.2,1),transform .55s cubic-bezier(.2,.7,.2,1);transition-delay:var(--dl,0ms)}
+.mv.vis{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.mv{opacity:1;transform:none;transition:none}}
+.top{-webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px)}
+.btn,.hbtn,.drow,.tabtar button,.passo,.tabs button{transition:transform .15s ease,box-shadow .25s ease,background .25s ease}
+.btn:active,.hbtn:active,.drow:active,.tabtar button:active,.passo:active{transform:scale(.97)}
+@media (hover:hover){.hbtn:hover,.drow:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(15,23,42,.12)}}
+.hero2{position:relative;overflow:hidden;border-radius:26px;padding:18px;margin:4px 0 12px;color:#fff;background:linear-gradient(135deg,#1c1917 0%,#3b1d0b 55%,var(--brand) 160%);box-shadow:0 18px 40px rgba(28,25,23,.3)}
+.hero2::after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;right:-80px;top:-90px;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%);animation:flut 7s ease-in-out infinite}
+@keyframes flut{50%{transform:translate(-24px,20px) scale(1.12)}}
+.h2top{display:flex;gap:12px;align-items:center;position:relative;z-index:1}
+.h2ola{font-family:var(--display);font-size:24px;font-weight:900;line-height:1.1}
+.h2sub{font-size:13px;opacity:.82;position:relative;z-index:1}
+.h2stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;position:relative;z-index:1}
+.h2stats div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px;text-align:center}
+.h2stats b{display:block;font-family:var(--display);font-size:22px}
+.h2stats span{font-size:11px;opacity:.75;text-transform:uppercase;letter-spacing:.06em}
+.h2and{display:block;width:100%;margin-top:12px;text-align:left;font:inherit;color:#1c1917;background:#fde047;border:0;border-radius:14px;padding:12px;font-weight:700;cursor:pointer;position:relative;z-index:1;animation:pulsa2 2s ease-in-out infinite}
+@keyframes pulsa2{50%{box-shadow:0 0 0 7px rgba(253,224,71,.25)}}
+.tabtar{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.tabtar button{flex:none;scroll-snap-align:start;display:flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:10px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabtar button.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand);box-shadow:0 8px 20px rgba(249,115,22,.35)}
+.tabtar button.fin:not(.on){opacity:.6}
+.tabtar i{font-style:normal}
+.etapa.tar .nome{margin-top:4px}
+.passo.em{border-color:var(--warn)}
+.passo.em>span:first-child{background:var(--warn);color:#1c1917}
+.drow.on{outline:2px solid var(--brand);outline-offset:-2px}
+.pino{display:flex;flex-direction:column;align-items:center;position:relative}
+.pino b{background:#1c1917;color:#fff;border-radius:8px;padding:1px 6px;font-size:11px;white-space:nowrap;margin-top:2px}
+.pino.velho{opacity:.5}
+.pino .onda{position:absolute;top:0;left:50%;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:rgba(34,197,94,.5);animation:onda 1.8s ease-out infinite;z-index:-1}
+@keyframes onda{to{transform:scale(2.4);opacity:0}}
+#alerta{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(127,29,29,.93);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#alerta.on{display:flex;animation:piscaA 1s ease-in-out infinite alternate}
+@keyframes piscaA{to{background:rgba(185,28,28,.97)}}
+.alertbox{max-width:460px;width:100%;text-align:center;color:#fff}
+.sino{font-size:72px;animation:balanca .6s ease-in-out infinite alternate;display:inline-block}
+@keyframes balanca{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+.amsg{font-family:var(--display);font-size:28px;font-weight:900;line-height:1.2;margin:14px 0 18px;word-break:break-word}
+.ade{font-size:12px;letter-spacing:.08em;color:#fecaca;margin:6px 0}
 </style>
 <script src="supabase-config.js"></script>
 </head>
@@ -285,6 +330,7 @@ async function entrou(offline){
   document.addEventListener("visibilitychange", () => { if (document.hidden || S.papel !== "colaborador") return; abrirJornada().then(ok => { if (ok) { S.bloqueado = false; carregaBase().then(render).catch(() => render()); } }); });
   if (S.admin) contaPedidos();
   if (S.admin) setTimeout(limpezaAuto, 3000);
+  if (S.papel === "colaborador") setTimeout(() => { enviaPosicao(); checaAlertas(); }, 1200);
 }
 
 /* ================= dados ================= */
@@ -339,7 +385,7 @@ const tolerancia = () => { const t = (S.cfg || {}).tolerancia_min; return t == n
 const addMin = (h, n) => { const [a, b] = h.split(":").map(Number), t = Math.min(23 * 60 + 59, a * 60 + b + n); return pad(Math.floor(t / 60)) + ":" + pad(t % 60); };
 const FINAL = st => ["concluido", "concluido_obs", "nao_realizado"].includes(st);
 /* pulada: o horário passou sem começar; só volta se o administrador liberar */
-const pulada = x => x.st === "atrasado" && !(x.rr && x.rr.liberado);
+const pulada = x => !LIVRE() && x.st === "atrasado" && !(x.rr && x.rr.liberado);
 /* almoço: todo dia no horário da Config (padrão 12:00); o colaborador para X min antes para bater o ponto */
 const almoco = uid => { const c = S.cfg || {}, u = uid && (S.usuarios || []).find(x => x.user_id === uid), ini = hm((u && u.almoco_ini) || c.intervalo_ini || "12:00"), min = c.intervalo_min == null ? 60 : +c.intervalo_min, pt = c.ponto_min == null ? 5 : +c.ponto_min; return {ini, min, pt, fim:addMin(ini, min), para:addMin(ini, -pt)}; };
 const cafe = () => { const c = S.cfg || {}, ini = hm(c.cafe_ini || "09:00"), min = c.cafe_min == null ? 15 : +c.cafe_min; return {ini, min, fim:addMin(ini, min)}; };
@@ -394,8 +440,10 @@ async function pedeLiberar(id){
   try { await api("POST", "/rest/v1/ck_solicitacoes", {filial:S.filial, user_id:S.perfil.user_id, colaborador:S.perfil.nome, material:"🔓 Liberar etapa " + janela(x.s) + " · " + x.s.nome, quantidade:"", observacao:"etapa:" + x.s.id + ":" + x.d, urgente:true}, {prefer:"return=minimal"}); LS.set(pedKey(x), 1); toast("🙋 Pedido enviado. O administrador vai decidir."); render(); }
   catch (e) { toast(e.message); }
 }
-const janela = s => hm(s.horario) + (s.horario_fim ? "–" + hm(s.horario_fim) : "");
+const LIVRE = () => !S.cfg || S.cfg.modo_livre !== false;
+const janela = s => LIVRE() ? "🕐 livre" : hm(s.horario) + (s.horario_fim ? "–" + hm(s.horario_fim) : "");
 function statusDe(s, reg, d){
+  if (LIVRE()) { if (reg) return reg.status; const h0 = hoje(); return d < h0 ? "sem_registro" : d > h0 ? "futuro" : "pendente"; }
   const h = hoje(), ag = agoraHM(), ini = hm(s.horario), fim = hm(s.horario_fim);
   if (reg) { if (reg.status === "andamento" && (d < h || (d === h && fim && ag > addMin(fim, tolerancia())))) return "estourado"; return reg.status; }
   if (d < h) return "sem_registro";
@@ -476,10 +524,117 @@ async function mostraFotos(el, fotos){
   for (const f of fotos || []) {
     const src = f.dataUrl || await urlFoto(f.path).catch(() => "");
     const d = document.createElement("div"); d.style.textAlign = "center";
-    d.innerHTML = `<img src="${esc(src)}" alt="Foto ${esc(f.tipo)}" onclick="window.open(this.src)"><div class="meta">${({antes:"Antes", depois:"Depois", inicio:"Começo", obs:"Observação", assinatura:"✍️ Assinatura"})[f.tipo] || "Foto"} · ${esc(hmTs(f.em))}${f.antiga ? `<br><b style="color:var(--crit)">⚠️ não tirada na hora</b>` : ""}</div>`;
+    d.innerHTML = `<img src="${esc(src)}" alt="Foto ${esc(f.tipo)}" onclick="window.open(this.src)"><div class="meta">${({antes:"Antes", depois:"Depois", inicio:"Começo", obs:"Observação", assinatura:"✍️ Assinatura", "passo-ini":"Passo " + ((f.passo || 0) + 1) + " · começo", "passo-fim":"Passo " + ((f.passo || 0) + 1) + " · pronto"})[f.tipo] || "Foto"} · ${esc(hmTs(f.em))}${f.antiga ? `<br><b style="color:var(--crit)">⚠️ não tirada na hora</b>` : ""}</div>`;
     el.appendChild(d);
   }
 }
+
+
+/* ===== MODO LIVRE: tarefas sem horário fixo — cada tarefa é uma aba; o colaborador faz no tempo dele ===== */
+function telaColabLivre(){
+  const P = S.perfil, d = hoje(); S.data = d; $("#tSub").textContent = "Hoje · " + dBR(d);
+  const L0 = linhasDia(d).filter(x => x.resp === P.user_id), dem = ((S.fil[d] || {}).dem || []).filter(x => x.user_id === P.user_id && !FINAL(x.status));
+  const temReg = x => !!(filaLocal()[x.s.id + "|" + x.d] || x.reg), ordem = x => FINAL(x.st) ? 2 : temReg(x) ? 0 : 1;
+  const L = L0.slice().sort((a, b) => ordem(a) - ordem(b) || hm(a.s.horario).localeCompare(hm(b.s.horario)) || a.s.nome.localeCompare(b.s.nome));
+  const feitas = L.filter(x => FINAL(x.st)).length, pct = L.length ? Math.round(feitas / L.length * 100) : 0, emAnd = L.find(x => !FINAL(x.st) && temReg(x));
+  if (!L.some(x => x.s.id === S.tarefa)) S.tarefa = (emAnd || L.find(x => !FINAL(x.st)) || L[0] || {s:{}}).s.id;
+  const sel = L.find(x => x.s.id === S.tarefa), h = new Date().getHours(), H = horasDia(P.user_id, d), A = almoco(P.user_id), ag = agoraHM();
+  const ic = x => FINAL(x.st) ? (x.st === "nao_realizado" ? "❌" : "✅") : temReg(x) ? "🟡" : "⚪";
+  const almBan = A.min && ag >= addMin(A.para, -10) && ag < A.fim ? `<div class="ban warn rv" style="font-size:16px;font-weight:700">🍽️ ${ag < A.para ? "Às " + A.para + " pare e vá bater o ponto. Almoço às " + A.ini + "." : ag < A.ini ? "Pare agora e vá bater o ponto!" : "Hora do almoço até " + A.fim + ". Bom almoço!"}</div>` : "";
+  const cob = L.filter(x => x.rr && x.rr.cobertura), deQuem = [...new Set(cob.map(x => nomeU(x.rr.de)))];
+  $("#app").innerHTML = bannerConsulta() + `<div class="hero2 rv"><div class="h2top">${avatar(usuarioDe(P.user_id), 46)}<div style="flex:1;min-width:0"><div class="h2ola">${h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}, ${esc((P.nome || "").split(" ")[0])}!</div><div class="h2sub">${DIAS[diaSem(d)]} · ${dBR(d)} · <span data-relogio>${agoraHM()}</span></div></div><div class="anel" style="--p:${pct}"><b>${pct}%</b></div></div>
+      <div class="h2stats"><div><b>${feitas}</b><span>feitas</span></div><div><b>${L.length - feitas}</b><span>faltam</span></div><div><b>${hhmm(H.reg)}</b><span>registradas</span></div></div>
+      ${emAnd ? `<button class="h2and" onclick="S.tarefa=${emAnd.s.id};render()">🟡 Fazendo agora: <b>${esc(emAnd.s.nome)}</b> · ⏱️ <span data-crono="${(filaLocal()[emAnd.s.id + "|" + emAnd.d] || emAnd.reg).iniciado_em}">0:00</span></button>` : `<div class="h2sub" style="margin-top:10px">Escolha uma tarefa abaixo e toque em INICIAR. Faça no seu tempo. ⏱️ O sistema marca quanto tempo cada uma levou.</div>`}</div>
+    ${almBan}${cob.length ? `<div class="ban warn rv" style="font-weight:700">⚠️ COBERTURA DE FOLGA: hoje você cobre ${esc(deQuem.join(", "))} (${cob.length} tarefa${cob.length > 1 ? "s" : ""}).</div>` : ""}
+    ${emFolga(P.user_id, d) ? `<div class="cbox rv" style="text-align:center;background:#2563eb;color:#fff;border:0"><div style="font-size:40px">🏖️</div><div style="font-family:var(--display);font-size:24px;font-weight:900">HOJE É SUA ${esc(emFolga(P.user_id, d).tipo.toUpperCase())}</div></div>` : ""}
+    ${dem.length ? `<button class="ban warn rv" style="width:100%;text-align:left;cursor:pointer;font:inherit;font-weight:700" onclick="verDemandas()">📌 ${dem.length === 1 ? "1 demanda extra" : dem.length + " demandas extras"} para você · toque para ver</button>` : ""}
+    ${L.length ? `<div class="sec rv">🧹 MINHAS TAREFAS DE HOJE</div><div class="tabtar rv">${L.map(x => `<button class="${x.s.id === S.tarefa ? "on" : ""} ${FINAL(x.st) ? "fin" : ""}" onclick="S.tarefa=${x.s.id};render()"><i>${ic(x)}</i>${esc(x.s.nome)}${x.s.urgente && !FINAL(x.st) ? " 🚨" : ""}</button>`).join("")}</div>${sel ? cardTarefa(sel) : ""}
+      <div class="sec rv">📋 RESUMO DO DIA</div>${L.map(x => { const r = filaLocal()[x.s.id + "|" + x.d] || x.reg; return `<button class="drow rv ${x.s.id === S.tarefa ? "on" : ""} ${FINAL(x.st) ? "ok" : ""}" onclick="S.tarefa=${x.s.id};render();scrollTo({top:0,behavior:'smooth'})"><span class="ic">${ic(x)}</span><span style="flex:1;min-width:0"><b>${esc(x.s.nome)}</b><div class="meta">📍 ${esc(x.local)}${r && r.iniciado_em ? " · " + hmTs(r.iniciado_em) + (r.concluido_em ? "–" + hmTs(r.concluido_em) + " · " + durMin(r.iniciado_em, r.concluido_em) + " min" : " · em andamento") : ""}</div></span></button>`; }).join("")}
+      <div class="row rv" style="margin-top:10px"><button class="btn sm" style="margin:0" onclick="verMeuDia()">🕐 Minhas horas (${hhmm(H.reg)} de ${hhmm(H.meta)})</button></div>`
+      : `<div class="msg rv"><b>Nenhuma tarefa para você hoje</b>Se achar que está errado, fale com o administrador.</div>`}
+    <p class="meta rv" style="text-align:center;margin-top:14px">📍 Sua localização é compartilhada com o administrador durante o expediente.</p>`;
+}
+function cardTarefa(x){
+  const r = filaLocal()[x.s.id + "|" + x.d] || x.reg, fim = FINAL(x.st), md = (S.medias || {})[x.s.id], np = (x.s.passos || []).length, det = passoDet(x), pf = det.filter(p => p.fim).length;
+  let rel, rc;
+  if (fim) { rel = (x.st === "nao_realizado" ? "❌ Registrada como não realizada às " : "✅ Concluída às ") + hmTs(r && r.concluido_em) + (r && r.iniciado_em && r.concluido_em ? " · levou " + durMin(r.iniciado_em, r.concluido_em) + " min" : ""); rc = x.st === "nao_realizado" ? "crit" : "good"; }
+  else if (r) { const dm = durMin(r.iniciado_em); rel = `⏱️ <span data-crono="${r.iniciado_em}">0:00</span>${md ? " · costuma levar ~" + md + " min" : ""}`; rc = md && dm > md ? "warn" : "info"; }
+  else { rel = md ? "⏱️ Costuma levar ~" + md + " min. Faça no seu tempo." : "▶️ Toque em INICIAR quando começar."; rc = "muted"; }
+  return `<div class="etapa tar rv ${x.s.urgente && !fim ? "urg" : ""}" id="etapa">
+    <div class="row" style="justify-content:space-between"><span class="meta" style="letter-spacing:.08em">TAREFA${np ? " · " + np + " PASSOS" : ""}</span>${x.s.urgente && !fim ? `<b style="color:var(--crit)">🚨 URGENTE</b>` : ""}</div>
+    <div class="nome">${esc(x.s.nome)}</div>
+    <div class="meta">📍 ${esc(x.local)}${x.s.foto !== "nao" ? " · " + FOTO[x.s.foto] : ""}${x.rr.cobertura ? ` · <b style="color:var(--warn)">⚠️ cobrindo ${esc(nomeU(x.rr.de))}</b>` : ""}</div>
+    ${x.s.observacao ? `<div class="meta" style="color:var(--warn);margin-top:4px">📌 ${esc(x.s.observacao)}</div>` : ""}
+    <div class="relogio ${rc}">${rel}</div>
+    ${np ? `<div class="meta" style="margin-top:10px"><b>Passo a passo</b>${r && !fim ? ` · ${pf} de ${np} concluídos · toque no passo para iniciar e concluir (com foto)` : ""}</div><div class="bar"><i style="width:${np ? Math.round((fim ? np : pf) / np * 100) : 0}%"></i></div>${htmlPassos(x, fim)}` : ""}
+    ${r && r._pend ? `<div class="meta" style="color:var(--warn);margin-top:6px">🟠 Guardado no celular · envia quando tiver internet</div>` : ""}
+    ${!r && !fim ? `<button class="btn pri xl" onclick="iniciar(${x.s.id})">▶️ INICIAR TAREFA</button>` : ""}
+    ${r && !fim ? `<button class="btn ok xl" onclick="finalizar(${x.s.id})">✅ FINALIZAR TAREFA</button><button class="btn sm" style="width:100%;margin-top:8px" onclick="finalizar(${x.s.id},true)">❌ Não deu para fazer</button>` : ""}
+    ${!r && !fim ? `<button class="btn sm" style="width:100%;margin-top:8px" onclick="finalizar(${x.s.id},true)">❌ Não vou conseguir fazer esta</button>` : ""}
+  </div>`;
+}
+
+
+/* ===== ALERTA SONORO: o administrador/líder manda; toca no celular do colaborador até ele tocar em ENTENDI ===== */
+let AUDIO = null, alertaTimer = null, alertaAtual = null;
+function liberaSom(){ try { if (!AUDIO) AUDIO = new (window.AudioContext || window.webkitAudioContext)(); if (AUDIO.state === "suspended") AUDIO.resume(); } catch (e) {} }
+document.addEventListener("pointerdown", liberaSom, {passive:true});
+function bip(){
+  liberaSom(); try { navigator.vibrate && navigator.vibrate([300, 120, 300]); } catch (e) {} if (!AUDIO) return;
+  const t = AUDIO.currentTime; [0, .22, .44].forEach((d, i) => { const o = AUDIO.createOscillator(), g = AUDIO.createGain(); o.type = "square"; o.frequency.value = i % 2 ? 660 : 990; g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.35, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + .18); o.connect(g); g.connect(AUDIO.destination); o.start(t + d); o.stop(t + d + .2); });
+}
+async function checaAlertas(){
+  if (!S.perfil || S.papel !== "colaborador" || !navigator.onLine || alertaAtual) return;
+  try { const A = await tb("ck_alertas", "select=*&user_id=eq." + S.perfil.user_id + "&order=criado_em.asc&limit=40"); const a = (A || []).find(x => !x.lido_em); if (a) mostraAlerta(a); } catch (e) {}
+}
+setInterval(checaAlertas, 15000);
+function mostraAlerta(a){
+  alertaAtual = a; let el = document.getElementById("alerta"); if (!el) { el = document.createElement("div"); el.id = "alerta"; document.body.appendChild(el); }
+  el.innerHTML = `<div class="alertbox"><div class="sino">🔔</div><div class="ade">ALERTA DE ${esc(String(a.de_nome || "Administração").toUpperCase())} · ${hmTs(a.criado_em)}</div><div class="amsg">${esc(a.mensagem)}</div><button class="btn xl" style="background:#fff;color:#b91c1c;border:0" onclick="leAlerta()">✅ ENTENDI</button><div class="ade">Toque em ENTENDI para parar o som.</div></div>`;
+  el.classList.add("on"); bip(); clearInterval(alertaTimer); alertaTimer = setInterval(bip, 1600);
+  try { if (document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") new Notification("🔔 Alerta", {body:a.mensagem}); } catch (e) {}
+}
+async function leAlerta(){
+  const a = alertaAtual; clearInterval(alertaTimer); alertaTimer = null; const el = document.getElementById("alerta"); if (el) el.classList.remove("on");
+  if (!a) return;
+  try { await api("PATCH", "/rest/v1/ck_alertas?id=eq." + a.id, {lido_em:new Date().toISOString()}, {prefer:"return=minimal"}); alertaAtual = null; checaAlertas(); }
+  catch (e) { alertaAtual = null; toast("Sem internet: o alerta aparece de novo quando conectar."); }
+}
+function formAlerta(uid){
+  const us = ativos();
+  openSheet(`<h2>🔔 Alerta sonoro</h2><p class="meta">Toca no celular do colaborador (com o link aberto) e fica na tela até ele tocar em ENTENDI. Você vê a hora em que ele leu.</p>
+    <div class="chk">${us.map(u => `<label><input type="checkbox" data-al="${u.user_id}" ${uid === u.user_id ? "checked" : ""}>${esc(u.nome)}</label>`).join("")}</div>
+    <button class="btn sm" onclick="document.querySelectorAll('[data-al]').forEach(c => c.checked = true)">Marcar todos</button>
+    <label class="f">Mensagem<textarea id="alMsg" class="inp" rows="3" placeholder="Ex.: Venha até a recepção, por favor."></textarea></label>
+    <div class="row">${["Venha até a recepção", "Atenção: cliente aguardando", "Verifique o banheiro dos clientes agora", "Me ligue, por favor"].map(t => `<button class="btn sm" style="margin:0" onclick="document.getElementById('alMsg').value=this.textContent">${t}</button>`).join("")}</div>
+    <button class="btn pri xl" onclick="enviaAlerta(this)">🔔 ENVIAR ALERTA</button><div class="sec">ÚLTIMOS ALERTAS</div><div id="alHist" class="meta">Carregando…</div>`);
+  carregaHistAlertas();
+}
+async function carregaHistAlertas(){
+  const el = document.getElementById("alHist"); if (!el) return;
+  try { const A = await tb("ck_alertas", "select=*&order=criado_em.desc&limit=20"); el.innerHTML = A.length ? A.map(a => `<div style="border-bottom:1px solid var(--line);padding:6px 0;color:var(--ink)"><b>${esc(nomeU(a.user_id))}</b> <span class="meta">· ${dhTs(a.criado_em)}</span><div>${esc(a.mensagem)}</div><div class="meta">${a.lido_em ? "✅ leu às " + hmTs(a.lido_em) : "⏳ ainda não leu"}</div></div>`).join("") : "Nenhum alerta enviado."; }
+  catch (e) { el.textContent = /ck_alertas/.test(e.message) ? "Rode de novo o arquivo 07-checklist.sql no Supabase." : e.message; }
+}
+async function enviaAlerta(b){
+  const ids = [...document.querySelectorAll("[data-al]")].filter(c => c.checked).map(c => c.dataset.al), msg = (document.getElementById("alMsg").value || "").trim();
+  if (!ids.length) return toast("Escolha quem vai receber."); if (!msg) return toast("Escreva a mensagem.");
+  b.disabled = true;
+  try { await api("POST", "/rest/v1/ck_alertas", ids.map(id => ({filial:S.filial, user_id:id, mensagem:msg, de_nome:S.perfil.nome || "Administração"})), {prefer:"return=minimal"}); toast("🔔 Alerta enviado para " + ids.length + "."); document.getElementById("alMsg").value = ""; carregaHistAlertas(); }
+  catch (e) { toast(/ck_alertas/.test(e.message) ? "Rode de novo o arquivo 07-checklist.sql no Supabase." : e.message); }
+  b.disabled = false;
+}
+
+
+/* movimento ao rolar: os blocos entram suavemente quando aparecem (só quando muda de tela, não a cada atualização) */
+let mvChave = "", mvIO = null;
+function anima(){
+  const app = document.getElementById("app"); if (!app) return;
+  const chave = (S.view || "") + "|" + (S.tarefa || "") + "|" + (S.papel || ""), nova = chave !== mvChave; mvChave = chave;
+  if (!nova || !("IntersectionObserver" in window)) return;
+  if (!mvIO) mvIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("vis"); mvIO.unobserve(e.target); } }), {threshold:.06, rootMargin:"0px 0px -4% 0px"});
+  let i = 0; app.querySelectorAll(".card,.cbox,.drow,.etapa,.hbtn,.ban,.hero2,.tec,.tabtar,.sec,.msg,table").forEach(e => { if (e.parentElement && e.parentElement.closest(".mv")) return; e.classList.add("mv"); e.style.setProperty("--dl", Math.min(i++ * 45, 360) + "ms"); mvIO.observe(e); });
+}
+{ const _app = document.getElementById("app"); if (_app) new MutationObserver(() => requestAnimationFrame(anima)).observe(_app, {childList:true}); }
 
 /* ================= render ================= */
 function bannerConsulta(){
@@ -489,7 +644,7 @@ function bannerConsulta(){
 }
 function render(){
   if (!S.perfil) return; document.body.classList.toggle("consulta", !!S.consulta);
-  if (S.papel === "colaborador") { $("#tabs").innerHTML = `<div class="tabs">${[["hoje", "✅ Minhas etapas"], ["mat", "📦 Material e avisos"]].map(([k, t]) => `<button class="${S.view === k ? "on" : ""}" onclick="S.view='${k}';render()">${t}</button>`).join("")}</div>`; return S.view === "mat" ? telaMatColab() : telaColab(); }
+  if (S.papel === "colaborador") { $("#tabs").innerHTML = `<div class="tabs">${[["hoje", LIVRE() ? "✅ Minhas tarefas" : "✅ Minhas etapas"], ["mat", "📦 Material e avisos"]].map(([k, t]) => `<button class="${S.view === k ? "on" : ""}" onclick="S.view='${k}';render()">${t}</button>`).join("")}</div>`; return S.view === "mat" ? telaMatColab() : telaColab(); }
   const tabs = S.admin ? [["inicio", "🏠 Início"], ["hoje", "📊 Hoje"], ["dem", "📌 Demandas extras"], ["mat", "📦 Materiais" + (S.nPed ? " (" + S.nPed + ")" : "")], ["hist", "📜 Histórico"], ["serv", "🧹 Etapas"], ["equipe", "👥 Equipe"], ["escala", "📅 Escala"], ["mapa", "🗺️ Mapa"], ["epi", "🦺 EPI"], ["cfg", "⚙️ Config"]]
     : [["inicio", "🏠 Início"], ["hoje", "📊 Demandas do dia"], ["dem", "📌 Demandas extras"], ["mapa", "🗺️ Mapa"], ["epi", "🦺 EPI"]];
   if (!tabs.some(t => t[0] === S.view)) S.view = S.admin ? "inicio" : "hoje";
@@ -501,6 +656,7 @@ const pill = st => `<span class="pill ${ST[st][1]}">${ST[st][0]}</span>`;
 
 /* ---------- colaborador ---------- */
 function telaColab(){
+  if (LIVRE()) return telaColabLivre();
   const P = S.perfil, d = hoje(); S.data = d;
   $("#tSub").textContent = "Hoje · " + dBR(d);
   const L = linhasDia(d).filter(x => x.resp === P.user_id), dem = ((S.fil[d] || {}).dem || []).filter(x => x.user_id === P.user_id && !FINAL(x.status));
@@ -525,7 +681,35 @@ function telaColab(){
 function passa(n){ const L = linhasDia(hoje()).filter(x => x.resp === S.perfil.user_id); S.etIdx = Math.max(0, Math.min(L.length - 1, (S.etIdx || 0) + n)); render(); }
 const minEntre = (a, b) => { const [h1, m1] = a.split(":").map(Number), [h2, m2] = b.split(":").map(Number); return (h2 * 60 + m2) - (h1 * 60 + m1); };
 const passosKey = x => NS + ".ck.passos." + x.s.id + "|" + x.d;
+const passoDet = x => ((filaLocal()[x.s.id + "|" + x.d] || x.reg || {}).passos_det || []);
+const durMin = (a, b) => Math.max(0, Math.round(((b ? new Date(b) : new Date()) - new Date(a)) / 60000));
+function abrePasso(id, k){
+  const x = linhaDe(id); if (!x) return; const r = filaLocal()[x.s.id + "|" + x.d] || x.reg;
+  if (!r) return toast("▶️ Primeiro toque em INICIAR para começar a tarefa.");
+  const P = passoDet(x).find(p => p.k === k) || {}, nome = esc((x.s.passos || [])[k] || ""), fin = FINAL(x.st); fotosTmp = [];
+  const fts = (r.fotos || []).filter(f => f.passo === k);
+  if (fin || P.fim) return openSheet(`<h2>✔ Passo ${k + 1}</h2><p style="font-size:17px"><b>${nome}</b></p><div class="meta">${P.ini ? "Começou " + hmTs(P.ini) : ""}${P.fim ? " · terminou " + hmTs(P.fim) + " · " + durMin(P.ini || P.fim, P.fim) + " min" : ""}</div><div class="fotos" id="fpas"></div><button class="btn" onclick="closeSheet()">◀ Voltar</button>`), mostraFotos($("#fpas"), fts);
+  if (!P.ini) return openSheet(`<h2>▶️ Passo ${k + 1}</h2><p style="font-size:17px"><b>${nome}</b></p>${slotFoto("passo-ini", "📷 Foto do começo do passo (opcional)")}<button class="btn pri xl" onclick="gravaPasso(${id},${k},'ini')">▶️ INICIEI ESTE PASSO</button><button class="btn" onclick="closeSheet()">◀ Voltar</button>`);
+  openSheet(`<h2>✅ Passo ${k + 1}</h2><p style="font-size:17px"><b>${nome}</b></p><div class="relogio info">⏱️ <span data-crono="${P.ini}">0:00</span> · começou ${hmTs(P.ini)}</div>${slotFoto("passo-fim", "📷 Foto do passo pronto (obrigatória)")}<button class="btn ok xl" onclick="gravaPasso(${id},${k},'fim')">✅ CONCLUÍ ESTE PASSO</button><button class="btn" onclick="closeSheet()">◀ Voltar</button>`);
+}
+function gravaPasso(id, k, q){
+  if (S.consulta) return toast("🔴 Fora do local autorizado: execução bloqueada.");
+  const x = linhaDe(id); if (!x) return; const key = x.s.id + "|" + x.d, ant = filaLocal()[key] || x.reg || {};
+  if (q === "fim" && !fotosTmp.length) return toast("📷 Tire a foto do passo pronto.");
+  const det = (ant.passos_det || []).filter(p => p.k !== k), P0 = (ant.passos_det || []).find(p => p.k === k) || {k, nome:(x.s.passos || [])[k] || ""}, agora = new Date().toISOString();
+  const P = q === "ini" ? {...P0, ini:agora} : {...P0, ini:P0.ini || agora, fim:agora};
+  const fotos = (ant.fotos || []).concat(fotosTmp.map(f => ({...f, passo:k})));
+  const base = filaLocal()[key] ? {} : {...regBase(x), status:ant.status || "andamento", iniciado_em:ant.iniciado_em || agora};
+  if (!salvaFila(key, {...base, passos_det:det.concat(P).sort((a, b) => a.k - b.k), fotos})) return;
+  if (q === "fim") { const l = LS.get(passosKey(x), []); if (!l.includes(k)) LS.set(passosKey(x), l.concat(k)); }
+  fotosTmp = []; closeSheet(); render(); sincroniza(); toast(q === "ini" ? "▶️ Passo " + (k + 1) + " iniciado." : "✅ Passo " + (k + 1) + " concluído em " + durMin(P.ini, P.fim) + " min.");
+}
 function marcaPasso(id, k){ const x = linhaDe(id); if (!x) return; const l = LS.get(passosKey(x), []); LS.set(passosKey(x), l.includes(k) ? l.filter(v => v !== k) : l.concat(k)); render(); }
+function htmlPassos(x, fim){
+  const det = passoDet(x), r = filaLocal()[x.s.id + "|" + x.d] || x.reg, feitos = (fim && x.reg ? (x.s.passos || []).map((p, k) => (x.reg.passos || []).includes(p) ? k : -1) : LS.get(passosKey(x), []));
+  return `<div class="passos">${(x.s.passos || []).map((p, k) => { const P = det.find(d => d.k === k) || {}, ok = !!P.fim || feitos.includes(k), em = P.ini && !P.fim;
+    return `<button class="passo ${ok ? "ok" : em ? "em" : ""}" ${r || fim ? `onclick="abrePasso(${x.s.id},${k})"` : "disabled"}><span>${ok ? "✔" : em ? "▶" : k + 1}</span><div style="flex:1;min-width:0;text-align:left">${esc(p)}<div class="meta">${ok && P.fim ? "✅ " + hmTs(P.fim) + (P.ini ? " · " + durMin(P.ini, P.fim) + " min" : "") : em ? `⏱️ <span data-crono="${P.ini}">0:00</span> · toque para concluir com foto` : r && !fim ? "toque para iniciar" : ""}</div></div></button>`; }).join("")}</div>`;
+}
 function cardEtapa(x, i, L, atualI){
   const r = x.reg, st = x.st, fim = FINAL(st), passos = x.s.passos || [], marc = fim && r ? passos.map((p, k) => (r.passos || []).includes(p) ? k : -1).filter(k => k >= 0) : LS.get(passosKey(x), []);
   const ag = agoraHM(), ini = hm(x.s.horario), fh = hm(x.s.horario_fim), tol = tolerancia();
@@ -548,7 +732,7 @@ function cardEtapa(x, i, L, atualI){
     ${ultAlm ? `<div class="ban warn">🍽️ Última etapa antes do almoço: <b>pare às ${A.para}</b> para bater o ponto. Almoço ${A.ini}–${A.fim}.</div>` : ""}
     ${pulada(x) && !r ? `<button class="btn no xl" onclick="finalizar(${x.s.id},true,true)">📝 Não deu tempo: escrever observação e assinar</button>${LS.get(pedKey(x)) ? `<div class="ban info">🙋 Pedido enviado. Aguarde o administrador liberar.</div>` : `<button class="btn sm" style="width:100%" onclick="pedeLiberar(${x.s.id})">🙋 Prefiro fazer agora: pedir ao administrador para liberar</button>`}` : ""}
     ${!r && !fim && i === atualI && L.slice(0, i).filter(y => pulada(y) && !y.reg).length >= 2 ? `<div class="ban crit">🔒 Você já deixou ${L.slice(0, i).filter(y => pulada(y) && !y.reg).length} etapas sem observação. Registre a observação delas antes de começar esta (só dá para pular uma).</div>` : ""}
-    ${passos.length ? `<div class="passos">${passos.map((p, k) => `<button class="passo ${marc.includes(k) ? "ok" : ""}" ${r && !fim ? `onclick="marcaPasso(${x.s.id},${k})"` : "disabled"}><span>${marc.includes(k) ? "✔" : k + 1}</span>${esc(p)}</button>`).join("")}</div>` : ""}
+    ${passos.length ? htmlPassos(x, fim) : ""}
     ${r && r._pend ? `<div class="meta" style="color:var(--warn)">🟠 Guardado no celular · envia quando tiver internet</div>` : ""}
     ${!r && !fim && i === atualI ? `<button class="btn pri xl" onclick="iniciar(${x.s.id})">▶️ INICIAR ETAPA</button>` : ""}
     ${x.s._hd && !fim ? `<div class="meta" style="margin-top:6px">🔁 Horário de hoje ajustado (antes ${janela(S.servicos.find(z => z.id === x.s.id) || x.s)})</div>` : ""}
@@ -571,9 +755,10 @@ function iniciar(id){
   if (S.consulta) return toast("🔴 Fora do local autorizado: execução bloqueada.");
   const x = linhaDe(id); if (!x) return;
   const L = linhasDia(hoje()).filter(y => y.resp === S.perfil.user_id), i = L.findIndex(y => y.s.id === id), antes = L.slice(0, i).find(y => !FINAL(y.st) && !pulada(y));
+  if (LIVRE()) { const em = L.find(y => y.s.id !== id && !FINAL(y.st) && (filaLocal()[y.s.id + "|" + y.d] || y.reg)); if (em) { S.tarefa = em.s.id; render(); return toast("Termine primeiro a tarefa em andamento: " + em.s.nome + "."); } }
   if (pulada(x)) return toast("⏰ O horário desta etapa passou: toque em \"Não deu tempo\" para escrever a observação e assinar.");
   if (L.slice(0, i).filter(y => pulada(y) && !y.reg).length >= 2) return toast("🔒 Registre a observação das etapas que ficaram para trás (só dá para pular uma).");
-  if (antes) return toast("Finalize antes a etapa " + janela(antes.s) + " — " + antes.s.nome + ".");
+  if (antes && !LIVRE()) return toast("Finalize antes a etapa " + janela(antes.s) + " — " + antes.s.nome + ".");
   fotosTmp = [];
   openSheet(`<h2>▶️ ${esc(x.s.nome)}</h2><p class="meta">${janela(x.s)} · ${esc(x.local)}</p>
     ${x.s.foto === "antes_depois" ? slotFoto("antes", "📷 Fotos de ANTES (obrigatório pelo menos 1)") : slotFoto("inicio", (S.cfg || {}).foto_inicio === false ? "📷 Fotos do começo (opcional)" : "📷 Foto do começo (obrigatória: sem foto não inicia)")}
@@ -584,7 +769,7 @@ function confirmaInicio(id){
   if (x.s.foto === "antes_depois" && !fotosTmp.some(f => f.tipo === "antes")) return toast("Tire a foto de ANTES.");
   if ((S.cfg || {}).foto_inicio !== false && !fotosTmp.length) return toast("📷 Tire pelo menos 1 foto para iniciar a etapa.");
   if (!salvaFila(x.s.id + "|" + x.d, {...regBase(x), status:"andamento", iniciado_em:new Date().toISOString(), fotos:fotosTmp.slice()})) return;
-  fotosTmp = []; closeSheet(); render(); sincroniza(); toast("Etapa iniciada" + (x.s.horario_fim ? ": termine até " + hm(x.s.horario_fim) + "." : "."));
+  fotosTmp = []; closeSheet(); S.tarefa = x.s.id; render(); sincroniza(); toast(LIVRE() ? "▶️ Tarefa iniciada às " + agoraHM() + ". O tempo está contando." : "Etapa iniciada" + (x.s.horario_fim ? ": termine até " + hm(x.s.horario_fim) + "." : "."));
 }
 function slotFoto(tipo, rot){ return `<div class="fslot"><b>${rot}</b><div class="meta">Pode mandar várias fotos.</div><div class="row" style="margin-top:6px"><label class="btn sm" style="cursor:pointer">📷 Câmera<input type="file" accept="image/*" capture="environment" hidden onchange="pegaFoto(this,'${tipo}',true)"></label><label class="btn sm" style="cursor:pointer">🖼️ Galeria (várias)<input type="file" accept="image/*" multiple hidden onchange="pegaFoto(this,'${tipo}',false)"></label></div><div class="fotos" id="fs-${tipo}">${fotosTmp.filter(x => x.tipo === tipo).length ? "" : ""}</div></div>`; }
 function mostraTmp(tipo){ const el = $("#fs-" + tipo); if (!el) return; el.innerHTML = fotosTmp.map((x, i) => x.tipo !== tipo ? "" : `<div style="text-align:center;position:relative"><img src="${x.dataUrl}"><button onclick="fotosTmp.splice(${i},1);mostraTmp('${tipo}')" style="position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:var(--crit);color:#fff;font-weight:800;cursor:pointer" aria-label="Tirar foto">✕</button><div class="meta">${x.antiga ? `<b style="color:var(--crit)">⚠️ não tirada na hora</b>` : "✅ agora"}</div></div>`).join(""); }
@@ -602,8 +787,8 @@ async function pegaFoto(inp, tipo, camera){
 }
 function finalizar(id, nao, soNao){
   if (S.consulta) return toast("🔴 Fora do local autorizado: execução bloqueada.");
-  const x = linhaDe(id); if (!x) return; fotosTmp = []; const marc = LS.get(passosKey(x), []);
-  const passos = x.s.passos || [], fim = hm(x.s.horario_fim), atrasado = fim && agoraHM() > addMin(fim, tolerancia());
+  const x = linhaDe(id); if (!x) return; fotosTmp = []; const marc = [...new Set(LS.get(passosKey(x), []).concat(((filaLocal()[x.s.id + "|" + x.d] || x.reg || {}).passos_det || []).filter(p => p.fim).map(p => p.k)))];
+  const passos = x.s.passos || [], fim = hm(x.s.horario_fim), atrasado = !LIVRE() && fim && agoraHM() > addMin(fim, tolerancia());
   const pede = x.s.foto === "antes_depois" ? slotFoto("depois", "📷 Fotos de DEPOIS (obrigatório pelo menos 1)") : slotFoto("foto", x.s.foto === "sim" ? "📷 Fotos da etapa pronta (obrigatório pelo menos 1)" : "📷 Fotos da etapa pronta (opcional)");
   if (soNao) { openSheet(`<h2>📝 ${esc(x.s.nome)}</h2><p class="meta">${janela(x.s)} · ${esc(x.local)}</p>
       <div class="ban crit">⏰ Não deu tempo de fazer esta etapa. Escreva o motivo, assine e envie: o líder e o administrador são avisados. Depois siga para a próxima.</div>
@@ -616,7 +801,7 @@ function finalizar(id, nao, soNao){
     ${passos.length ? `<div class="fslot"><b>Passo a passo</b>${passos.map((p, i) => `<label style="display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-size:15px"><input type="checkbox" data-passo="${i}" ${marc.includes(i) ? "checked" : ""} style="width:22px;height:22px">${esc(p)}</label>`).join("")}</div>` : ""}
     ${pede}
     ${atrasado ? `<div class="ban crit" style="margin-top:10px">⏰ Esta etapa devia terminar às ${fim}. Informe por que não foi concluída no horário (obrigatório).<textarea id="fJus" class="inp" rows="2" placeholder="Ex.: fui chamado para limpar a pista"></textarea></div>` : ""}
-    ${(() => { const md = (S.medias || {})[x.s.id], ini0 = (filaLocal()[x.s.id + "|" + x.d] || x.reg || {}).iniciado_em, dur = ini0 ? Math.round((Date.now() - new Date(ini0)) / 60000) : 0; return md && dur > Math.max(md * 1.5, md + 10) ? `<div class="ban warn" style="margin-top:10px">⏱️ Hoje levou <b>${dur} min</b> (costuma levar ~${md} min). O que aconteceu?<select id="fDem" class="inp"><option value="">Escolha…</option>${MOT_TEMPO.map(m => `<option>${m}</option>`).join("")}</select></div>` : ""; })()}
+    ${(() => { const md = (S.medias || {})[x.s.id], ini0 = (filaLocal()[x.s.id + "|" + x.d] || x.reg || {}).iniciado_em, dur = ini0 ? Math.round((Date.now() - new Date(ini0)) / 60000) : 0; return md && dur > (LIVRE() ? md + Math.max(2, Math.round(md * .1)) : Math.max(md * 1.5, md + 10)) ? `<div class="ban warn" style="margin-top:10px">⏱️ Hoje levou <b>${dur} min</b> (costuma levar ~${md} min). Por que o tempo foi maior desta vez? (obrigatório)<select id="fDem" class="inp"><option value="">Escolha…</option>${MOT_TEMPO.map(m => `<option>${m}</option>`).join("")}</select><textarea id="fDemTx" class="inp" rows="2" placeholder="Ex.: o banheiro estava muito sujo depois do evento"></textarea></div>` : ""; })()}
     <label class="f">Observação (opcional)<textarea id="fObs" class="inp" rows="2" placeholder="Ex.: Faltou produto de limpeza."></textarea></label>
     ${slotFoto("obs", "📷 Fotos da observação (opcional)")}
     <div class="fslot"><div class="row" style="justify-content:space-between"><b>✍️ Assinatura de ${esc(S.perfil.nome || "")}</b><button class="btn sm" style="margin:0" onclick="limpaAssin()">Limpar</button></div><div class="assin" id="assin"><canvas id="cvAssin"></canvas><span class="x">✕</span><i class="lin"></i></div><div class="meta">Assine com o dedo na linha. Fica salva no relatório.</div></div>
@@ -646,9 +831,9 @@ function pegaAssin(nome){
 }
 function envia(id, tipo, soNao){
   const x = linhaDe(id); if (!x) return;
-  const k = x.s.id + "|" + x.d, ant = filaLocal()[k] || x.reg || {}, obs = [($("#fObs").value || "").trim(), $("#fDem") && $("#fDem").value ? "⏱️ Demorou mais que o costume: " + $("#fDem").value : ""].filter(Boolean).join(" · "), passos = x.s.passos || [];
+  const k = x.s.id + "|" + x.d, ant = filaLocal()[k] || x.reg || {}, obs = [($("#fObs").value || "").trim(), $("#fDem") && $("#fDem").value ? "⏱️ Demorou mais que o costume: " + $("#fDem").value + ($("#fDemTx") && $("#fDemTx").value.trim() ? " — " + $("#fDemTx").value.trim() : "") : ""].filter(Boolean).join(" · "), passos = x.s.passos || [];
   const marcados = $$("[data-passo]").filter(c => c.checked).map(c => passos[+c.dataset.passo]);
-  const fim = hm(x.s.horario_fim), atraso = fim && agoraHM() > addMin(fim, tolerancia()) ? Math.round((Date.now() - new Date(x.d + "T" + fim + ":00").getTime()) / 60000) : 0, jus = (($("#fJus") || {}).value || "").trim();
+  const fim = hm(x.s.horario_fim), atraso = !LIVRE() && fim && agoraHM() > addMin(fim, tolerancia()) ? Math.round((Date.now() - new Date(x.d + "T" + fim + ":00").getTime()) / 60000) : 0, jus = (($("#fJus") || {}).value || "").trim();
   const assin = pegaAssin(); if (!assin) return toast("✍️ Assine na linha antes de enviar.");
   const fotos = (ant.fotos || []).filter(f => f.tipo !== "assinatura").concat(fotosTmp, [assin]);
   let status = tipo, motivo = "";
@@ -656,7 +841,7 @@ function envia(id, tipo, soNao){
     if (passos.length && marcados.length < passos.length && !obs) return toast("Marque todos os passos. Se algum ficou faltando, escreva em Observação.");
     if (x.s.foto === "sim" && !fotosTmp.some(f => f.tipo === "foto") && !(ant.fotos || []).some(f => f.tipo === "foto")) return toast("Tire a foto da etapa.");
     if (x.s.foto === "antes_depois" && !fotosTmp.some(f => f.tipo === "depois")) return toast("Tire a foto de DEPOIS.");
-    if ($("#fDem") && !$("#fDem").value) return toast("Conte o que aconteceu: demorou mais que o costume.");
+    if ($("#fDem") && (!$("#fDem").value || ($("#fDemTx") && !$("#fDemTx").value.trim()))) return toast("⏱️ Escolha e escreva por que o tempo foi maior desta vez.");
     if (atraso > 0 && !jus) return toast("Informe por que não foi concluída no horário.");
     if (obs || marcados.length < passos.length) status = "concluido_obs";
   } else {
@@ -667,7 +852,7 @@ function envia(id, tipo, soNao){
   }
   const base = filaLocal()[k] ? {} : {...regBase(x), iniciado_em:(x.reg && x.reg.iniciado_em) || new Date().toISOString()};
   if (!salvaFila(k, {...base, status, motivo, observacao:obs, fotos, passos:marcados, atraso_min:Math.max(0, atraso), justificativa:jus || (atraso > 0 ? motivo : ""), concluido_em:new Date().toISOString()})) return;
-  LS.del(passosKey(x)); fotosTmp = []; closeSheet(); render(); sincroniza(); if (tipo === "concluido") adiantaProxima(x); toast(tipo === "concluido" ? "✅ Etapa concluída às " + agoraHM() + (atraso > 0 ? " (" + atraso + " min depois do horário)" : "") : "Registrado como não realizado.");
+  LS.del(passosKey(x)); fotosTmp = []; closeSheet(); render(); sincroniza(); if (tipo === "concluido" && !LIVRE()) adiantaProxima(x); toast(tipo === "concluido" ? (LIVRE() ? "✅ Tarefa concluída às " : "✅ Etapa concluída às ") + agoraHM() + (atraso > 0 ? " (" + atraso + " min depois do horário)" : "") : "Registrado como não realizado.");
 }
 /* avisos internos */
 let avisados = {};
@@ -746,7 +931,8 @@ async function detalhe(id, d){
     <tr><td class="meta">Status</td><td>${pill(x.st)}</td></tr>
     ${r ? `<tr><td class="meta">Colaborador</td><td>${esc(r.colaborador || nomeU(r.user_id))}</td></tr><tr><td class="meta">Iniciado</td><td>${dhTs(r.iniciado_em)}</td></tr><tr><td class="meta">Horário realizado</td><td>${dhTs(r.concluido_em) || "—"}${+r.atraso_min > 0 ? ` · <b style="color:var(--crit)">${r.atraso_min} min depois do horário</b>` : ""}</td></tr>
       ${r.justificativa ? `<tr><td class="meta">Motivo do atraso</td><td style="color:var(--warn)">${esc(r.justificativa)}</td></tr>` : ""}
-      ${(x.s.passos || []).length ? `<tr><td class="meta">Passos</td><td>${x.s.passos.map(p => ((r.passos || []).includes(p) ? "✅ " : "⬜ ") + esc(p)).join("<br>")}</td></tr>` : ""}
+      ${r.iniciado_em ? `<tr><td class="meta">⏱️ Tempo da tarefa</td><td><b>${durMin(r.iniciado_em, r.concluido_em)} min</b>${r.concluido_em ? "" : " (em andamento)"}${(S.medias || {})[x.s.id] ? " · costuma levar ~" + S.medias[x.s.id] + " min" : ""}</td></tr>` : ""}
+      ${(x.s.passos || []).length ? `<tr><td class="meta">Passos</td><td>${x.s.passos.map((p, k) => { const P = (r.passos_det || []).find(q => q.k === k) || {}; return ((r.passos || []).includes(p) || P.fim ? "✅ " : P.ini ? "🟡 " : "⬜ ") + esc(p) + (P.ini ? ` <span class="meta">${hmTs(P.ini)}${P.fim ? "–" + hmTs(P.fim) + " · " + durMin(P.ini, P.fim) + " min" : " · em andamento"}</span>` : ""); }).join("<br>")}</td></tr>` : ""}
       ${r.motivo ? `<tr><td class="meta">Motivo</td><td style="color:var(--crit)">${esc(r.motivo)}</td></tr>` : ""}<tr><td class="meta">Observação</td><td>${esc(r.observacao) || "Nenhuma"}</td></tr>
       ${r.alterado_em ? `<tr><td class="meta">Alterado</td><td>${dhTs(r.alterado_em)} por ${esc(nomeU(r.alterado_por))} · motivo: ${esc(r.motivo_alteracao)}</td></tr>` : ""}` : ""}
     ${x.ab ? `<tr><td class="meta">🛡️ Abono</td><td>${esc(x.ab.motivo)}<div class="meta">por ${esc(x.ab.por_nome || nomeU(x.ab.por))} · ${dhTs(x.ab.em)}</div>${dm ? `<div class="meta">📌 Demanda: ${esc(dm.descricao)} · ${esc(ST[dm.status] ? ST[dm.status][0] : dm.status)}${dm.resposta ? "<br>💬 Resposta: " + esc(dm.resposta) : ""}</div>` : ""}</td></tr>` : ""}</table>
@@ -844,6 +1030,7 @@ const margem = () => { const m = (S.cfg || {}).margem_min; return m == null ? 5 
 const desloc = (a, b) => a && b && a !== b ? +(((S.cfg || {}).desloc || {})[a + "-" + b] || 0) : 0;
 /* sequência de cada pessoa: fim da anterior + deslocamento + margem tem que caber antes da próxima */
 function apertosServ(){
+  if (LIVRE()) return [];
   const out = [], A = (S.servicos || []).filter(s => s.ativo && !s.arquivado && s.responsavel && s.horario_fim), por = {};
   A.forEach(s => (por[s.responsavel] = por[s.responsavel] || []).push(s));
   for (const l of Object.values(por)) { l.sort((a, b) => hm(a.horario).localeCompare(hm(b.horario)));
@@ -851,6 +1038,7 @@ function apertosServ(){
   return out;
 }
 function choquesServ(){
+  if (LIVRE()) return [];
   const A = (S.servicos || []).filter(s => s.ativo && !s.arquivado), out = [];
   A.forEach((a, i) => A.slice(i + 1).forEach(b => { const mesma = a.responsavel ? a.responsavel === b.responsavel : !b.responsavel && a.funcao === b.funcao && a.turno === b.turno;
     if (mesma && (a.dias || []).some(k => (b.dias || []).includes(k)) && hm(a.horario) < (hm(b.horario_fim) || addMin(hm(b.horario), 1)) && hm(b.horario) < (hm(a.horario_fim) || addMin(hm(a.horario), 1))) out.push([a, b]); }));
@@ -858,7 +1046,7 @@ function choquesServ(){
 }
 function telaServ(){
   const L = S.locais || [], CH = choquesServ();
-  $("#app").innerHTML = `<div class="card"><h2>⚙️ Etapas (em sequência, com horário de começo e término)</h2><div class="row"><button class="btn pri sm" onclick="formServ()">+ NOVA ETAPA</button><button class="btn sm" onclick="formLocal()">+ Novo local</button></div>
+  $("#app").innerHTML = `<div class="card"><h2>${LIVRE() ? "🧹 Tarefas (sem horário fixo · toque para editar tudo, inclusive o passo a passo)" : "⚙️ Etapas (em sequência, com horário de começo e término)"}</h2><div class="row"><button class="btn pri sm" onclick="formServ()">${LIVRE() ? "+ NOVA TAREFA" : "+ NOVA ETAPA"}</button><button class="btn sm" onclick="formLocal()">+ Novo local</button></div>
     <button class="btn" onclick="formPadrao()">✨ Montar equipe e etapas padrão (Denilde, Firmino, Kayo, Teste)</button>
     <div class="row" style="margin-top:8px">${ativos().map(u => `<button class="btn sm" onclick="formOrdem('${u.user_id}')">🔀 Sequência de ${esc(u.nome.split(" ")[0])}</button>`).join("")}</div></div>
     ${(() => { const AP = apertosServ(); return AP.length ? `<div class="card" style="border:2px solid var(--warn)"><h2 style="color:var(--warn)">⚠️ Sem tempo de deslocamento (${AP.length})</h2><p class="meta">Fim da tarefa anterior + deslocamento + margem de ${margem()} min não cabe antes da próxima. Você decide se corrige.</p>${AP.map(x => `<div style="border-bottom:1px solid var(--line);padding:6px 0"><b>${esc(nomeU(x.a.responsavel))}</b>: ${janela(x.a)} ${esc(nomeL(x.a.local_id))} → <a href="#" onclick="formServ(${x.b.id});return false" style="color:var(--cyan)">${janela(x.b)} ${esc(x.b.nome)}</a> · deslocamento ${x.d} min · <b>falta ${x.falta} min</b></div>`).join("")}</div>` : ""; })()}
@@ -901,9 +1089,9 @@ async function apagaServ(id, ev){
 function formServ(id, loc){
   const s = (S.servicos || []).find(x => x.id === id) || {nome:"", local_id:loc || ((S.locais || [])[0] && S.locais[0].id), horario:"08:00", horario_fim:"08:50", turno:"manha", funcao:"Limpeza", responsavel:null, dias:[0, 1, 2, 3, 4, 5, 6], foto:"nao", urgente:false, observacao:"", ativo:true, passos:[]};
   const d = s.dias || [];
-  openSheet(`<h2>${id ? "Editar etapa" : "+ Nova etapa"}</h2>
+  openSheet(`<h2>${id ? (LIVRE() ? "✏️ Editar tarefa" : "Editar etapa") : (LIVRE() ? "+ Nova tarefa" : "+ Nova etapa")}</h2>${LIVRE() ? `<p class="meta">Sem horário fixo: o colaborador faz no tempo dele. O sistema marca o tempo de cada tarefa e de cada passo.</p>` : ""}
     <label class="f">Nome<input id="sN" class="inp" value="${esc(s.nome)}" placeholder="Ex.: Limpeza e higienização dos banheiros"></label>
-    <div class="grid2"><label class="f">Começa às<input id="sH" type="time" class="inp" value="${hm(s.horario)}"></label><label class="f">Termina às (tempo da etapa)<input id="sHF" type="time" class="inp" value="${hm(s.horario_fim)}"></label>
+    <div class="grid2">${LIVRE() ? `<input id="sH" type="hidden" value="${id ? hm(s.horario) : "00:00"}"><input id="sHF" type="hidden" value="${id ? hm(s.horario_fim) : ""}">` : `<label class="f">Começa às<input id="sH" type="time" class="inp" value="${hm(s.horario)}"></label><label class="f">Termina às (tempo da etapa)<input id="sHF" type="time" class="inp" value="${hm(s.horario_fim)}"></label>`}
       <label class="f">Local<select id="sL" class="inp">${(S.locais || []).filter(l => l.ativo || l.id === s.local_id).map(l => `<option value="${l.id}" ${l.id === s.local_id ? "selected" : ""}>${esc(l.nome)}</option>`).join("")}</select></label>
       <label class="f">Turno<select id="sT" class="inp">${Object.entries(TURNOS).map(([k, t]) => `<option value="${k}" ${s.turno === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       <label class="f">Função<input id="sF" class="inp" list="lFun" value="${esc(s.funcao)}"><datalist id="lFun">${FUNCOES.map(f => `<option>${f}</option>`).join("")}</datalist></label>
@@ -918,8 +1106,8 @@ function formServ(id, loc){
     ${id ? `<p class="meta">Para tirar uma etapa do checklist, desmarque "Ativa". O histórico continua guardado. Mudanças aparecem sozinhas no link dos colaboradores (até 1 minuto).</p>` : ""}`);
   $("#btS").onclick = async () => {
     const dias = $$("[data-dia]").filter(x => x.checked).map(x => +x.dataset.dia), nome = $("#sN").value.trim(), h1 = $("#sH").value, h2 = $("#sHF").value;
-    if (!nome) return toast("Digite o nome da etapa."); if (!h1) return toast("Informe o horário de começo."); if (h2 && h2 <= h1) return toast("O término tem que ser depois do começo."); if (!dias.length) return toast("Marque pelo menos um dia.");
-    { const rs = $("#sR").value || null, fn = $("#sF").value.trim() || "Limpeza", tu = $("#sT").value, f2 = h2 || addMin(h1, 1);
+    if (!nome) return toast("Digite o nome da tarefa."); if (!h1) return toast("Informe o horário de começo."); if (!LIVRE() && h2 && h2 <= h1) return toast("O término tem que ser depois do começo."); if (!dias.length) return toast("Marque pelo menos um dia.");
+    if (!LIVRE()) { const rs = $("#sR").value || null, fn = $("#sF").value.trim() || "Limpeza", tu = $("#sT").value, f2 = h2 || addMin(h1, 1);
       const ch = (S.servicos || []).filter(o => o.id !== id && o.ativo && !o.arquivado && (rs ? o.responsavel === rs : !o.responsavel && o.funcao === fn && o.turno === tu) && (o.dias || []).some(k => dias.includes(k)) && hm(o.horario) < f2 && h1 < (hm(o.horario_fim) || addMin(hm(o.horario), 1)));
       if (ch.length) return alert("⚠️ Já existe horário nesse período" + (rs ? " para " + nomeU(rs) : "") + ":\n\n" + ch.map(o => janela(o) + " · " + o.nome).join("\n") + "\n\nMude o horário (não pode ter horário igual nem que pegue o horário de outra etapa).");
       if (rs && h2) { const seq = (S.servicos || []).filter(o => o.id !== id && o.ativo && !o.arquivado && o.responsavel === rs && o.horario_fim), loc = +$("#sL").value || null, ant = seq.filter(o => hm(o.horario_fim) <= h1).sort((a, b) => hm(b.horario_fim).localeCompare(hm(a.horario_fim)))[0], prox = seq.filter(o => hm(o.horario) >= h2).sort((a, b) => hm(a.horario).localeCompare(hm(b.horario)))[0], msgs = [];
@@ -928,7 +1116,7 @@ function formServ(id, loc){
         if (msgs.length && !confirm("⚠️ CONFLITO DE PROGRAMAÇÃO\n\n" + msgs.join("\n") + "\n\nSalvar assim mesmo?")) return; }
       const A = almoco($("#sR").value || null); if (A.min && h1 < A.fim && (h2 || h1) > A.para && !confirm("Esta etapa pega o almoço (" + A.ini + "–" + A.fim + ", parar às " + A.para + " para bater o ponto). Salvar assim mesmo?")) return; }
     const row = {filial:S.filial, nome, local_id:+$("#sL").value || null, horario:h1, horario_fim:h2 || null, passos:$("#sP").value.split("\n").map(x => x.trim()).filter(Boolean), turno:$("#sT").value, funcao:$("#sF").value.trim() || "Limpeza", responsavel:$("#sR").value || null, dias, frequencia:dias.length === 7 ? "todos" : dias.join() === "1,2,3,4,5" ? "seg-sex" : "dias", foto:$("#sFo").value, observacao:$("#sO").value.trim(), urgente:$("#sU").checked, ativo:$("#sA").checked};
-    try { if (id) await api("PATCH", "/rest/v1/ck_servicos?id=eq." + id, row, {prefer:"return=minimal"}); else await api("POST", "/rest/v1/ck_servicos", row, {prefer:"return=minimal"}); closeSheet(); await carregaBase(); render(); toast("Etapa salva."); } catch (e) { toast(/horario_fim|passos/.test(e.message) ? "Rode de novo o arquivo 07-checklist.sql no Supabase (campos novos)." : e.message); }
+    try { if (id) await api("PATCH", "/rest/v1/ck_servicos?id=eq." + id, row, {prefer:"return=minimal"}); else await api("POST", "/rest/v1/ck_servicos", row, {prefer:"return=minimal"}); closeSheet(); await carregaBase(); render(); toast(LIVRE() ? "Tarefa salva." : "Etapa salva."); } catch (e) { toast(/horario_fim|passos/.test(e.message) ? "Rode de novo o arquivo 07-checklist.sql no Supabase (campos novos)." : e.message); }
   };
 }
 function marcaDias(l){ $$("[data-dia]").forEach(x => x.checked = l.includes(+x.dataset.dia)); }
@@ -1119,7 +1307,10 @@ async function apagaFolga(id){ if (!confirm("Apagar esta folga da escala?")) ret
 /* ---------- admin: configuração, retenção e auditoria ---------- */
 async function telaCfg(){
   const c = S.cfg || {retencao_dias:90};
-  $("#app").innerHTML = telaLocal() + cardDesloc() + telaVisual() + `<div class="card"><h2>🗄️ Armazenamento (retenção)</h2><p class="meta">Registros, fotos e pedidos de material já respondidos mais antigos que o período escolhido são apagados automaticamente (1 vez por dia, quando o administrador abre o checklist). Padrão: 90 dias.</p>
+  $("#app").innerHTML = `<div class="card"><h2>🕐 Horário das tarefas</h2><p class="meta">Sem horário fixo: cada colaborador faz as tarefas do dia no tempo dele, em qualquer ordem (uma de cada vez). O sistema marca quanto tempo levou cada tarefa e cada passo; se passar do tempo de costume, ele escreve o porquê.</p>
+      <div class="chk"><label><input type="radio" name="mL" value="1" ${LIVRE() ? "checked" : ""}> Sem horário fixo (recomendado)</label><label><input type="radio" name="mL" value="0" ${LIVRE() ? "" : "checked"}> Com horário de começo e término</label></div>
+      <label class="f">📍 GPS: o celular do colaborador manda a posição a cada<select id="cGps" class="inp">${[15, 30, 60, 120].map(n => `<option value="${n}" ${+(c.gps_seg || 30) === n ? "selected" : ""}>${n} segundos</option>`).join("")}</select></label>
+      <button class="btn pri" onclick="salvaModo()">💾 Salvar</button></div>` + telaLocal() + cardDesloc() + telaVisual() + `<div class="card"><h2>🗄️ Armazenamento (retenção)</h2><p class="meta">Registros, fotos e pedidos de material já respondidos mais antigos que o período escolhido são apagados automaticamente (1 vez por dia, quando o administrador abre o checklist). Padrão: 90 dias.</p>
     <select id="cR" class="inp">${[60, 90, 120].map(n => `<option value="${n}" ${+c.retencao_dias === n ? "selected" : ""}>${n} dias</option>`).join("")}</select>
     <button class="btn pri" onclick="salvaRet()">💾 Salvar</button><p class="meta">Última limpeza: ${c.ultima_limpeza ? dBR(c.ultima_limpeza) : "nunca"}</p></div>
     <div class="card"><h2>🧾 Auditoria (correções do administrador)</h2><div id="aud" class="meta">Carregando…</div></div>
@@ -1143,6 +1334,7 @@ async function limpezaAuto(){
     await api("DELETE", "/rest/v1/ck_demandas?data=lt." + corte).catch(() => {});
     await api("DELETE", "/rest/v1/ck_solicitacoes?status=neq.pendente&criado_em=lt." + corte + "T00:00:00").catch(() => {});
     await api("DELETE", "/rest/v1/ck_auditoria?quando=lt." + corte + "T00:00:00").catch(() => {});
+    await api("DELETE", "/rest/v1/ck_alertas?criado_em=lt." + corte + "T00:00:00").catch(() => {});
     await api("POST", "/rest/v1/ck_config?on_conflict=filial", {filial:S.filial, retencao_dias:+c.retencao_dias || 90, ultima_limpeza:hoje()}, {prefer:"resolution=merge-duplicates,return=minimal"});
     S.cfg = {...c, ultima_limpeza:hoje()};
   } catch (e) { console.error("Limpeza:", e); }
@@ -1392,6 +1584,11 @@ function telaLocal(){
       <label class="f">Link fica aberto por<select class="inp" onchange="salvaCfg({janela_horas:+this.value},'Link aberto por '+this.value+'h')">${[6, 8, 9, 10, 12, 14].map(n => `<option value="${n}" ${(+c.janela_horas || 8) === n ? "selected" : ""}>${n} horas</option>`).join("")}</select></label>
       <label class="f">Descanso até abrir de novo<select class="inp" onchange="salvaCfg({descanso_horas:+this.value},'Descanso: '+this.value+'h')">${[0, 6, 8, 10, 11, 12].map(n => `<option value="${n}" ${(c.descanso_horas == null ? 10 : +c.descanso_horas) === n ? "selected" : ""}>${n ? n + " horas" : "sem bloqueio"}</option>`).join("")}</select></label></div>
     <p class="meta" style="margin-top:10px">Hoje: <b>${+c.jornada_horas || 8}h</b> no total, com <b>${c.intervalo_min == null ? 60 : +c.intervalo_min} min de intervalo às ${hm(c.intervalo_ini || "12:00")}</b>. O link fica aberto <b>${c.janela_horas || 8}h</b> desde a 1ª abertura do dia e só abre de novo <b>${c.descanso_horas == null ? 10 : c.descanso_horas}h</b> depois. Para liberar antes, use 🔓 em ⏱️ Horas do dia. Locais com GPS próprio (ex.: BR PARK) ficam em 🧹 Etapas → ✏️ do local.</p></div>`;
+}
+async function salvaModo(){
+  const livre = ($("[name=mL]:checked") || {}).value !== "0", gps = +$("#cGps").value || 30;
+  try { await api("POST", "/rest/v1/ck_config?on_conflict=filial", {filial:S.filial, retencao_dias:+(S.cfg || {}).retencao_dias || 90, modo_livre:livre, gps_seg:gps}, {prefer:"resolution=merge-duplicates,return=minimal"}); S.cfg = {...S.cfg, modo_livre:livre, gps_seg:gps}; render(); toast(livre ? "✅ Tarefas sem horário fixo." : "✅ Tarefas com horário."); }
+  catch (e) { toast(/modo_livre|gps_seg/.test(e.message) ? "Rode de novo o arquivo 07-checklist.sql no Supabase." : e.message); }
 }
 async function salvaTol(v){ try { await api("POST", "/rest/v1/ck_config?on_conflict=filial", {filial:S.filial, retencao_dias:+(S.cfg || {}).retencao_dias || 90, tolerancia_min:+v}, {prefer:"resolution=merge-duplicates,return=minimal"}); S.cfg = {...S.cfg, tolerancia_min:+v}; toast("Tolerância: " + v + " min."); } catch (e) { toast(e.message); } }
 async function gravaLocal(b){
@@ -1665,25 +1862,40 @@ const heroTec = (pct, titulo, sub, extra, lista) => `<div class="tec" style="fle
 async function atualizarTudo(b){ if (b) b.disabled = true; try { await carregaBase(); if (S.admin) await contaPedidos(); render(); toast("🔄 Atualizado às " + agoraHM() + "."); } catch (e) { toast("Sem internet para atualizar."); if (b) b.disabled = false; } }
 /* andamento de um colaborador: todas as etapas do dia, com a situação de cada uma */
 /* colaborador: manda a posição a cada 3 min, só com o link aberto no expediente (o banco ignora fora do expediente) */
-function enviaPosicao(){ if (S.papel !== "colaborador" || S.consulta || document.visibilityState !== "visible") return; pegaLocal().then(g => { if (g) rpc("ck_minha_posicao", {p_lat:g.lat, p_lng:g.lng, p_prec:g.prec}).catch(() => {}); }); }
-setInterval(enviaPosicao, 180000);
+let gpsW = null, gpsUlt = 0, gpsPos = null;
+function mandaPos(){ if (!gpsPos || S.papel !== "colaborador" || S.consulta) return; gpsUlt = Date.now(); rpc("ck_minha_posicao", {p_lat:gpsPos.lat, p_lng:gpsPos.lng, p_prec:gpsPos.prec}).catch(() => {}); }
+function enviaPosicao(){
+  if (S.papel !== "colaborador" || S.consulta || document.visibilityState !== "visible") return;
+  const seg = Math.max(10, +((S.cfg || {}).gps_seg) || 30);
+  if (gpsW == null && navigator.geolocation) gpsW = navigator.geolocation.watchPosition(p => { gpsPos = {lat:p.coords.latitude, lng:p.coords.longitude, prec:p.coords.accuracy}; if (Date.now() - gpsUlt >= seg * 1000) mandaPos(); }, () => {}, {enableHighAccuracy:true, maximumAge:15000, timeout:30000});
+  if (Date.now() - gpsUlt >= seg * 1000) { if (gpsPos) mandaPos(); else pegaLocal().then(g => { if (g) { gpsPos = g; mandaPos(); } }); }
+}
+setInterval(enviaPosicao, 10000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { enviaPosicao(); checaAlertas(); } });
 let leafP = null;
 function carregaMapa(){ if (window.L) return Promise.resolve(window.L); if (!leafP) leafP = new Promise((ok, er) => { const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(c); const sc = document.createElement("script"); sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; sc.onload = () => ok(window.L); sc.onerror = () => { leafP = null; er(new Error("Sem internet para abrir o mapa.")); }; document.head.appendChild(sc); }); return leafP; }
 async function telaMapa(){
-  $("#app").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🗺️ Onde a equipe está</h2><button class="btn sm" style="margin:0" onclick="telaMapa()">🔄</button></div><p class="meta">Posição do celular de cada colaborador, enviada a cada 3 minutos enquanto o link está aberto no expediente.</p><div id="mapa" style="height:420px;border-radius:14px;overflow:hidden;border:1px solid var(--line)"></div><div id="mapaL" style="margin-top:8px" class="meta">Carregando…</div></div>`;
+  $("#app").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🗺️ Onde a equipe está</h2><button class="btn sm" style="margin:0" onclick="telaMapa()">🔄</button></div><p class="meta">Posição do celular de cada colaborador ao vivo (enviada a cada ${+((S.cfg || {}).gps_seg) || 30} s enquanto o link está aberto no expediente). O mapa atualiza sozinho. <span id="mapaAt"></span></p><button class="btn sm" style="margin:0 0 8px" onclick="formAlerta()">🔔 Mandar alerta sonoro</button><div id="mapa" style="height:420px;border-radius:14px;overflow:hidden;border:1px solid var(--line)"></div><div id="mapaL" style="margin-top:8px" class="meta">Carregando…</div></div>`;
   try {
     const [Lf, P] = await Promise.all([carregaMapa(), tb("ck_posicao", "select=*")]); if (!$("#mapa")) return;
     const c = S.cfg || {}, base = c.posto_lat != null ? [c.posto_lat, c.posto_lng] : P[0] ? [P[0].lat, P[0].lng] : [-6.34, -47.39];
     const m = Lf.map("mapa").setView(base, 17); Lf.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"© OpenStreetMap"}).addTo(m);
     if (c.posto_lat != null) Lf.circle([c.posto_lat, c.posto_lng], {radius:+c.posto_raio || 200, color:"#f97316", weight:2, fillOpacity:.08}).addTo(m).bindTooltip("Posto");
     (S.locais || []).filter(l => l.lat != null).forEach(l => Lf.circle([l.lat, l.lng], {radius:+l.raio || 200, color:"#2563eb", weight:2, fillOpacity:.06}).addTo(m).bindTooltip(l.nome));
-    const pts = [];
-    for (const p of P) { const u = usuarioDe(p.user_id) || {nome:"?"}, min = Math.round((Date.now() - new Date(p.em)) / 60000), velho = min > 15;
-      Lf.marker([p.lat, p.lng], {icon:Lf.divIcon({className:"", html:`<div style="display:flex;flex-direction:column;align-items:center;opacity:${velho ? .5 : 1}">${avatar(u, 38)}<b style="background:#1c1917;color:#fff;border-radius:8px;padding:1px 6px;font-size:11px;white-space:nowrap">${esc(u.nome.split(" ")[0])} · ${min < 1 ? "agora" : min + " min"}</b></div>`, iconSize:[60, 60], iconAnchor:[30, 30]})}).addTo(m); pts.push([p.lat, p.lng]); }
+    MAPA = {m, Lf, camada:Lf.layerGroup().addTo(m)}; const pts = desenhaPos(P);
     if (pts.length) m.fitBounds(pts.concat([base]), {padding:[40, 40], maxZoom:18});
     $("#mapaL").innerHTML = P.length ? P.sort((a, b) => b.em < a.em ? -1 : 1).map(p => { const u = usuarioDe(p.user_id) || {nome:"?"}, d = c.posto_lat != null ? Math.round(ckDist(p.lat, p.lng, c.posto_lat, c.posto_lng)) : null; return `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;color:var(--ink)"><span>${avatar(u, 26)} <b>${esc(u.nome)}</b> <span class="meta">${hmTs(p.em)}${d != null ? " · " + (d > 1000 ? (d / 1000).toFixed(1) + " km" : d + " m") + " do posto" : ""}</span></span><a class="btn sm" style="margin:0" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${p.lat},${p.lng}">Abrir</a></div>`; }).join("") : "Ninguém enviou a posição hoje ainda (o colaborador precisa abrir o link e permitir a localização).";
   } catch (e) { if ($("#mapaL")) $("#mapaL").textContent = /ck_posicao/.test(e.message) ? "Rode de novo o arquivo 07-checklist.sql no Supabase." : e.message; }
 }
+let MAPA = null;
+function desenhaPos(P){
+  if (!MAPA) return []; MAPA.camada.clearLayers(); const pts = [];
+  for (const p of P) { const u = usuarioDe(p.user_id) || {nome:"?"}, seg = Math.round((Date.now() - new Date(p.em)) / 1000), velho = seg > 600;
+    MAPA.Lf.marker([p.lat, p.lng], {icon:MAPA.Lf.divIcon({className:"", html:`<div class="pino ${velho ? "velho" : ""}">${velho ? "" : `<i class="onda"></i>`}${avatar(u, 38)}<b>${esc(u.nome.split(" ")[0])} · ${seg < 60 ? "agora" : Math.round(seg / 60) + " min"}</b></div>`, iconSize:[60, 60], iconAnchor:[30, 30]})}).addTo(MAPA.camada); pts.push([p.lat, p.lng]); }
+  if ($("#mapaAt")) $("#mapaAt").textContent = "Atualizado " + agoraHM() + ".";
+  return pts;
+}
+setInterval(async () => { if (S.view !== "mapa" || !MAPA || !$("#mapa") || document.visibilityState !== "visible") return; try { desenhaPos(await tb("ck_posicao", "select=*")); } catch (e) {} }, 20000);
 const ckDist = (a, b, c, d) => { const r = x => x * Math.PI / 180, h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(h)); };
 function verAndamento(uid){
   const d = S.data || hoje(), L = linhasDia(d).filter(x => x.resp === uid), H = horasDia(uid, d), c = contagem(L), f = emFolga(uid, d), u = usuarioDe(uid) || {};
@@ -1701,29 +1913,29 @@ function agoraEquipe(d){
     if (A.min && ag >= A.ini && ag < A.fim) return {o:2.5, c:"alm", uid:u.user_id, t:`🍽️ ${nm} está no horário de almoço (${A.ini}–${A.fim})`};
     if (!l.length) return null;
     const and = l.find(x => x.reg && x.reg.status === "andamento");
-    if (and) return and.st === "estourado" ? {o:0, c:"crit", uid:u.user_id, t:`⏰ ${nm} passou do horário em <b>${esc(and.s.nome)}</b> (até ${hm(and.s.horario_fim)})`} : {o:2, c:"ok", uid:u.user_id, t:`🟡 ${nm} está em andamento: <b>${esc(and.s.nome)}</b> desde ${hmTs(and.reg.iniciado_em)} · ${Math.max(0, Math.round((Date.now() - new Date(and.reg.iniciado_em)) / 60000))} de ${and.s.horario_fim ? minEntre(hm(and.s.horario), hm(and.s.horario_fim)) : "?"} min`};
+    if (and) return and.st === "estourado" ? {o:0, c:"crit", uid:u.user_id, t:`⏰ ${nm} passou do horário em <b>${esc(and.s.nome)}</b> (até ${hm(and.s.horario_fim)})`} : {o:2, c:"ok", uid:u.user_id, t:`🟡 ${nm} está em andamento: <b>${esc(and.s.nome)}</b> desde ${hmTs(and.reg.iniciado_em)} · ${Math.max(0, Math.round((Date.now() - new Date(and.reg.iniciado_em)) / 60000))} ${LIVRE() ? "min" + ((S.medias || {})[and.s.id] ? " (costuma ~" + S.medias[and.s.id] + " min)" : "") : "de " + (and.s.horario_fim ? minEntre(hm(and.s.horario), hm(and.s.horario_fim)) : "?") + " min"}`};
     const par = l.find(x => !x.reg && x.st === "agora" && ag > addMin(hm(x.s.horario), tolerancia()));
     if (par) return {o:1, c:"warn", uid:u.user_id, t:`⏸️ ${nm} ainda não começou <b>${esc(par.s.nome)}</b> (era às ${hm(par.s.horario)})`};
     const pul = l.filter(pulada).length, prox = l.find(x => !FINAL(x.st) && !pulada(x));
     if (!prox) return pul ? {o:3.5, uid:u.user_id, t:`📋 ${nm}: ${pul} etapa(s) ficaram para trás, sem observação ainda`} : {o:4, uid:u.user_id, t:`✅ ${nm} terminou as tarefas do dia`};
-    return {o:3, uid:u.user_id, t:`⏳ ${nm}: próxima <b>${esc(prox.s.nome)}</b> às ${hm(prox.s.horario)}${pul ? ` · <b style="color:#fca5a5">${pul} pulada(s)</b>` : ""}`};
+    return {o:3, uid:u.user_id, t:LIVRE() ? `⏳ ${nm}: falta${l.filter(x => !FINAL(x.st)).length > 1 ? "m" : ""} ${l.filter(x => !FINAL(x.st)).length} tarefa(s) · ainda não começou nenhuma agora` : `⏳ ${nm}: próxima <b>${esc(prox.s.nome)}</b> às ${hm(prox.s.horario)}${pul ? ` · <b style="color:#fca5a5">${pul} pulada(s)</b>` : ""}`};
   }).filter(Boolean).sort((a, b) => a.o - b.o);
 }
 function telaInicio(){
   const d = hoje(), L = linhasDia(d), c = contagem(L), fora = L.filter(foraHorario).length, pend = S.nPed || 0, folga = ativos().filter(u => emFolga(u.user_id, d));
-  const T = [["hoje", "📊", "Acompanhar o dia", `${c.ok} de ${c.tot} etapas · ${fora} fora do horário`, fora ? "crit" : ""], ["demanda", "📌", "Passar demanda extra", "Mandar uma tarefa para alguém agora", ""],
-    ["escala", "📅", "Escala e folgas", folga.length ? "Hoje de folga: " + folga.map(u => u.nome).join(", ") : "Ler a foto da escala, 6x1, 12x36", ""], ["serv", "🧹", "Etapas e horários", (S.servicos || []).filter(s => s.ativo).length + " etapas cadastradas", ""],
+  const T = [["hoje", "📊", "Acompanhar o dia", LIVRE() ? `${c.ok} de ${c.tot} tarefas · ${c.and} em andamento` : `${c.ok} de ${c.tot} etapas · ${fora} fora do horário`, fora ? "crit" : ""], ["demanda", "📌", "Passar demanda extra", "Mandar uma tarefa para alguém agora", ""],
+    ["escala", "📅", "Escala e folgas", folga.length ? "Hoje de folga: " + folga.map(u => u.nome).join(", ") : "Ler a foto da escala, 6x1, 12x36", ""], ["serv", "🧹", LIVRE() ? "Tarefas e passo a passo" : "Etapas e horários", (S.servicos || []).filter(s => s.ativo).length + (LIVRE() ? " tarefas · sem horário fixo" : " etapas cadastradas"), ""],
     ["equipe", "👥", "Equipe e links", ativos().length + " colaboradores · enviar ou resetar link", ""], ["mat", "📦", "Pedidos e liberações", pend ? pend + " esperando resposta" : "Nenhum pedido novo", pend ? "warn" : ""],
-    ["hist", "📜", "Histórico e relatórios", "PDF e Excel por dia, semana ou mês", ""], ["cfg", "⚙️", "Configurações", "Local do posto, cores, tolerância", ""], ["epi", "🦺", "Entrega de EPI", "Botas, luvas, uniforme… com assinatura", ""], ["mapa", "🗺️", "Mapa da equipe", "Onde cada um está agora (GPS)", ""]].filter(t => S.admin || ["hoje", "demanda", "epi", "mapa"].includes(t[0]));
+    ["hist", "📜", "Histórico e relatórios", "PDF e Excel por dia, semana ou mês", ""], ["cfg", "⚙️", "Configurações", "Local do posto, cores, tolerância", ""], ["epi", "🦺", "Entrega de EPI", "Botas, luvas, uniforme… com assinatura", ""], ["mapa", "🗺️", "Mapa da equipe", "Onde cada um está agora (GPS ao vivo)", ""], ["alerta", "🔔", "Alerta sonoro", "Tocar uma mensagem no celular de alguém", ""]].filter(t => S.admin || ["hoje", "demanda", "epi", "mapa", "alerta"].includes(t[0]));
   const pessoas = ativos().map(u => { const l = L.filter(x => x.resp === u.user_id), ok = l.filter(x => ["concluido", "concluido_obs"].includes(x.st)).length; return {u, n:l.length, cob:l.filter(x => x.rr && x.rr.cobertura).length, ok, pul:l.filter(pulada).length, p:l.length ? Math.round(ok / l.length * 100) : 0}; }).filter(x => x.n || emFolga(x.u.user_id, d));
   const EQ = agoraEquipe(d), emAnd = EQ.filter(x => x.o === 2).length, parados = EQ.filter(x => x.o <= 1).length, noAlm = EQ.filter(x => x.o === 2.5).length;
-  $("#app").innerHTML = heroTec(c.pct, `olá, <em>${esc((S.perfil.nome || "").split(" ")[0])}</em>`, `${DIAS[diaSem(d)]} ${dBR(d)} · ${c.ok} de ${c.tot} etapas concluídas${emAnd ? ` · <b style="color:#fde047">${emAnd} em andamento agora</b>` : ""}${noAlm ? ` · <b style="color:#7dd3fc">${noAlm} no almoço</b>` : ""}${parados ? ` · <b style="color:#fca5a5">${parados} precisa(m) de atenção</b>` : ""}`, `<button class="btn sm" style="margin:0;flex:none" onclick="atualizarTudo(this)">🔄 Atualizar</button>`, EQ.map(x => `<div class="tecr ${x.c || ""}" style="cursor:pointer" onclick="verAndamento('${x.uid}')">${x.t} <span style="float:right;opacity:.6">›</span></div>`).join("")) + `
+  $("#app").innerHTML = heroTec(c.pct, `olá, <em>${esc((S.perfil.nome || "").split(" ")[0])}</em>`, `${DIAS[diaSem(d)]} ${dBR(d)} · ${c.ok} de ${c.tot} etapas concluídas${emAnd ? ` · <b style="color:#fde047">${emAnd} em andamento agora</b>` : ""}${noAlm ? ` · <b style="color:#7dd3fc">${noAlm} no almoço</b>` : ""}${parados ? ` · <b style="color:#fca5a5">${parados} precisa(m) de atenção</b>` : ""}`, `<div style="display:flex;gap:6px;flex-basis:100%;justify-content:flex-end;position:relative;z-index:1"><button class="btn sm" style="margin:0;flex:none" onclick="atualizarTudo(this)">🔄 Atualizar</button><button class="btn sm" style="margin:0;flex:none" onclick="formAlerta()">🔔 Alerta</button></div>`, EQ.map(x => `<div class="tecr ${x.c || ""}" style="cursor:pointer" onclick="verAndamento('${x.uid}')">${x.t} <span style="float:right;opacity:.6">›</span></div>`).join("")) + `
     <div class="cbox"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="font-size:16px">📈 Acompanhamento das tarefas</b><b style="font-family:var(--display);font-size:28px;color:var(--brand)">${c.pct}%</b></div>
       <div class="bar big"><i style="width:${c.pct}%"></i></div>
       <div class="meta" style="margin-top:6px">✅ ${c.ok} feitas · 🟡 ${c.and} em andamento · 🔴 ${c.atr} atrasadas/puladas · ❌ ${c.no} não feitas · total ${c.tot}</div>
       ${pessoas.map(x => `<div style="margin-top:10px;cursor:pointer" onclick="verAndamento('${x.u.user_id}')"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>${avatar(x.u, 26)} <b>${esc(x.u.nome)}</b> ${folgaPill(x.u.user_id, d)} <span class="meta">${x.n ? x.ok + " de " + x.n + (x.cob ? ` · ${x.n - x.cob} próprias + ${x.cob} de cobertura${x.cob >= x.n - x.cob ? ` <b style="color:var(--crit)">🔴 SOBRECARGA</b>` : ""}` : "") : "sem tarefas hoje"}${x.pul ? ` · <b style="color:var(--crit)">🔒 ${x.pul} pulada(s)</b>` : ""}</span></span><b>${x.n ? x.p + "%" : ""}</b></div><div class="bar"><i style="width:${x.p}%"></i></div></div>`).join("")}</div>
     ${(() => { const F = L.filter(x => x.resp && !x.ab && (pulada(x) || x.st === "sem_registro" || (x.reg && x.reg.status === "nao_realizado"))).sort((a, b) => (b.s.urgente ? 1 : 0) - (a.s.urgente ? 1 : 0) || hm(a.s.horario).localeCompare(hm(b.s.horario))); return F.length ? `<div class="cbox"><b style="font-size:16px">📋 Faltou fazer hoje (${F.length})</b>${F.slice(0, 8).map(x => `<div style="border-bottom:1px solid var(--line);padding:6px 0;cursor:pointer" onclick="detalhe(${x.s.id},'${d}')">${x.s.urgente ? "🚨 " : ""}<b>${janela(x.s)}</b> ${esc(x.s.nome)} <span class="meta">· ${esc(nomeU(x.resp))}${x.reg && x.reg.motivo ? " · " + esc(x.reg.motivo) : ""}</span></div>`).join("")}${F.length > 8 ? `<button class="btn sm" onclick="S.view='hoje';render()">Ver todas</button>` : ""}</div>` : ""; })()}
-    <div class="home entra">${T.map(([k, ic, t, sub, cl]) => `<button class="hbtn ${cl}" onclick="${k === "demanda" ? "formDemanda()" : `S.view='${k}';render()`}"><span class="hic">${ic}</span><b>${t}</b><small>${esc(sub)}</small></button>`).join("")}</div>`;
+    <div class="home entra">${T.map(([k, ic, t, sub, cl]) => `<button class="hbtn ${cl}" onclick="${k === "demanda" ? "formDemanda()" : k === "alerta" ? "formAlerta()" : `S.view='${k}';render()`}"><span class="hic">${ic}</span><b>${t}</b><small>${esc(sub)}</small></button>`).join("")}</div>`;
 }
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js?v=31').catch(()=>{});</script>
