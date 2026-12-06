@@ -56,18 +56,27 @@ textarea.inp{min-height:80px;resize:vertical}
 .hero{position:relative;overflow:hidden;border-radius:24px;background:radial-gradient(120% 90% at 50% 0,#3a1712 0,#16110f 60%);color:#fff;padding:18px 16px 16px;margin-bottom:14px;box-shadow:0 18px 40px rgba(40,10,5,.35)}
 .hero h2{margin:0;font-size:20px;letter-spacing:.02em}
 .hero p{margin:2px 0 0;color:#f3c9b8;font-size:13px}
-.stage{position:relative;height:230px;margin:8px -6px 0;perspective:1100px;touch-action:pan-y;cursor:grab}
-.stage img{position:absolute;left:50%;top:48%;width:min(94%,560px);transform:translate(-50%,-50%) rotateY(0) scale(1);opacity:0;transition:transform .9s cubic-bezier(.2,.7,.2,1),opacity .9s,filter .9s;filter:drop-shadow(0 18px 18px rgba(0,0,0,.45));border-radius:14px;-webkit-mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 60%,transparent 100%)}
-.stage img.on{opacity:1;transform:translate(-50%,-50%) rotateY(0) scale(1)}
-.stage img.sai{opacity:0;transform:translate(-90%,-50%) rotateY(50deg) scale(.86)}
-.stage img.vem{opacity:0;transform:translate(-10%,-50%) rotateY(-50deg) scale(.86);transition:none}
-.disco{position:absolute;left:50%;bottom:6px;width:78%;height:46px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,60,40,.55),rgba(255,60,40,0));filter:blur(2px)}
-.disco::after{content:"";position:absolute;inset:6px 10%;border-radius:50%;border:2px dashed rgba(255,255,255,.35);animation:gira 8s linear infinite}
+.stage{position:relative;height:250px;margin:8px -6px 0;perspective:900px;touch-action:pan-y;cursor:grab;user-select:none}
+.stage .fr{position:absolute;left:50%;top:44%;width:min(92%,540px);transform:translate(-50%,-50%) rotateY(0);opacity:0;transition:opacity .45s,transform .6s cubic-bezier(.2,.7,.2,1);border-radius:14px;-webkit-mask-image:radial-gradient(ellipse 70% 68% at 50% 50%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse 70% 68% at 50% 50%,#000 58%,transparent 100%);pointer-events:none}
+.stage .fr.on{opacity:1}
+.stage .fr.esp{transform:translate(-50%,-50%) scaleX(-1)}
+.stage.rapido .fr{transition:opacity .12s}
+.holo .fr{filter:drop-shadow(0 0 14px rgba(0,229,255,.55)) saturate(1.15) brightness(1.05)}
+.holo .tint{position:absolute;left:50%;top:44%;width:min(92%,540px);aspect-ratio:1.45;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(180deg,rgba(0,229,255,.22),rgba(0,140,255,.06) 70%,transparent);mix-blend-mode:screen;pointer-events:none;animation:pisca 3.2s infinite}
+.holo .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,229,255,.10) 0 1px,transparent 1px 4px);-webkit-mask-image:radial-gradient(ellipse 55% 60% at 50% 45%,#000 40%,transparent 80%);mask-image:radial-gradient(ellipse 55% 60% at 50% 45%,#000 40%,transparent 80%);animation:desce 6s linear infinite;pointer-events:none}
+.holo .feixe{position:absolute;left:50%;bottom:22px;width:80%;height:85%;transform:translateX(-50%);clip-path:polygon(38% 100%,62% 100%,100% 0,0 0);background:linear-gradient(0deg,rgba(0,229,255,.35),rgba(0,229,255,0) 85%);filter:blur(6px);pointer-events:none;animation:pisca 2.4s infinite}
+.base{position:absolute;left:50%;bottom:4px;width:82%;height:56px;transform:translateX(-50%);pointer-events:none}
+.base i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(0,229,255,.7);box-shadow:0 0 18px rgba(0,229,255,.6),inset 0 0 18px rgba(0,229,255,.4)}
+.base i:nth-child(2){inset:9px 12%;border-style:dashed;border-color:rgba(255,255,255,.55);animation:gira 6s linear infinite}
+.base i:nth-child(3){inset:18px 26%;background:radial-gradient(closest-side,rgba(0,229,255,.9),rgba(0,229,255,0));border:0;animation:pisca 1.6s infinite}
+.stage:not(.holo) .base i{border-color:rgba(255,90,60,.6);box-shadow:0 0 18px rgba(255,60,40,.5)}
+@keyframes pisca{0%,100%{opacity:1}47%{opacity:.82}50%{opacity:.55}53%{opacity:.9}}
+@keyframes desce{to{background-position:0 120px}}
 @keyframes gira{to{transform:rotate(360deg)}}
-.tag360{position:absolute;right:14px;top:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
-.angs{display:flex;justify-content:center;gap:6px;margin-top:2px}
-.angs button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer}
-.angs button.on{background:var(--red)}
+.tag360{position:absolute;right:14px;top:14px;background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.45);color:#9ff3ff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;z-index:2}
+.giro{display:flex;align-items:center;gap:10px;margin-top:2px}
+.giro input{flex:1;accent-color:#00e5ff}
+.giro button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;width:38px;height:38px;font-size:16px;cursor:pointer;flex:none}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .big button{position:relative;border:0;border-radius:20px;padding:18px 14px;text-align:left;cursor:pointer;min-height:112px;color:#fff;font-weight:800;font-size:16px;box-shadow:0 10px 24px rgba(0,0,0,.14);transition:transform .15s}
 .big button:active{transform:scale(.97)}
@@ -160,7 +169,7 @@ textarea.inp{min-height:80px;resize:vertical}
 #toast.show{transform:translate(-50%,0)}
 #carregando{position:fixed;inset:0;z-index:70;background:rgba(255,255,255,.86);display:none;place-items:center;text-align:center;font-weight:800}
 #carregando.on{display:grid}
-#carregando i{display:block;width:44px;height:44px;margin:0 auto 12px;border-radius:50%;border:4px solid #f3d6cc;border-top-color:var(--red);animation:gira .8s linear infinite}
+#carregando i,.spin{display:block;width:44px;height:44px;margin:0 auto 12px;border-radius:50%;border:4px solid #f3d6cc;border-top-color:var(--red);animation:gira .8s linear infinite}
 .msg{text-align:center;padding:50px 10px;color:var(--muted)}
 .msg b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
 .rod{text-align:center;color:var(--muted);font-size:11px;margin-top:18px}
@@ -228,7 +237,6 @@ function carregando(on, tx){ $("#carregando").classList.toggle("on", !!on); if (
 
 /* ================= carro (fotos e vistas) ================= */
 const VISTAS = {frente:{src:"carro-frente.webp", ar:1100 / 820, nome:"Frente"}, frente2:{src:"carro-frente2.webp", ar:1100 / 734, nome:"Frente lateral"}, lado:{src:"carro-lado.webp", ar:2, nome:"Lateral"}, tras:{src:"carro-tras.webp", ar:1100 / 820, nome:"Traseira"}};
-const GIRO = ["frente2", "frente", "lado", "tras"];
 const ITENS = [
   {k:"parabrisa", n:"Para-brisa", d:"Sem trinca, lasca ou quebra", v:"frente", x:56, y:27, z:2.3},
   {k:"farois", n:"Faróis dianteiros", d:"Inteiros e acendendo", v:"frente", x:62, y:57, z:2.6},
@@ -351,7 +359,7 @@ async function entrou(){
   $("#tSub").textContent = "Posto Aldo" + (S.perfil.nome_filial ? " · " + S.perfil.nome_filial : "") + " · " + S.perfil.login;
   $("#tAcoes").innerHTML = `<a class="btn sm" href="index.html">📦 Estoque</a>${S.sess.emprestada ? "" : `<button class="btn sm" onclick="sair()">🚪</button>`}`;
   await Promise.all([carregaCfg(), carregaAbertos()]).catch(e => console.error(e));
-  render();
+  render(); carregaFotosCarro().then(() => { if (S.fotosCarro && S.view === "inicio" && !$("#veil.open")) render(); }).catch(() => {});
   setInterval(() => { if (S.view === "inicio" && !$("#veil.open")) carregaAbertos().then(render).catch(() => {}); }, 60000);
   setInterval(() => $$("[data-lim]").forEach(e => e.innerHTML = cronoTx(e.dataset.lim)), 1000);
 }
@@ -367,28 +375,42 @@ async function carregaAbertos(){
 }
 
 /* ================= carro girando ================= */
+/* holograma 360°: quadros do carro em volta (fotos do admin ou as padrão, com o outro lado espelhado) */
+const GIRO_PADRAO = [["frente"], ["lado"], ["tras"], ["tras", 1], ["lado", 1], ["frente", 1]];
+function quadrosCarro(){ return (S.fotosCarro && S.fotosCarro.length >= 2) ? S.fotosCarro.map(u => ({src:u})) : GIRO_PADRAO.map(([k, e]) => ({src:VISTAS[k].src, esp:e})); }
 function heroCarro(sub){
-  return `<span class="tag360">↻ 360°</span><h2>🚗 CARRO DO CLIENTE</h2><p>${sub || "Termo de empréstimo com vistoria, fotos e assinaturas"}</p>
-  <div class="stage" id="stage">${GIRO.map((k, i) => `<img src="${VISTAS[k].src}" alt="${VISTAS[k].nome}" class="${i ? "" : "on"}" draggable="false">`).join("")}<div class="disco"></div></div>
-  <div class="angs">${GIRO.map((k, i) => `<button class="${i ? "" : "on"}" onclick="giraPara(${i})">${VISTAS[k].nome}</button>`).join("")}</div>`;
+  const Q = quadrosCarro(), holo = (S.cfg || {}).holograma !== false;
+  return `<span class="tag360" id="grau">↻ 0°</span><h2>🚗 CARRO DO CLIENTE</h2><p>${sub || "Termo de empréstimo com vistoria, fotos e assinaturas"}</p>
+  <div class="stage ${holo ? "holo" : ""} ${Q.length >= 10 ? "rapido" : ""}" id="stage">${holo ? `<div class="feixe"></div>` : ""}<div class="base"><i></i><i></i><i></i></div>${Q.map((q, i) => `<img class="fr ${q.esp ? "esp" : ""} ${i ? "" : "on"}" src="${q.src}" alt="" draggable="false">`).join("")}${holo ? `<div class="tint"></div><div class="scan"></div>` : ""}</div>
+  <div class="giro"><button onclick="giroAuto=!giroAuto;this.textContent=giroAuto?'⏸':'▶'">⏸</button><input type="range" id="giroR" min="0" max="${Q.length - 1}" value="0" oninput="giraPara(+this.value,true)" aria-label="Girar o carro"><button onclick="giraPara(giroI+1,true)">↻</button></div>`;
 }
-let giroT = null, giroI = 0;
-function giraPara(n, dir = 1){
-  const st = $("#stage"); if (!st) return; const im = st.querySelectorAll("img"); n = (n + im.length) % im.length; if (n === giroI) return;
-  const atual = im[giroI], prox = im[n];
-  prox.classList.remove("sai"); prox.classList.add("vem"); if (dir < 0) prox.style.transform = "translate(-90%,-50%) rotateY(50deg) scale(.86)";
-  void prox.offsetWidth; prox.style.transform = ""; prox.classList.remove("vem"); prox.classList.add("on");
-  atual.classList.remove("on"); atual.classList.add("sai"); if (dir < 0) atual.style.transform = "translate(-10%,-50%) rotateY(-50deg) scale(.86)";
-  setTimeout(() => { atual.classList.remove("sai"); atual.style.transform = ""; }, 950);
-  giroI = n; $$(".angs button").forEach((b, i) => b.classList.toggle("on", i === n));
-  reiniciaGiro();
+let giroT = null, giroI = 0, giroAuto = true;
+function giraPara(n, manual){
+  const st = $("#stage"); if (!st) return; const im = st.querySelectorAll(".fr"), N = im.length; n = ((n % N) + N) % N; if (n === giroI) return;
+  im[giroI].classList.remove("on"); im[n].classList.add("on"); giroI = n;
+  const g = $("#grau"); if (g) g.textContent = "↻ " + Math.round(n / N * 360) + "°";
+  const r = $("#giroR"); if (r && +r.value !== n) r.value = n;
+  if (manual) { giroAuto = false; const bt = $(".giro button"); if (bt) bt.textContent = "▶"; }
 }
-function reiniciaGiro(){ clearInterval(giroT); giroT = setInterval(() => { if (!$("#stage")) return clearInterval(giroT); giraPara(giroI + 1); }, 2600); }
 function iniciaGiro(){
-  giroI = 0; reiniciaGiro(); const st = $("#stage"); if (!st) return;
-  let x0 = null;
-  st.addEventListener("pointerdown", e => { x0 = e.clientX; });
-  st.addEventListener("pointerup", e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 30) giraPara(giroI + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); else giraPara(giroI + 1); });
+  giroI = 0; giroAuto = true; clearInterval(giroT); const st = $("#stage"); if (!st) return;
+  const N = st.querySelectorAll(".fr").length, passo = N >= 10 ? 140 : 1100;
+  giroT = setInterval(() => { if (!$("#stage")) return clearInterval(giroT); if (giroAuto && !document.hidden) giraPara(giroI + 1); }, passo);
+  let x0 = null, i0 = 0; const px = Math.max(14, Math.round(st.clientWidth / (N * 1.2)));
+  st.addEventListener("pointerdown", e => { x0 = e.clientX; i0 = giroI; st.setPointerCapture(e.pointerId); });
+  st.addEventListener("pointermove", e => { if (x0 == null) return; const d = Math.round((x0 - e.clientX) / px); if (d) giraPara(i0 + d, true); });
+  st.addEventListener("pointerup", () => { x0 = null; });
+  st.addEventListener("pointercancel", () => { x0 = null; });
+}
+async function carregaFotosCarro(){
+  const L = (S.cfg || {}).fotos_carro || []; if (L.length < 2) { S.fotosCarro = null; return; }
+  const cx = "caches" in window ? await caches.open("cv-carro").catch(() => null) : null, out = [];
+  for (const p of L) {
+    try { let r = cx && await cx.match("/cv-carro/" + p); let b;
+      if (r) b = await r.blob(); else { b = await api("GET", "/storage/v1/object/authenticated/veiculo/" + p, undefined, {blob:true}); if (cx) cx.put("/cv-carro/" + p, new Response(b)).catch(() => {}); }
+      out.push(URL.createObjectURL(b)); } catch (e) { console.warn("foto do carro", p, e); }
+  }
+  S.fotosCarro = out.length >= 2 ? out : null;
 }
 
 /* ================= tela inicial ================= */
@@ -410,7 +432,7 @@ function render(){
     <button class="b3" onclick="pedeAdmin()"><i>🔒</i>RELATÓRIO<small>Todos os registros · senha do administrador</small></button>
   </div>
   <div class="card fade"><h2>🚘 Carros emprestados agora</h2><p class="meta">Prazo de ${S.cfg.prazo_min || 60} minutos a partir da saída.</p>
-  ${ab.length ? ab.map(r => `<div class="item" onclick="devolver('${r.id}')"><div class="av">🚗</div><div class="tx"><b>${esc((r.cliente || {}).nome)}</b><small>${esc((r.veiculo || {}).modelo)} · ${esc((r.veiculo || {}).placa)} · saiu ${hBR(r.criado_em)} · ${esc((r.veiculo || {}).destino || "")}</small><div data-lim="${limiteDe(r).toISOString()}">${cronoTx(limiteDe(r))}</div></div><span class="btn sm">↩️</span></div>`).join("") : `<p class="meta" style="margin:0">Nenhum carro emprestado no momento. ✅</p>`}
+  ${ab.length ? ab.map(r => `<div class="item" onclick="devolver('${r.id}')"><div class="av">🚗</div><div class="tx"><b>${esc((r.cliente || {}).nome)}</b><small>${esc((r.veiculo || {}).modelo)} · ${esc((r.veiculo || {}).placa)} · saiu ${hBR(r.criado_em)} · ${esc((r.veiculo || {}).destino || "")}</small><div data-lim="${limiteDe(r).toISOString()}">${cronoTx(limiteDe(r))}</div></div><div style="display:flex;flex-direction:column;gap:6px"><span class="btn sm">↩️</span><button class="btn sm" onclick="event.stopPropagation();formAviso('${r.id}')" title="Motorista avisou que vai atrasar">📞</button></div></div>${(r.avisos || []).length ? `<div style="margin:-4px 0 8px">${avisosHTML(r)}</div>` : ""}`).join("") : `<p class="meta" style="margin:0">Nenhum carro emprestado no momento. ✅</p>`}
   </div>${rodape()}`;
   iniciaGiro();
 }
@@ -426,7 +448,7 @@ function novo(){
   S.f.id = S.f.id || (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const n = Math.random() * 16 | 0; return (c === "x" ? n : (n & 3 | 8)).toString(16); }));
   S.view = "novo"; S.passo = 0; render(); scrollTo(0, 0);
 }
-function rascunho(){ if (!S.f) return; const {fotos, extras, sig, ...f} = S.f; f.vist = {...f.vist, itens:Object.fromEntries(Object.entries(f.vist.itens).map(([k, x]) => [k, {...x, foto:null}]))}; LS.set(K.rasc, {t:Date.now(), f}); }
+function rascunho(){ if (!S.f) return; const {fotos, extras, sig, hist, cnhFoto, ...f} = S.f; f.vist = {...f.vist, itens:Object.fromEntries(Object.entries(f.vist.itens).map(([k, x]) => [k, {...x, foto:null}]))}; LS.set(K.rasc, {t:Date.now(), f}); }
 function cancelaNovo(){ if (!confirm("Cancelar este empréstimo? Os dados digitados serão descartados.")) return; LS.del(K.rasc); S.f = null; S.view = "inicio"; render(); }
 function campo(grupo, k, rot, o = {}){
   const v = (S.f[grupo] || {})[k] || "";
@@ -442,6 +464,8 @@ const MASK = {
 function mudaCampo(el){
   let v = el.value; if (el.dataset.mask && MASK[el.dataset.mask]) { v = MASK[el.dataset.mask](v); if (v !== el.value) el.value = v; } else if (el.dataset.up) { v = v.toUpperCase(); el.value = v; }
   (S.f[el.dataset.g] = S.f[el.dataset.g] || {})[el.dataset.k] = v; el.classList.remove("err"); rascunho();
+  if (el.dataset.k === "cpf") { if (cpfOk(v)) buscaHistorico(v); else if (S.f.hist) { S.f.hist = null; const h = $("#histBox"); if (h) h.innerHTML = ""; } }
+  if (el.dataset.k === "cnh_validade") { const y = scrollY; telaNovo(); scrollTo(0, y); }
 }
 function cpfOk(c){ c = so(c); if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false; let s = 0; for (let i = 0; i < 9; i++) s += +c[i] * (10 - i); let d = (s * 10) % 11 % 10; if (d !== +c[9]) return false; s = 0; for (let i = 0; i < 10; i++) s += +c[i] * (11 - i); d = (s * 10) % 11 % 10; return d === +c[10]; }
 function telaNovo(){
@@ -464,6 +488,8 @@ function validaPasso(p){
     for (const [k, n] of [["nome", "o nome do cliente"], ["cpf", "o CPF"], ["cnh", "a CNH"], ["celular", "o celular"]]) if (!String(c[k] || "").trim()) { marcaErro("cliente", k); return "Preencha " + n + "."; }
     if (!cpfOk(c.cpf)) { marcaErro("cliente", "cpf"); return "CPF inválido. Confira os números."; }
     if (so(c.celular).length < 10) { marcaErro("cliente", "celular"); return "Celular incompleto (DDD + número)."; }
+    if (cnhVencida(c.cnh_validade) > 30) { marcaErro("cliente", "cnh_validade"); return "CNH vencida há mais de 30 dias: não pode emprestar."; }
+    const b = bloqueioMotorista(S.f.hist); if (b) { document.getElementById("histBox").scrollIntoView({behavior:"smooth", block:"center"}); return b; }
   }
   if (p === 1) {
     for (const [k, n] of [["modelo", "a marca/modelo"], ["placa", "a placa"], ["km_saida", "o KM de saída"], ["destino", "o destino"]]) if (!String(v[k] || "").trim()) { marcaErro("veiculo", k); return "Preencha " + n + "."; }
@@ -480,14 +506,166 @@ function validaPasso(p){
   return "";
 }
 function passoMotorista(){
-  return `<div class="card"><h3 style="margin-top:0">👤 Dados do cliente motorista</h3>
+  return `<button class="btn dark full" style="min-height:64px;font-size:16px;margin-bottom:12px" onclick="lerCNH()">🪪 TIRAR FOTO DA CNH <small style="font-weight:600;opacity:.8">&nbsp;· preenche sozinho</small></button>
+    ${S.f.cnhFoto ? `<div class="ban okb" style="display:flex;gap:10px;align-items:center"><img src="${S.f.cnhFoto}" style="width:74px;height:52px;object-fit:cover;border-radius:8px">✅ Foto da CNH guardada no termo.</div>` : ""}
+    <div class="card"><h3 style="margin-top:0">👤 Dados do cliente motorista</h3>
     ${campo("cliente", "nome", "Nome do cliente", {obr:1})}
     <div class="grid2" style="margin-top:10px">${campo("cliente", "cpf", "CPF", {obr:1, im:"numeric", mask:"cpf", ph:"000.000.000-00"})}${campo("cliente", "rg", "RG", {im:"numeric"})}</div>
-    <div class="grid2" style="margin-top:10px">${campo("cliente", "cnh", "CNH", {obr:1, im:"numeric"})}${campo("cliente", "celular", "Celular", {obr:1, im:"tel", mask:"cel", ph:"(99) 99999-9999"})}</div>
+    <div id="histBox">${histHTML()}</div>
+    <div class="grid2" style="margin-top:10px">${campo("cliente", "cnh", "CNH (nº registro)", {obr:1, im:"numeric"})}${campo("cliente", "celular", "Celular", {obr:1, im:"tel", mask:"cel", ph:"(99) 99999-9999"})}</div>
+    <div class="grid2" style="margin-top:10px">${campo("cliente", "cnh_validade", "Validade da CNH", {tipo:"date"})}${campo("cliente", "cnh_categoria", "Categoria", {up:1, ph:"AE"})}</div>
+    ${cnhVencida(S.f.cliente.cnh_validade) ? `<div class="ban crit">🪪 CNH vencida em ${dBR(S.f.cliente.cnh_validade + "T12:00")}.${cnhVencida(S.f.cliente.cnh_validade) > 30 ? " Vencida há mais de 30 dias: não pode dirigir." : ""}</div>` : ""}
     <div style="margin-top:10px">${campo("cliente", "placa_caminhao", "Placa do caminhão", {mask:"placa", ph:"ABC-1D23"})}</div>
     <h3>🏢 Transportadora onde o motorista trabalha</h3>
     <div class="grid2">${campo("cliente", "transportadora", "Nome da transportadora")}${campo("cliente", "cnpj", "CNPJ", {im:"numeric", mask:"cnpj", ph:"00.000.000/0000-00"})}</div></div>`;
 }
+const cnhVencida = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return 0; const d = Math.floor((Date.now() - new Date(v + "T23:59:59")) / 86400000); return d >= 0 ? d + 1 : 0; };
+
+/* ---------- leitura da CNH pela foto (Tesseract, igual ao checklist) ---------- */
+let tessP = null;
+function carregaTesseract(){ if (window.Tesseract) return Promise.resolve(window.Tesseract); if (!tessP) tessP = new Promise((ok, er) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; sc.onload = () => ok(window.Tesseract); sc.onerror = () => { tessP = null; er(new Error("Sem internet para o leitor de foto.")); }; document.head.appendChild(sc); }); return tessP; }
+const semAc = v => String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+function prepCNH(img){ const k = Math.min(3, 1800 / img.width), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height); const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) { let y = .3 * a[i] + .59 * a[i + 1] + .11 * a[i + 2]; y = Math.max(0, Math.min(255, (y - 128) * 1.6 + 128)); a[i] = a[i + 1] = a[i + 2] = y; } g.putImageData(d, 0, 0); return c; }
+function lerTextoCNH(txt){
+  const linhas = String(txt).split(/\n/).map(l => l.trim()).filter(Boolean), U = linhas.map(semAc), r = {};
+  const TODO = semAc(txt).replace(/[Oo]/g, m => m);
+  for (const m of TODO.matchAll(/(\d{3})[.,\s]?(\d{3})[.,\s]?(\d{3})[\s\-–.,]?(\d{2})(?!\d)/g)) { const c = m[1] + m[2] + m[3] + m[4]; if (cpfOk(c)) { r.cpf = MASK.cpf(c); break; } }
+  const cpfD = so(r.cpf);
+  const regs = [...TODO.matchAll(/(?<!\d)(\d{11})(?!\d)/g)].map(m => m[1]).filter(n => n !== cpfD);
+  const iReg = U.findIndex(l => /REGISTRO/.test(l)); if (iReg >= 0) { const n = (U.slice(iReg, iReg + 3).join(" ").match(/(?<!\d)(\d{11})(?!\d)/) || [])[1]; if (n && n !== cpfD) r.cnh = n; }
+  if (!r.cnh && regs.length) r.cnh = regs[0];
+  const datas = [...TODO.matchAll(/(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/g)].map(m => `${m[3]}-${m[2]}-${m[1]}`).filter(d => +d.slice(0, 4) > 1920 && +d.slice(0, 4) < 2100 && +d.slice(5, 7) <= 12);
+  const iVal = U.findIndex(l => /VALIDADE/.test(l)); if (iVal >= 0) { const m = U.slice(iVal, iVal + 2).join(" ").match(/(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/); if (m) r.cnh_validade = `${m[3]}-${m[2]}-${m[1]}`; }
+  if (!r.cnh_validade && datas.length) r.cnh_validade = datas.slice().sort().pop();
+  const iNasc = U.findIndex(l => /NASCIMENTO/.test(l)); if (iNasc >= 0) { const m = U.slice(iNasc, iNasc + 2).join(" ").match(/(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/); if (m) r.nascimento = `${m[3]}-${m[2]}-${m[1]}`; }
+  const cat = semAc(txt).match(/CAT\.?\s*HAB\.?\s*[:\-]?\s*\n?\s*([ABCDE]{1,2})\b/); if (cat) r.cnh_categoria = cat[1];
+  const iRg = U.findIndex(l => /IDENTIDADE/.test(l)); if (iRg >= 0) { const m = U.slice(iRg, iRg + 3).join(" ").replace(/IDENTIDADE|DOC\.?|ORG\.?|EMISSOR|UF/g, " ").match(/(\d[\d.\-]{4,14}[\dX])/); if (m && so(m[1]) !== cpfD && so(m[1]) !== r.cnh) r.rg = m[1]; }
+  const RUIM = /REPUBLICA|FEDERATIVA|BRASIL|MINISTERIO|DEPARTAMENTO|NACIONAL|TRANSITO|CARTEIRA|HABILITACAO|DRIVER|LICENSE|PERMISO|CONDUCCION|IDENTIDADE|FILIACAO|VALIDADE|ASSINATURA|PORTADOR|OBSERVA|LOCAL|NASCIMENTO|REGISTRO|CATEGORIA|EMISSAO|PRIMEIRA|SOBRENOME|NOME|DENATRAN|SENATRAN|DETRAN|CPF|DATA|ACC|ESTADO/;
+  const okNome = l => /^[A-Z ]{6,}$/.test(l) && l.trim().split(/\s+/).length >= 2 && !RUIM.test(l);
+  const iNome = U.findIndex(l => /NOME/.test(l));
+  if (iNome >= 0) for (let j = iNome; j < Math.min(U.length, iNome + 4); j++) { const l = U[j].replace(/^.*NOME( E SOBRENOME)?\s*/, "").replace(/[^A-Z ]/g, "").trim(); if (okNome(l)) { r.nome = l; break; } }
+  if (!r.nome) { const c = U.map(l => l.replace(/[^A-Z ]/g, "").trim()).filter(okNome).sort((a, b) => b.length - a.length); if (c[0]) r.nome = c[0]; }
+  if (r.nome) r.nome = r.nome.replace(/\s+/g, " ").toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + (/^(da|de|do|das|dos|e)$/.test(m.trim()) ? b : b.toUpperCase())).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase());
+  return r;
+}
+function lerCNH(){
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.capture = "environment";
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    openSheet(`<div style="text-align:center;padding:20px 0"><div style="font-size:54px">🪪</div><h2>Lendo a CNH…</h2><p class="meta">Pode levar alguns segundos. Deixe a CNH bem iluminada, reta e sem reflexo.</p><i class="spin"></i></div>`);
+    try {
+      const img = await new Promise((ok, er) => { const i = new Image(); i.onload = () => ok(i); i.onerror = er; i.src = URL.createObjectURL(f); });
+      const foto = await comprime(f, "CNH do motorista", S.f.veiculo.placa);
+      const T = await carregaTesseract(), w = await T.createWorker("por"); let txt = "";
+      try { txt = (await w.recognize(prepCNH(img))).data.text; const r1 = lerTextoCNH(txt); if (!r1.cpf || !r1.nome) txt += "\n" + (await w.recognize(img)).data.text; } finally { await w.terminate(); }
+      const r = lerTextoCNH(txt); S.cnhLida = {r, foto};
+      mostraCNH();
+    } catch (e) { console.error(e); openSheet(`<h2>🪪 Não consegui ler</h2><div class="ban crit">${esc(e.message || "Erro na leitura")}</div><p class="meta">Tire outra foto mais de perto, ou digite os dados.</p><button class="btn pri full" onclick="closeSheet();lerCNH()">📷 Tentar de novo</button>`); }
+  };
+  inp.click();
+}
+function mostraCNH(){
+  const {r, foto} = S.cnhLida, n = ["nome", "cpf", "cnh", "rg", "cnh_validade", "cnh_categoria"].filter(k => r[k]).length;
+  const cp = (k, rot, o = {}) => `<label class="f" style="margin-top:8px">${rot} ${r[k] ? "✅" : "<span style='color:var(--bad)'>não achei</span>"}<input class="inp" ${o.tipo ? `type="${o.tipo}"` : ""} value="${esc(r[k] || "")}" oninput="S.cnhLida.r['${k}']=${o.mask ? `MASK.${o.mask}(this.value)` : "this.value"}"></label>`;
+  openSheet(`<h2>🪪 Dados lidos da CNH</h2><p class="meta">Encontrei ${n} de 6 dados. <b>Confira com a CNH</b> e corrija se precisar.</p>
+    <img src="${foto}" style="width:100%;border-radius:12px;max-height:220px;object-fit:contain;background:#111">
+    ${cp("nome", "Nome")}${cp("cpf", "CPF", {mask:"cpf"})}${cp("cnh", "Nº registro da CNH")}${cp("rg", "RG / Doc. identidade")}${cp("cnh_validade", "Validade", {tipo:"date"})}${cp("cnh_categoria", "Categoria")}
+    ${r.cpf && !cpfOk(r.cpf) ? `<div class="ban crit">O CPF lido não é válido. Confira.</div>` : ""}
+    <button class="btn pri full" style="margin-top:12px" onclick="usaCNH()">✅ Usar estes dados</button><button class="btn full" style="margin-top:8px" onclick="closeSheet();lerCNH()">📷 Tirar outra foto</button>`);
+}
+function usaCNH(){
+  const {r, foto} = S.cnhLida, c = S.f.cliente;
+  for (const k of ["nome", "cpf", "cnh", "rg", "cnh_validade", "cnh_categoria"]) if (String(r[k] || "").trim()) c[k] = k === "cpf" ? MASK.cpf(r[k]) : k === "cnh_categoria" ? String(r[k]).toUpperCase() : r[k];
+  S.f.cnhFoto = foto; S.cnhLida = null; closeSheet(); rascunho(); telaNovo();
+  if (cpfOk(c.cpf)) buscaHistorico(c.cpf);
+  toast("✅ Dados da CNH preenchidos. Confira e complete o celular.");
+}
+
+/* ---------- histórico do motorista pelo CPF ---------- */
+async function buscaHistorico(cpf){
+  const d = so(cpf); if (S.f.hist && S.f.hist._cpf === d) return;
+  try { const h = await rpc("cv_historico", {p_cpf:d}); if (!S.f || so(S.f.cliente.cpf) !== d) return; S.f.hist = {...(h || {}), _cpf:d};
+    const m = S.f.hist.motorista, c = S.f.cliente; if (m) { let mud = 0; for (const [k, v] of [["nome", m.nome], ["celular", m.celular], ["transportadora", m.transportadora]]) if (!String(c[k] || "").trim() && v) { c[k] = v; mud = 1; } if (mud) { const y = scrollY; telaNovo(); scrollTo(0, y); return; } }
+    const box = $("#histBox"); if (box) box.innerHTML = histHTML();
+  } catch (e) { console.warn("histórico", e); S.f.hist = {_cpf:d, _erro:true}; const box = $("#histBox"); if (box) box.innerHTML = histHTML(); }
+}
+const hoje0 = () => new Date().toISOString().slice(0, 10);
+function penalPendente(m){ if (!m || m.atrasos < 3) return false; const ult = (m.historico || []).map(x => x.em).sort().pop() || ""; return !(m.penalidades || []).some(p => p.tipo !== "liberado" && p.em > ult); }
+function bloqueioMotorista(h){
+  if (!h || h._erro) return ""; const m = h.motorista;
+  if ((h.emprestimos || []).some(e => e.status === "aberto")) return "Este motorista já está com um carro emprestado. Registre a devolução antes.";
+  if (!m) return "";
+  if (m.bloqueado) return "Motorista BLOQUEADO: não emprestar. Só o administrador libera.";
+  if (m.suspenso_ate && m.suspenso_ate >= hoje0()) return "Motorista SUSPENSO até " + dBR(m.suspenso_ate + "T12:00") + ". Só o administrador libera antes.";
+  if (penalPendente(m)) return "Este motorista já atrasou " + m.atrasos + " vezes: aplique a penalidade antes de emprestar.";
+  return "";
+}
+function histHTML(){
+  const h = S.f && S.f.hist; if (!h) return "";
+  if (h._erro) return `<div class="ban">Não consegui ver o histórico deste CPF agora (sem internet ou banco desatualizado).</div>`;
+  const m = h.motorista, E = h.emprestimos || [];
+  if (!m && !E.length) return `<div class="ban okb">🆕 Primeira vez deste motorista no posto.</div>`;
+  const at = m ? m.atrasos : 0, n = m ? m.emprestimos : E.length, media = at ? Math.round(m.atraso_total_min / at) : 0, avisou = m ? (m.historico || []).filter(x => x.avisou).length : 0;
+  const ultP = m && (m.penalidades || []).filter(p => p.tipo !== "liberado").slice(-1)[0], bl = bloqueioMotorista(h);
+  const cor = bl ? "crit" : at ? "" : "okb";
+  return `<div class="ban ${cor}" style="margin-top:10px"><b>📊 Histórico do motorista:</b> ${n} empréstimo${n === 1 ? "" : "s"} · <b>${at} atraso${at === 1 ? "" : "s"}</b>${at ? ` (média ${media} min${avisou ? `, avisou em ${avisou}` : ""})` : " ✅"}
+    ${m && (m.historico || []).length ? `<div style="margin-top:4px;font-size:12px">${m.historico.slice(-4).reverse().map(x => `• ${dBR(x.saida)}: ${x.min} min${x.avisou ? " (avisou)" : ""}`).join("<br>")}</div>` : ""}
+    ${at && at < 3 && !bl ? `<div style="margin-top:6px">⚠️ <b>Este motorista costuma atrasar.</b> Lembre do prazo e da multa da cláusula 8ª. Com 3 atrasos, ele será penalizado.</div>` : ""}
+    ${ultP ? `<div style="margin-top:6px">⚖️ Última penalidade: <b>${esc(PENAL[ultP.tipo] || ultP.tipo)}</b> em ${dBR(ultP.em)} por ${esc(ultP.funcionario_nome || "")}${ultP.obs ? ` — "${esc(ultP.obs)}"` : ""}</div>` : ""}
+    ${bl ? `<div style="margin-top:8px;font-weight:800">🚨 ${esc(bl)}</div>` : ""}
+    ${m && penalPendente(m) ? `<button class="btn pri full" style="margin-top:10px" onclick="formPenalidade()">⚖️ APLICAR PENALIDADE (${at} atrasos)</button>` : ""}</div>`;
+}
+const PENAL = {advertencia:"🗣️ Advertência verbal", suspensao:"⛔ Suspensão", bloqueio:"🚫 Não emprestar mais", liberado:"🔓 Liberado pelo admin"};
+function formPenalidade(cpf, nome, depois){
+  cpf = cpf || S.f.cliente.cpf; nome = nome || S.f.cliente.nome; S.pen = {cpf, nome, tipo:"advertencia", dias:30, obs:"", func:LS.get(K.func, ""), com:false, depois};
+  telaPen();
+}
+function telaPen(){
+  const P = S.pen;
+  openSheet(`<h2>⚖️ Penalidade · ${esc(P.nome)}</h2><p class="meta">CPF ${esc(P.cpf)}. O funcionário conversa com o motorista e registra aqui o que foi falado.</p>
+    <div class="opt" style="grid-template-columns:1fr">${["advertencia", "suspensao", "bloqueio"].map(t => `<button class="${P.tipo === t ? (t === "advertencia" ? "sel-av" : "sel-av") : ""}" style="text-align:left" onclick="S.pen.tipo='${t}';telaPen()">${PENAL[t]}${t === "suspensao" ? " (fica sem pegar carro por um tempo)" : t === "advertencia" ? " (pode pegar o carro hoje)" : " (só o admin libera)"}</button>`).join("")}</div>
+    ${P.tipo === "suspensao" ? `<div class="tabs" style="margin-top:10px">${[7, 15, 30, 60, 90].map(d => `<button class="${P.dias === d ? "on" : ""}" onclick="S.pen.dias=${d};telaPen()">${d} dias</button>`).join("")}</div>` : ""}
+    <label class="f" style="margin-top:10px">O que foi falado ao motorista <span style="color:var(--red)">*</span><textarea class="inp" oninput="S.pen.obs=this.value" placeholder="Ex.: avisei que no próximo atraso não empresto mais">${esc(P.obs)}</textarea></label>
+    <label class="f" style="margin-top:10px">Funcionário que aplicou <span style="color:var(--red)">*</span><input class="inp" value="${esc(P.func)}" oninput="S.pen.func=this.value"></label>
+    <label class="aceite"><input type="checkbox" ${P.com ? "checked" : ""} onchange="S.pen.com=this.checked"><span>Comuniquei pessoalmente ao motorista</span></label>
+    <button class="btn pri full" style="margin-top:12px" id="btPen" onclick="salvaPen()">⚖️ REGISTRAR PENALIDADE</button>`);
+}
+async function salvaPen(){
+  const P = S.pen; if (!P.obs.trim()) return toast("Escreva o que foi falado ao motorista."); if (!P.func.trim()) return toast("Digite o nome do funcionário."); if (!P.com) return toast("Marque que comunicou ao motorista.");
+  $("#btPen").disabled = true;
+  try {
+    await rpc("cv_penalizar", {p_cpf:so(P.cpf), p_dados:{tipo:P.tipo, dias:P.tipo === "suspensao" ? P.dias : null, obs:P.obs.trim(), funcionario_nome:P.func.trim(), comunicado:true, nome:P.nome}}, S.pen.tok ? {tok:S.pen.tok} : {});
+    LS.set(K.func, P.func.trim()); toast("⚖️ Penalidade registrada."); closeSheet();
+    if (S.f && so(S.f.cliente.cpf) === so(P.cpf)) { S.f.hist = null; await buscaHistorico(P.cpf); }
+    if (P.depois) P.depois();
+  } catch (e) { $("#btPen").disabled = false; toast(e.message); }
+}
+
+/* ---------- aviso de atraso (motorista comunicou que vai atrasar) ---------- */
+function formAviso(id){
+  const r = (S.abertos || []).find(x => x.id === id); if (!r) return;
+  S.av = {id, r, quem:r.cliente.nome || "", meio:"📞 Ligação", prev:"", motivo:"", rec:LS.get(K.func, "")};
+  telaAviso();
+}
+function telaAviso(){
+  const A = S.av, r = A.r;
+  openSheet(`<h2>📞 Aviso de atraso</h2><p class="meta">${esc(r.cliente.nome)} · ${esc(r.veiculo.placa)} · limite ${hBR(limiteDe(r))}</p>
+    ${avisosHTML(r)}
+    <label class="f">Quem comunicou o atraso <span style="color:var(--red)">*</span><input class="inp" value="${esc(A.quem)}" oninput="S.av.quem=this.value" placeholder="Nome de quem avisou"></label>
+    <div class="tabs" style="margin-top:10px">${["📞 Ligação", "💬 WhatsApp", "🧍 Pessoalmente", "Outro"].map(m => `<button class="${A.meio === m ? "on" : ""}" onclick="S.av.meio='${m}';telaAviso()">${m}</button>`).join("")}</div>
+    <div class="grid2"><label class="f">Novo horário previsto<input class="inp" type="time" value="${esc(A.prev)}" oninput="S.av.prev=this.value"></label><label class="f">Funcionário que recebeu o aviso <span style="color:var(--red)">*</span><input class="inp" value="${esc(A.rec)}" oninput="S.av.rec=this.value"></label></div>
+    <label class="f" style="margin-top:10px">Motivo do atraso<textarea class="inp" oninput="S.av.motivo=this.value" placeholder="Ex.: pneu furou, oficina demorou">${esc(A.motivo)}</textarea></label>
+    <div class="ban">O aviso fica registrado no termo, mas o atraso continua contando no histórico do motorista (cláusula 8ª).</div>
+    <button class="btn pri full" id="btAv" onclick="salvaAviso()">💾 REGISTRAR AVISO</button>`);
+}
+function avisosHTML(r){ const A = r.avisos || []; if (!A.length) return ""; return `<div class="ban" style="margin:6px 0">${A.map(a => `📞 <b>${esc(a.comunicado_por || "")}</b> avisou${a.meio ? " por " + esc(a.meio.replace(/^\S+\s/, "")) : ""} às ${hBR(a.em)}${a.previsto ? ` · chega ~<b>${esc(a.previsto)}</b>` : ""}${a.motivo ? ` · ${esc(a.motivo)}` : ""} · recebido por <b>${esc(a.recebido_por || "")}</b>`).join("<br>")}</div>`; }
+async function salvaAviso(){
+  const A = S.av; if (!A.quem.trim()) return toast("Digite quem comunicou."); if (!A.rec.trim()) return toast("Digite o funcionário que recebeu o aviso.");
+  $("#btAv").disabled = true;
+  try { await rpc("cv_aviso_atraso", {p_id:A.id, p_dados:{comunicado_por:A.quem.trim(), meio:A.meio, previsto:A.prev, motivo:A.motivo.trim(), recebido_por:A.rec.trim()}}); LS.set(K.func, A.rec.trim()); toast("📞 Aviso de atraso registrado."); closeSheet(); await carregaAbertos(); render(); }
+  catch (e) { $("#btAv").disabled = false; toast(/cv_aviso_atraso/.test(e.message) ? "Rode de novo o SQL 08 no Supabase (função nova)." : e.message); }
+}
+
 function passoVeiculo(){
   const v = S.f.veiculo, saida = new Date(), lim = new Date(saida.getTime() + (+v.prazo_min || 60) * 60000);
   return `<div class="card"><h3 style="margin-top:0">🚗 Veículo emprestado</h3>
@@ -590,7 +768,7 @@ async function finalizar(){
   if (!navigator.onLine) return toast("Sem internet. Conecte e toque em FINALIZAR de novo (nada foi perdido).");
   const b = $("#btFim"); b.disabled = true;
   try {
-    const lista = [...FOTOS_OBR.filter(x => f.fotos[x.k]).map(x => ({tipo:x.k, nome:x.n, d:f.fotos[x.k]})), ...f.extras.map((x, i) => ({tipo:"extra", nome:x.n, d:x.d})), ...ITENS.filter(it => (f.vist.itens[it.k] || {}).foto).map(it => ({tipo:"avaria", item:it.k, nome:"Avaria: " + it.n, d:f.vist.itens[it.k].foto}))];
+    const lista = [...(f.cnhFoto ? [{tipo:"cnh", nome:"CNH do motorista", d:f.cnhFoto}] : []), ...FOTOS_OBR.filter(x => f.fotos[x.k]).map(x => ({tipo:x.k, nome:x.n, d:f.fotos[x.k]})), ...f.extras.map((x, i) => ({tipo:"extra", nome:x.n, d:x.d})), ...ITENS.filter(it => (f.vist.itens[it.k] || {}).foto).map(it => ({tipo:"avaria", item:it.k, nome:"Avaria: " + it.n, d:f.vist.itens[it.k].foto}))];
     const fotos = [];
     for (let i = 0; i < lista.length; i++) { carregando(true, `Enviando foto ${i + 1} de ${lista.length}…`); const {d, ...resto} = lista[i]; if (!f._paths) f._paths = {}; const ch = resto.tipo + (resto.item || "") + i; f._paths[ch] = f._paths[ch] || await subirFoto(d, resto.tipo + (resto.item ? "-" + resto.item : ""), f.id); fotos.push({...resto, path:f._paths[ch]}); }
     carregando(true, "Salvando o termo…");
@@ -628,7 +806,7 @@ function devolver(id){
 }
 function telaDev(){
   const d = S.dev, r = d.r, lim = limiteDe(r), atr = Math.max(0, Math.round((Date.now() - lim) / 60000));
-  openSheet(`<h2>↩️ Devolução · ${esc(r.cliente.nome)}</h2><p class="meta">${esc(r.veiculo.modelo)} · ${esc(r.veiculo.placa)} · saiu ${dhBR(r.criado_em)} com KM ${esc(r.veiculo.km_saida)}</p>
+  openSheet(`<h2>↩️ Devolução · ${esc(r.cliente.nome)}</h2><p class="meta">${esc(r.veiculo.modelo)} · ${esc(r.veiculo.placa)} · saiu ${dhBR(r.criado_em)} com KM ${esc(r.veiculo.km_saida)}</p>${avisosHTML(r)}
     ${atr ? `<div class="ban crit">🔴 Devolvido com <b>${Math.floor(atr / 60)}h${pad(atr % 60)} de atraso</b>. Cláusula 8ª: multa de R$ 2.000,00 + R$ 25,00 por hora excedida (${brl(2000 + Math.ceil(atr / 60) * 25)} até agora).</div>` : `<div class="ban okb">✅ Dentro do prazo (limite ${hBR(lim)}).</div>`}
     <div class="grid2"><label class="f">KM de chegada <span style="color:var(--red)">*</span><input class="inp" id="dKm" inputmode="numeric" value="${esc(d.km)}" oninput="this.value=MASK.km(this.value);S.dev.km=this.value"></label><label class="f">Hora de chegada<input class="inp" value="${hBR(new Date())}" disabled></label></div>
     <h3>O carro voltou nas mesmas condições?</h3>
@@ -657,12 +835,15 @@ async function confirmaDev(){
     const fotos = [];
     for (let i = 0; i < d.fotos.length; i++) { carregando(true, `Enviando foto ${i + 1} de ${d.fotos.length}…`); fotos.push({tipo:"devolucao", nome:d.fotos[i].n, path:await subirFoto(d.fotos[i].d, "devolucao", r.id)}); }
     carregando(true, "Salvando…");
-    const lim = limiteDe(r), atr = Math.max(0, Math.round((Date.now() - lim) / 60000));
-    await rpc("cv_devolver", {p_id:r.id, p_dados:{km:d.km, hora:hBR(new Date()), condicao:d.cond, obs:d.obs, fotos, funcionario_nome:d.func_nome.trim(), funcionario_login:S.perfil.login, assinatura:d.sig.d, atraso_min:atr, km_rodados:+d.km - +(r.veiculo.km_saida || 0)}});
+    const lim = limiteDe(r); let atr = Math.max(0, Math.round((Date.now() - lim) / 60000));
+    const atrB = await rpc("cv_devolver", {p_id:r.id, p_dados:{km:d.km, hora:hBR(new Date()), condicao:d.cond, obs:d.obs, fotos, funcionario_nome:d.func_nome.trim(), funcionario_login:S.perfil.login, assinatura:d.sig.d, atraso_min:atr, km_rodados:+d.km - +(r.veiculo.km_saida || 0)}});
+    if (typeof atrB === "number") atr = atrB;
+    let hist = null; try { hist = await rpc("cv_historico", {p_cpf:so(r.cliente.cpf)}); } catch (e) {}
+    const mot = hist && hist.motorista;
     carregando(false); toast("✅ Devolução registrada.");
     const salvo = {...r, status:"devolvido", devolvido_em:new Date().toISOString(), devolucao:{km:d.km, hora:hBR(new Date()), condicao:d.cond, obs:d.obs, fotos, funcionario_nome:d.func_nome, assinatura:d.sig.d, atraso_min:atr, em:new Date().toISOString()}, _local:{fotos:Object.fromEntries(fotos.map((x, i) => [x.path, d.fotos[i].d]))}};
     S.dev = null; await carregaAbertos(); render(); S.ultimo = salvo;
-    openSheet(`<div style="text-align:center;padding:10px 0"><div style="font-size:64px">🏁</div><h2>Carro devolvido!</h2><p class="meta">${esc(r.cliente.nome)} · ${esc(r.veiculo.placa)} · ${+d.km - +(r.veiculo.km_saida || 0)} km rodados${atr ? ` · <b style="color:var(--bad)">${atr} min de atraso</b>` : ""}</p><button class="btn pri full" onclick="baixarDoc(S.ultimo)">⬇️ BAIXAR DOCUMENTO COMPLETO (PDF)</button><button class="btn full" style="margin-top:10px" onclick="closeSheet()">Concluir</button></div>`);
+    openSheet(`<div style="text-align:center;padding:10px 0"><div style="font-size:64px">🏁</div><h2>Carro devolvido!</h2><p class="meta">${esc(r.cliente.nome)} · ${esc(r.veiculo.placa)} · ${+d.km - +(r.veiculo.km_saida || 0)} km rodados${atr ? ` · <b style="color:var(--bad)">${atr} min de atraso</b>` : ""}</p>${mot && mot.atrasos ? `<div class="ban ${mot.atrasos >= 3 ? "crit" : ""}" style="text-align:left">📊 Este motorista já atrasou <b>${mot.atrasos} vez${mot.atrasos > 1 ? "es" : ""}</b>.${penalPendente(mot) ? `<button class="btn pri full" style="margin-top:8px" onclick="formPenalidade('${esc(r.cliente.cpf)}','${esc(String(r.cliente.nome).replace(/'/g, ""))}')">⚖️ APLICAR PENALIDADE AGORA</button>` : mot.atrasos < 3 ? " Com 3 atrasos ele será penalizado." : ""}</div>` : ""}<button class="btn pri full" onclick="baixarDoc(S.ultimo)">⬇️ BAIXAR DOCUMENTO COMPLETO (PDF)</button><button class="btn full" style="margin-top:10px" onclick="closeSheet()">Concluir</button></div>`);
   } catch (e) { console.error(e); carregando(false); $("#btDev").disabled = false; toast("Não salvou: " + e.message); }
 }
 
@@ -714,10 +895,12 @@ function filtraRel(){
 }
 const atrasou = r => r.status === "aberto" ? limiteDe(r) < Date.now() : ((r.devolucao || {}).atraso_min || 0) > 0;
 const temAvaria = r => ITENS.some(it => (((r.vistoria || {}).itens || {})[it.k] || {}).st === "av") || (r.devolucao || {}).condicao === "av";
+const abasRel = () => `<div class="tabs" style="margin-bottom:12px"><button class="${S.relAba !== "mot" ? "on" : ""}" onclick="S.relAba='emp';telaRel()">📋 Empréstimos</button><button class="${S.relAba === "mot" ? "on" : ""}" onclick="S.relAba='mot';telaRel()">👤 Motoristas</button></div>`;
 function telaRel(){
+  if (S.relAba === "mot") return telaMot();
   const L = filtraRel(), F = S.relF, ab = L.filter(r => r.status === "aberto").length, at = L.filter(atrasou).length, av = L.filter(temAvaria).length;
-  $("#app").innerHTML = `<div class="fade"><div class="tbar"><button class="btn sm" onclick="S.view='inicio';render()">◀ Início</button><div style="flex:1"></div><button class="btn sm" onclick="telaCfg()">⚙️ Carros e prazo</button><button class="btn sm" onclick="csv()">📊 Excel</button><button class="btn sm" onclick="S.adm=null;S.view='inicio';render()">🔒 Travar</button></div>
-  <div class="card"><h2>📊 Relatório · Carro do Cliente</h2><p class="meta">Registros dos últimos ${RETENCAO} dias (os mais antigos são apagados sozinhos).</p>
+  $("#app").innerHTML = `<div class="fade"><div class="tbar"><button class="btn sm" onclick="S.view='inicio';render()">◀ Início</button><div style="flex:1"></div><button class="btn sm" onclick="S.cfgF=null;telaCfg()">⚙️ Carros, prazo e fotos</button><button class="btn sm" onclick="csv()">📊 Excel</button><button class="btn sm" onclick="S.adm=null;S.view='inicio';render()">🔒 Travar</button></div>
+  ${abasRel()}<div class="card"><h2>📊 Relatório · Carro do Cliente</h2><p class="meta">Registros dos últimos ${RETENCAO} dias (os mais antigos são apagados sozinhos).</p>
   <div class="kpis"><div class="kpi"><b>${L.length}</b><small>empréstimos</small></div><div class="kpi"><b style="color:#b45309">${ab}</b><small>na rua agora</small></div><div class="kpi"><b style="color:var(--bad)">${at}</b><small>com atraso</small></div><div class="kpi"><b style="color:#c2410c">${av}</b><small>com avaria</small></div></div>
   <div class="tabs">${[[7, "7 dias"], [30, "30 dias"], [60, "60 dias"], [120, "120 dias"]].map(([n, t]) => `<button class="${F.per === n ? "on" : ""}" onclick="S.relF.per=${n};telaRel()">${t}</button>`).join("")}</div>
   <div class="tabs">${[["todos", "Todos"], ["aberto", "🚗 Na rua"], ["atraso", "🔴 Atraso"], ["avaria", "⚠️ Avaria"]].map(([k, t]) => `<button class="${F.st === k ? "on" : ""}" onclick="S.relF.st='${k}';telaRel()">${t}</button>`).join("")}</div>
@@ -738,30 +921,85 @@ async function detalhe(id){
     <button class="btn pri full" onclick="baixarDoc(S.rel.find(x=>x.id==='${r.id}'))">⬇️ BAIXAR DOCUMENTO (PDF)</button>
     <div class="card" style="margin-top:12px"><dl class="dl"><dt>CPF</dt><dd>${esc(c.cpf)}</dd><dt>RG</dt><dd>${esc(c.rg || "—")}</dd><dt>CNH</dt><dd>${esc(c.cnh)}</dd><dt>Celular</dt><dd>${esc(c.celular)} <a href="https://wa.me/55${so(c.celular)}" target="_blank" rel="noopener">WhatsApp</a></dd><dt>Placa caminhão</dt><dd>${esc(c.placa_caminhao || "—")}</dd><dt>Transportadora</dt><dd>${esc(c.transportadora || "—")} ${c.cnpj ? "· " + esc(c.cnpj) : ""}</dd>
     <dt>Veículo</dt><dd>${esc(v.modelo)} · ${esc(v.placa)}</dd><dt>Saída</dt><dd>${esc(dBR(r.criado_em))} ${esc(v.hora_saida)} · KM ${esc(v.km_saida)}</dd><dt>Limite</dt><dd>${hBR(v.limite)}</dd><dt>Destino</dt><dd>${esc(v.destino)}</dd><dt>Chegada</dt><dd>${dv ? `${esc(dv.hora)} · KM ${esc(dv.km)} (${esc(dv.km_rodados ?? "")} km)${dv.atraso_min ? ` · <b style="color:var(--bad)">${dv.atraso_min} min de atraso</b>` : ""}` : "—"}</dd>
-    <dt>Vistoria</dt><dd>${resumoVist(vi)}</dd>${r.observacao ? `<dt>Observação</dt><dd>${esc(r.observacao)}</dd>` : ""}<dt>Entregou</dt><dd>${esc((r.assinaturas || {}).funcionario_nome)}</dd>${dv ? `<dt>Recebeu</dt><dd>${esc(dv.funcionario_nome)} · ${dv.condicao === "av" ? "⚠️ avaria nova: " + esc(dv.obs) : "✅ mesmas condições"}</dd>` : ""}</dl></div>
+    <dt>Vistoria</dt><dd>${resumoVist(vi)}</dd>${(r.avisos || []).length ? `<dt>Aviso de atraso</dt><dd>${avisosHTML(r)}</dd>` : ""}${r.observacao ? `<dt>Observação</dt><dd>${esc(r.observacao)}</dd>` : ""}<dt>Entregou</dt><dd>${esc((r.assinaturas || {}).funcionario_nome)}</dd>${dv ? `<dt>Recebeu</dt><dd>${esc(dv.funcionario_nome)} · ${dv.condicao === "av" ? "⚠️ avaria nova: " + esc(dv.obs) : "✅ mesmas condições"}</dd>` : ""}</dl></div>
     <h3>📷 Fotos (${todas.length})</h3><div class="thumbs" id="thD">${todas.map(f => `<figure><img data-p="${esc(f.path)}" alt=""><figcaption>${esc(f.nome)}</figcaption></figure>`).join("")}</div>
     <h3>✍️ Assinaturas</h3><div class="grid2"><figure style="margin:0"><img src="${(r.assinaturas || {}).motorista || ""}" style="width:100%;background:#fff;border-radius:10px;border:1px solid var(--line)"><figcaption class="meta">Motorista</figcaption></figure><figure style="margin:0"><img src="${(r.assinaturas || {}).funcionario || ""}" style="width:100%;background:#fff;border-radius:10px;border:1px solid var(--line)"><figcaption class="meta">Funcionário</figcaption></figure></div>`);
   for (const im of $$("#thD img")) urlFoto(r, im.dataset.p).then(u => { im.src = u; im.onclick = () => { const w = window.open(""); if (w) w.document.write(`<body style="margin:0;background:#000"><img src="${u}" style="width:100%">`); }; }).catch(() => { im.alt = "sem foto"; });
 }
+/* ---------- motoristas (histórico permanente pelo CPF) ---------- */
+async function telaMot(force){
+  if (!S.mots || force) { carregando(true, "Carregando motoristas…"); try { S.mots = await adm("GET", "/rest/v1/cv_motoristas?select=*&filial=eq." + encodeURIComponent(S.filial) + "&order=atrasos.desc,emprestimos.desc") || []; } catch (e) { carregando(false); S.relAba = "emp"; return toast(/cv_motoristas/.test(e.message) ? "Rode de novo o SQL 08 no Supabase (tabela nova)." : e.message); } carregando(false); }
+  const q = (S.motQ || "").trim().toLowerCase(), hj = hoje0();
+  const L = S.mots.filter(m => !q || [m.nome, m.cpf, MASK.cpf(m.cpf), m.transportadora, m.celular].join(" ").toLowerCase().includes(q));
+  const st = m => m.bloqueado ? `<span class="pill p-atr">🚫 Bloqueado</span>` : m.suspenso_ate && m.suspenso_ate >= hj ? `<span class="pill p-atr">⛔ Suspenso até ${dBR(m.suspenso_ate + "T12:00")}</span>` : penalPendente(m) ? `<span class="pill p-av">⚖️ Penalidade pendente</span>` : m.atrasos ? `<span class="pill p-ab">⚠️ Costuma atrasar</span>` : `<span class="pill p-ok">✅ Em dia</span>`;
+  $("#app").innerHTML = `<div class="fade"><div class="tbar"><button class="btn sm" onclick="S.view='inicio';render()">◀ Início</button><div style="flex:1"></div><button class="btn sm" onclick="telaMot(true)">🔄</button><button class="btn sm" onclick="S.adm=null;S.view='inicio';render()">🔒 Travar</button></div>
+  ${abasRel()}<div class="card"><h2>👤 Motoristas</h2><p class="meta">Histórico permanente pelo CPF (não é apagado em 120 dias). Com 3 atrasos o app exige penalidade.</p>
+  <div class="kpis"><div class="kpi"><b>${S.mots.length}</b><small>motoristas</small></div><div class="kpi"><b style="color:#b45309">${S.mots.filter(m => m.atrasos).length}</b><small>já atrasaram</small></div><div class="kpi"><b style="color:var(--bad)">${S.mots.filter(m => m.atrasos >= 3).length}</b><small>3+ atrasos</small></div><div class="kpi"><b style="color:var(--bad)">${S.mots.filter(m => m.bloqueado || (m.suspenso_ate && m.suspenso_ate >= hj)).length}</b><small>suspensos/bloq.</small></div></div>
+  <input class="inp" placeholder="🔎 Buscar nome, CPF, transportadora…" value="${esc(S.motQ || "")}" oninput="S.motQ=this.value;clearTimeout(S.qT);S.qT=setTimeout(()=>{telaMot();const i=document.querySelector('#app input.inp');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)"></div>
+  ${L.length ? L.map(m => `<div class="item" onclick="detMot('${m.cpf}')"><div class="av" style="background:${m.atrasos >= 3 ? "var(--bad)" : m.atrasos ? "#b45309" : "var(--dark)"}">${m.atrasos || "👤"}</div><div class="tx"><b>${esc(m.nome || MASK.cpf(m.cpf))}</b><small>CPF ${MASK.cpf(m.cpf)} · ${m.emprestimos} empréstimo${m.emprestimos === 1 ? "" : "s"} · ${m.atrasos} atraso${m.atrasos === 1 ? "" : "s"}${m.transportadora ? " · " + esc(m.transportadora) : ""}</small><div>${st(m)}</div></div><span>›</span></div>`).join("") : `<div class="card"><p class="meta" style="margin:0">Nenhum motorista ainda.</p></div>`}${rodape()}</div>`;
+}
+function detMot(cpf){
+  const m = (S.mots || []).find(x => x.cpf === cpf); if (!m) return; const hj = hoje0(), susp = m.bloqueado || (m.suspenso_ate && m.suspenso_ate >= hj);
+  openSheet(`<h2>👤 ${esc(m.nome || "")}</h2><p class="meta">CPF ${MASK.cpf(m.cpf)} · ${esc(m.celular || "")} ${m.celular ? `<a href="https://wa.me/55${so(m.celular)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${m.transportadora ? " · " + esc(m.transportadora) : ""}</p>
+    <div class="kpis"><div class="kpi"><b>${m.emprestimos}</b><small>empréstimos</small></div><div class="kpi"><b style="color:var(--bad)">${m.atrasos}</b><small>atrasos</small></div><div class="kpi"><b>${m.atrasos ? Math.round(m.atraso_total_min / m.atrasos) : 0}</b><small>min de média</small></div><div class="kpi"><b>${(m.historico || []).filter(x => x.avisou).length}</b><small>avisou antes</small></div></div>
+    ${m.bloqueado ? `<div class="ban crit">🚫 BLOQUEADO: não emprestar.</div>` : m.suspenso_ate && m.suspenso_ate >= hj ? `<div class="ban crit">⛔ Suspenso até ${dBR(m.suspenso_ate + "T12:00")}.</div>` : ""}
+    <h3>⏰ Atrasos</h3>${(m.historico || []).length ? `<div class="card" style="padding:10px">${m.historico.slice().reverse().map(x => `<div style="padding:4px 0;border-bottom:1px solid var(--line)">📅 ${dhBR(x.saida)} · <b style="color:var(--bad)">${x.min} min</b>${x.avisou ? " · 📞 avisou" : ""}</div>`).join("")}</div>` : `<p class="meta">Nenhum atraso. ✅</p>`}
+    <h3>⚖️ Penalidades</h3>${(m.penalidades || []).length ? `<div class="card" style="padding:10px">${m.penalidades.slice().reverse().map(p => `<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(PENAL[p.tipo] || p.tipo)}${p.tipo === "suspensao" && p.dias ? " " + p.dias + " dias" : ""}</b> · ${dhBR(p.em)}${p.funcionario_nome ? " · por " + esc(p.funcionario_nome) : ""}${p.obs ? `<br><small>"${esc(p.obs)}"</small>` : ""}</div>`).join("")}</div>` : `<p class="meta">Nenhuma penalidade.</p>`}
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="formPenalidade('${MASK.cpf(m.cpf)}','${esc(String(m.nome || "").replace(/'/g, ""))}',()=>telaMot(true))">⚖️ Penalizar</button>${susp ? `<button class="btn ok" onclick="liberaMot('${m.cpf}')">🔓 Liberar motorista</button>` : ""}</div>`);
+}
+async function liberaMot(cpf){
+  const obs = prompt("Motivo da liberação (fica registrado):", ""); if (obs === null) return;
+  try { await rpc("cv_liberar_motorista", {p_cpf:cpf, p_obs:obs}, {tok:S.adm.tok}); toast("🔓 Motorista liberado."); closeSheet(); telaMot(true); } catch (e) { toast(e.message); }
+}
+
 function telaCfg(){
   const c = S.cfg;
-  openSheet(`<h2>⚙️ Carros e prazo</h2><p class="meta">Vale para todos os aparelhos desta filial.</p>
-    <div id="cfgCar">${c.veiculos.map((x, i) => `<div class="grid2" style="margin-bottom:8px"><label class="f">Marca/modelo<input class="inp" data-cv="modelo" data-i="${i}" value="${esc(x.modelo)}"></label><label class="f">Placa<input class="inp" data-cv="placa" data-i="${i}" value="${esc(x.placa)}" oninput="this.value=MASK.placa(this.value)"></label></div>`).join("")}</div>
-    <button class="btn sm" onclick="S.cfg.veiculos.push({modelo:'',placa:''});telaCfg()">➕ Outro carro</button>
-    <div class="grid2" style="margin-top:12px"><label class="f">Prazo limite (minutos)<input class="inp" id="cPrazo" inputmode="numeric" value="${esc(c.prazo_min)}"></label><label class="f">Local (cidade) no termo<input class="inp" id="cCid" value="${esc(c.cidade)}"></label></div>
-    <button class="btn pri full" style="margin-top:12px" onclick="salvaCfg(this)">💾 Salvar</button>`);
+  if (!S.cfgF) S.cfgF = {fotos:(c.fotos_carro || []).map((p, i) => ({path:p, url:(S.fotosCarro || [])[i] || ""})), holo:c.holograma !== false};
+  const F = S.cfgF;
+  openSheet(`<h2>⚙️ Carros, prazo e fotos de início</h2><p class="meta">Vale para todos os aparelhos desta filial.</p>
+    <div class="card"><h3 style="margin-top:0">🚗 Carros</h3><div id="cfgCar">${c.veiculos.map((x, i) => `<div class="grid2" style="margin-bottom:8px"><label class="f">Marca/modelo<input class="inp" data-cv="modelo" data-i="${i}" value="${esc(x.modelo)}"></label><label class="f">Placa<input class="inp" data-cv="placa" data-i="${i}" value="${esc(x.placa)}" oninput="this.value=MASK.placa(this.value)"></label></div>`).join("")}</div>
+    <button class="btn sm" onclick="guardaCfgCampos();S.cfg.veiculos.push({modelo:'',placa:''});telaCfg()">➕ Outro carro</button>
+    <div class="grid2" style="margin-top:12px"><label class="f">Prazo limite (minutos)<input class="inp" id="cPrazo" inputmode="numeric" value="${esc(c.prazo_min)}"></label><label class="f">Local (cidade) no termo<input class="inp" id="cCid" value="${esc(c.cidade)}"></label></div></div>
+    <div class="card"><h3 style="margin-top:0">🖼️ Fotos de início · holograma 360°</h3>
+    <p class="meta">Para o carro girar de verdade, tire de <b>8 a 16 fotos andando em volta do carro</b>, sempre na mesma distância, na ordem (frente → lado → traseira → outro lado). Sem fotos aqui, o app usa as 4 fotos padrão.</p>
+    <div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="addFotosCarro(true)">🖼️ Escolher da galeria (várias)</button><button class="btn sm" onclick="addFotosCarro(false)">📷 Tirar foto</button>${F.fotos.length ? `<button class="btn sm" onclick="if(confirm('Voltar para as fotos padrão?')){S.cfgF.fotos=[];telaCfg()}">↩️ Usar as padrão</button>` : ""}</div>
+    ${F.fotos.length ? `<div class="thumbs">${F.fotos.map((f, i) => `<figure><img src="${f.url || f.data || ""}" alt=""><figcaption style="display:flex;gap:4px;align-items:center"><b style="flex:1">${i + 1}º · ${Math.round(i / F.fotos.length * 360)}°</b><button class="btn sm" style="min-height:28px;padding:2px 8px" onclick="moveFotoCarro(${i},-1)">◀</button><button class="btn sm" style="min-height:28px;padding:2px 8px" onclick="moveFotoCarro(${i},1)">▶</button><button class="btn sm" style="min-height:28px;padding:2px 8px" onclick="S.cfgF.fotos.splice(${i},1);telaCfg()">✕</button></figcaption></figure>`).join("")}</div>${F.fotos.length < 2 ? `<div class="ban">Coloque pelo menos 2 fotos.</div>` : ""}` : `<div class="ban okb">Usando as fotos padrão do carro ALDO.</div>`}
+    <label class="aceite" style="margin-top:10px"><input type="checkbox" ${F.holo ? "checked" : ""} onchange="S.cfgF.holo=this.checked"><span>✨ Efeito holograma (luz azul, base girando e linhas de projeção)</span></label></div>
+    <button class="btn pri full" onclick="salvaCfg(this)">💾 Salvar</button>`);
 }
+function guardaCfgCampos(){ $$("[data-cv]").forEach(i => { S.cfg.veiculos[+i.dataset.i][i.dataset.cv] = i.value.trim().toUpperCase(); }); const p = $("#cPrazo"), c = $("#cCid"); if (p) S.cfg.prazo_min = Math.max(5, +p.value || 60); if (c) S.cfg.cidade = c.value.trim(); }
+function moveFotoCarro(i, d){ const F = S.cfgF.fotos, j = i + d; if (j < 0 || j >= F.length) return; guardaCfgCampos(); [F[i], F[j]] = [F[j], F[i]]; telaCfg(); }
+function addFotosCarro(galeria){
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; if (galeria) inp.multiple = true; else inp.capture = "environment";
+  inp.onchange = async () => {
+    const fs = [...(inp.files || [])].slice(0, 24 - S.cfgF.fotos.length); if (!fs.length) return; guardaCfgCampos(); carregando(true, "Preparando as fotos…");
+    for (const f of fs.sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric:true}))) { try { const d = await reduzFoto(f, 1000, .78); S.cfgF.fotos.push({data:d}); } catch (e) {} }
+    carregando(false); telaCfg();
+  };
+  inp.click();
+}
+function reduzFoto(file, max, q){ return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg", q)); }; im.onerror = rej; im.src = u; }); }
 async function salvaCfg(b){
-  $$("[data-cv]").forEach(i => { S.cfg.veiculos[+i.dataset.i][i.dataset.cv] = i.value.trim().toUpperCase(); });
-  S.cfg.veiculos = S.cfg.veiculos.filter(v => v.modelo && v.placa); S.cfg.prazo_min = Math.max(5, +$("#cPrazo").value || 60); S.cfg.cidade = $("#cCid").value.trim();
+  guardaCfgCampos(); S.cfg.veiculos = S.cfg.veiculos.filter(v => v.modelo && v.placa);
+  const F = S.cfgF; if (F.fotos.length === 1) return toast("Coloque pelo menos 2 fotos de início (ou nenhuma, para usar as padrão).");
   b.disabled = true;
-  try { await adm("POST", "/rest/v1/cv_config?on_conflict=filial", {filial:S.filial, dados:S.cfg, alterado_em:new Date().toISOString()}, {prefer:"resolution=merge-duplicates,return=minimal"}); toast("Salvo."); closeSheet(); }
-  catch (e) { b.disabled = false; toast(e.message); }
+  try {
+    const paths = [];
+    for (let i = 0; i < F.fotos.length; i++) { const f = F.fotos[i]; if (f.path) { paths.push(f.path); continue; } carregando(true, `Enviando foto ${i + 1} de ${F.fotos.length}…`);
+      const path = `${S.filial}/_carro/${Date.now().toString(36)}-${i}.jpg`, blob = await (await fetch(f.data)).blob();
+      await adm("POST", "/storage/v1/object/veiculo/" + path, blob, {tipo:"image/jpeg", upsert:true}); f.path = path; paths.push(path); }
+    const velhas = (S.cfg.fotos_carro || []).filter(p => !paths.includes(p));
+    const dados = {...S.cfg, fotos_carro:paths, holograma:F.holo};
+    carregando(true, "Salvando…");
+    await adm("POST", "/rest/v1/cv_config?on_conflict=filial", {filial:S.filial, dados, alterado_em:new Date().toISOString()}, {prefer:"resolution=merge-duplicates,return=minimal"});
+    if (velhas.length) adm("DELETE", "/storage/v1/object/veiculo", {prefixes:velhas}).catch(() => {});
+    S.cfg = dados; S.cfgF = null; carregando(false); await carregaFotosCarro().catch(() => {}); toast("✅ Salvo para todos os aparelhos."); closeSheet();
+  } catch (e) { carregando(false); b.disabled = false; toast(e.message); }
 }
 function csv(){
   const L = filtraRel(), q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-  const cab = ["Data", "Hora saída", "Limite", "Cliente", "CPF", "RG", "CNH", "Celular", "Placa caminhão", "Transportadora", "CNPJ", "Carro", "Placa", "KM saída", "Destino", "Combustível", "Avarias saída", "Funcionário entrega", "Situação", "Hora chegada", "KM chegada", "KM rodados", "Atraso (min)", "Condição volta", "Obs volta", "Funcionário recebeu"];
-  const lin = L.map(r => { const c = r.cliente, v = r.veiculo, d = r.devolucao || {}; return [dBR(r.criado_em), v.hora_saida, hBR(v.limite), c.nome, c.cpf, c.rg, c.cnh, c.celular, c.placa_caminhao, c.transportadora, c.cnpj, v.modelo, v.placa, v.km_saida, v.destino, (COMB.find(x => x[0] === (r.vistoria || {}).comb) || [, ""])[1], ITENS.filter(it => (((r.vistoria || {}).itens || {})[it.k] || {}).st === "av").map(it => it.n + ": " + r.vistoria.itens[it.k].obs).join(" | "), (r.assinaturas || {}).funcionario_nome, r.status === "aberto" ? "Na rua" : "Devolvido", d.hora, d.km, d.km_rodados, d.atraso_min, d.condicao === "av" ? "Avaria nova" : d.condicao ? "OK" : "", d.obs, d.funcionario_nome].map(q).join(";"); });
+  const cab = ["Data", "Hora saída", "Limite", "Cliente", "CPF", "RG", "CNH", "Celular", "Placa caminhão", "Transportadora", "CNPJ", "Carro", "Placa", "KM saída", "Destino", "Combustível", "Avarias saída", "Funcionário entrega", "Situação", "Hora chegada", "KM chegada", "KM rodados", "Atraso (min)", "Condição volta", "Obs volta", "Funcionário recebeu", "Avisos de atraso"];
+  const lin = L.map(r => { const c = r.cliente, v = r.veiculo, d = r.devolucao || {}; return [dBR(r.criado_em), v.hora_saida, hBR(v.limite), c.nome, c.cpf, c.rg, c.cnh, c.celular, c.placa_caminhao, c.transportadora, c.cnpj, v.modelo, v.placa, v.km_saida, v.destino, (COMB.find(x => x[0] === (r.vistoria || {}).comb) || [, ""])[1], ITENS.filter(it => (((r.vistoria || {}).itens || {})[it.k] || {}).st === "av").map(it => it.n + ": " + r.vistoria.itens[it.k].obs).join(" | "), (r.assinaturas || {}).funcionario_nome, r.status === "aberto" ? "Na rua" : "Devolvido", d.hora, d.km, d.km_rodados, d.atraso_min, d.condicao === "av" ? "Avaria nova" : d.condicao ? "OK" : "", d.obs, d.funcionario_nome, (r.avisos || []).map(a => `${dhBR(a.em)} ${a.comunicado_por} (${a.meio || ""}) previsto ${a.previsto || "-"}: ${a.motivo || ""} · recebido por ${a.recebido_por}`).join(" | ")].map(q).join(";"); });
   const blob = new Blob(["﻿" + [cab.map(q).join(";"), ...lin].join("\r\n")], {type:"text/csv;charset=utf-8"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `carro-do-cliente-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
 }
@@ -781,6 +1019,7 @@ async function baixarDoc(r){
   <h3>1) CLIENTE MOTORISTA</h3><table><tr>${td("Nome cliente", c.nome, 2)}${td("CPF", c.cpf)}${td("RG", c.rg)}</tr><tr>${td("CNH", c.cnh)}${td("Placa caminhão", c.placa_caminhao)}${td("Celular", c.celular, 2)}</tr><tr>${td("Nome da transportadora que o motorista trabalha", c.transportadora, 3)}${td("CNPJ", c.cnpj)}</tr></table>
   <h3>2) VEÍCULO EMPRESTADO · PRAZO LIMITE: ${+v.prazo_min >= 60 && +v.prazo_min % 60 === 0 ? (+v.prazo_min / 60) + " hora" + (+v.prazo_min > 60 ? "s" : "") : (+v.prazo_min || 60) + " minutos"} (até ${hBR(v.limite)})</h3>
   <table><tr>${td("Marca/modelo carro", v.modelo)}${td("Placa", v.placa)}${td("KM saída", v.km_saida)}${td("KM chegada", d && d.km)}</tr><tr>${td("Data", dBR(r.criado_em))}${td("Destino", v.destino)}${td("Hora saída", v.hora_saida)}${td("Hora chegada", d && d.hora)}</tr><tr>${td("Observação sobre a utilização", r.observacao, 4)}</tr></table>
+  ${(r.avisos || []).length ? `<h3>AVISO DE ATRASO COMUNICADO</h3><table><tr><th>Quando</th><th>Quem comunicou</th><th>Como</th><th>Previsto</th><th>Motivo</th><th>Recebido por</th></tr>${r.avisos.map(a => `<tr><td>${dhBR(a.em)}</td><td>${esc(a.comunicado_por)}</td><td>${esc(a.meio || "")}</td><td>${esc(a.previsto || "")}</td><td>${esc(a.motivo || "")}</td><td>${esc(a.recebido_por)}</td></tr>`).join("")}</table>` : ""}
   <h3>3) VISTORIA NA ENTREGA · ⛽ Combustível: ${esc((COMB.find(x => x[0] === vi.comb) || [, "—"])[1])}</h3><table><tr><th>Item</th><th style="width:90px">Situação</th><th>Observação</th></tr>${ITENS.map(it => { const x = (vi.itens || {})[it.k] || {}; return `<tr><td>${esc(it.n)}</td><td><b style="color:${x.st === "av" ? "#c2410c" : "#15803d"}">${x.st === "av" ? "AVARIA" : x.st === "ok" ? "OK" : "—"}</b></td><td>${esc(x.obs || "")}</td></tr>`; }).join("")}</table>
   <h3>4) FOTOS DA ENTREGA (com data, hora e placa)</h3><div class="fts">${(r.fotos || []).map(fig).join("")}</div>
   <h3>5) CONDIÇÕES DO EMPRÉSTIMO</h3><div class="cl">${clausulasHTML()}</div>
