@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16110f">
+<title>Checklist Carro do Cliente · Posto Aldo</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo-aldo.png">
+<style>
+:root{--bg:#f7f3ef;--surface:#fff;--surface2:#fbf4ee;--ink:#1f1510;--muted:#7d6a5d;--line:#eadfd5;--red:#e1121b;--red2:#b70d14;--ok:#16a34a;--warn:#f59e0b;--bad:#dc2626;--dark:#16110f;--yel:#ffd400;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:radial-gradient(1200px 500px at 50% -200px,#ffe3d6 0,transparent 70%),var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;padding-bottom:40px}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top img{height:26px}
+.top h1{font-size:15px;margin:0;line-height:1.1}
+.top p{margin:0;font-size:12px;color:var(--muted)}
+.top .sp{flex:1}
+.top>div:nth-child(2){min-width:0}
+.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tAcoes{display:flex;gap:6px;flex:none}
+#tAcoes a{text-decoration:none;color:inherit}
+.tbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tbar .btn{flex:none}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px;box-shadow:0 6px 20px rgba(60,30,10,.05)}
+.card h2{margin:0 0 4px;font-size:18px}
+.card h3{margin:14px 0 6px;font-size:15px}
+.meta{color:var(--muted);font-size:13px;margin:0 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 16px;font-weight:700;cursor:pointer;min-height:48px;transition:transform .12s, box-shadow .2s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;border:0;box-shadow:0 8px 20px rgba(225,18,27,.3)}
+.btn.dark{background:var(--dark);color:#fff;border:0}
+.btn.ok{background:var(--ok);color:#fff;border:0}
+.btn.sm{min-height:36px;padding:7px 12px;font-size:13px;border-radius:11px}
+.btn.full{width:100%}
+.btn:disabled{opacity:.45;pointer-events:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>.btn{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:560px){.grid2,.grid3{grid-template-columns:1fr}}
+label.f{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.inp{display:block;width:100%;margin-top:4px;border:1.5px solid var(--line);background:var(--surface2);border-radius:12px;padding:12px;font-size:16px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);outline:none}
+.inp:focus{border-color:var(--red);background:#fff}
+.inp.err{border-color:var(--bad);background:#fff5f5}
+textarea.inp{min-height:80px;resize:vertical}
+.ban{border-radius:12px;padding:10px 12px;font-size:13px;margin:8px 0;background:#fff7e6;border:1px solid #fde3a7;color:#7a4b00}
+.ban.crit{background:#fff1f1;border-color:#ffc9c9;color:#9b1111}
+.ban.okb{background:#effbf3;border-color:#bfe9cd;color:#11612f}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+.p-ab{background:#fff2cc;color:#8a5a00}.p-atr{background:#ffe0e0;color:#a10e0e}.p-ok{background:#dcfce7;color:#14532d}.p-av{background:#ffe8d6;color:#9a3a00}
+/* hero com carro girando */
+.hero{position:relative;overflow:hidden;border-radius:24px;background:radial-gradient(120% 90% at 50% 0,#3a1712 0,#16110f 60%);color:#fff;padding:18px 16px 16px;margin-bottom:14px;box-shadow:0 18px 40px rgba(40,10,5,.35)}
+.hero h2{margin:0;font-size:20px;letter-spacing:.02em}
+.hero p{margin:2px 0 0;color:#f3c9b8;font-size:13px}
+.stage{position:relative;height:230px;margin:8px -6px 0;perspective:1100px;touch-action:pan-y;cursor:grab}
+.stage img{position:absolute;left:50%;top:48%;width:min(94%,560px);transform:translate(-50%,-50%) rotateY(0) scale(1);opacity:0;transition:transform .9s cubic-bezier(.2,.7,.2,1),opacity .9s,filter .9s;filter:drop-shadow(0 18px 18px rgba(0,0,0,.45));border-radius:14px;-webkit-mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 60%,transparent 100%)}
+.stage img.on{opacity:1;transform:translate(-50%,-50%) rotateY(0) scale(1)}
+.stage img.sai{opacity:0;transform:translate(-90%,-50%) rotateY(50deg) scale(.86)}
+.stage img.vem{opacity:0;transform:translate(-10%,-50%) rotateY(-50deg) scale(.86);transition:none}
+.disco{position:absolute;left:50%;bottom:6px;width:78%;height:46px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,60,40,.55),rgba(255,60,40,0));filter:blur(2px)}
+.disco::after{content:"";position:absolute;inset:6px 10%;border-radius:50%;border:2px dashed rgba(255,255,255,.35);animation:gira 8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.tag360{position:absolute;right:14px;top:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
+.angs{display:flex;justify-content:center;gap:6px;margin-top:2px}
+.angs button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.angs button.on{background:var(--red)}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.big button{position:relative;border:0;border-radius:20px;padding:18px 14px;text-align:left;cursor:pointer;min-height:112px;color:#fff;font-weight:800;font-size:16px;box-shadow:0 10px 24px rgba(0,0,0,.14);transition:transform .15s}
+.big button:active{transform:scale(.97)}
+.big button i{display:block;font-style:normal;font-size:30px;margin-bottom:6px}
+.big button small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:2px}
+.big .b1{grid-column:1/-1;background:linear-gradient(135deg,#e1121b,#ff5a1f);min-height:96px}
+.big .b2{background:linear-gradient(135deg,#1f2937,#111827)}
+.big .b3{background:linear-gradient(135deg,#3b1d14,#16110f)}
+.big .cnt{position:absolute;right:12px;top:12px;background:var(--yel);color:#111;border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-size:13px;padding:0 7px}
+/* passos */
+.steps{display:flex;gap:4px;margin:0 0 12px}
+.steps i{flex:1;height:6px;border-radius:9px;background:var(--line)}
+.steps i.on{background:linear-gradient(90deg,var(--red),#ff7a1f)}
+.stepTit{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.stepTit b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--dark);color:#fff;flex:none}
+.stepTit h2{margin:0;font-size:19px}
+.nav{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 0 max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.nav .btn{flex:1}
+/* vistoria */
+.vis{border:1.5px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:12px;background:var(--surface)}
+.vis.ok{border-color:#86d9a2}.vis.av{border-color:#fdba74}
+.zoom{position:relative;overflow:hidden;background:#ece6e1}
+.zoom img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s ease}
+.zoom .alvo{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:3px solid var(--yel);box-shadow:0 0 0 4px rgba(0,0,0,.25);animation:pulso 1.6s infinite}
+@keyframes pulso{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.zoom .ic{position:absolute;inset:0;display:grid;place-items:center;font-size:56px;background:linear-gradient(135deg,#2a1a14,#4a2219)}
+.visb{padding:12px}
+.visb b{font-size:16px}
+.visb .meta{margin:2px 0 10px}
+.opt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt button{border:1.5px solid var(--line);background:var(--surface2);border-radius:12px;padding:12px;font-weight:800;cursor:pointer;min-height:50px}
+.opt button.sel-ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt button.sel-av{background:#f97316;border-color:#f97316;color:#fff}
+.comb{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.comb button{border:1.5px solid var(--line);background:var(--surface2);border-radius:12px;padding:8px 4px;font-weight:800;cursor:pointer;font-size:13px}
+.comb button i{display:block;height:46px;margin:0 auto 6px;width:18px;border-radius:5px;background:linear-gradient(to top,var(--red) var(--n),#e5ddd6 var(--n))}
+.comb button.on{border-color:var(--red);background:#fff1ee}
+/* fotos */
+.fotos{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:620px){.fotos{grid-template-columns:repeat(3,1fr)}}
+.slot{position:relative;border:2px dashed #d9c6b8;border-radius:16px;aspect-ratio:4/3;overflow:hidden;background:#f3ece6;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end}
+.slot .guia{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.28;filter:grayscale(1)}
+.slot .foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot .lb{position:relative;margin:8px;align-self:flex-start;background:rgba(22,17,15,.82);color:#fff;border-radius:10px;padding:4px 9px;font-size:12px;font-weight:800}
+.slot .cam{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:30px}
+.slot.tem{border-style:solid;border-color:var(--ok)}
+.slot .x{position:absolute;right:6px;top:6px;border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:50%;width:30px;height:30px;font-weight:900;cursor:pointer}
+.slot .ob{position:absolute;right:8px;bottom:8px;font-size:11px;font-weight:800;color:#fff;background:var(--red);border-radius:8px;padding:2px 7px}
+.espelho{transform:scaleX(-1)}
+/* termo */
+.termo{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface2);font-size:13.5px;text-align:justify}
+.termo p{margin:0 0 10px}
+.aceite{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:14px;border-radius:14px;background:#fff7ed;border:1.5px solid #fed7aa;font-weight:700;cursor:pointer}
+.aceite input{width:26px;height:26px;flex:none;accent-color:var(--red)}
+/* assinatura */
+.sig{position:relative;border:1.5px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+.sig canvas{display:block;width:100%;height:180px;touch-action:none}
+.sig .lin{position:absolute;left:16px;right:16px;bottom:38px;border-top:1.5px dashed #c9b7a9;pointer-events:none}
+.sig .lbl{position:absolute;left:16px;bottom:12px;font-size:12px;font-weight:800;color:var(--muted);pointer-events:none}
+.sig .lp{position:absolute;right:8px;top:8px}
+.sig.feito{border-color:var(--ok)}
+/* listas */
+.item{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;background:var(--surface);cursor:pointer}
+.item .av{flex:none;width:46px;height:46px;border-radius:12px;background:var(--dark);color:#fff;display:grid;place-items:center;font-size:22px}
+.item .tx{flex:1;min-width:0}
+.item .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .tx small{color:var(--muted)}
+.crono{font-variant-numeric:tabular-nums;font-weight:900}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{border-radius:14px;padding:10px;background:var(--surface2);border:1px solid var(--line)}
+.kpi b{display:block;font-size:22px}
+.kpi small{color:var(--muted);font-size:12px;font-weight:700}
+.tabs{display:flex;gap:6px;overflow:auto;margin-bottom:12px}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer}
+.tabs button.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+.dl{display:grid;grid-template-columns:140px 1fr;gap:4px 10px;font-size:14px}
+.dl dt{color:var(--muted);font-weight:700}
+.dl dd{margin:0;font-weight:600}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.thumbs figure{margin:0}
+.thumbs img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#eee}
+.thumbs figcaption{font-size:11px;color:var(--muted);font-weight:700}
+#veil{position:fixed;inset:0;z-index:50;background:rgba(20,10,5,.55);display:none;align-items:flex-end;justify-content:center}
+#veil.open{display:flex}
+#sheet{width:100%;max-width:760px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:16px;padding-bottom:max(18px,env(safe-area-inset-bottom));animation:sobe .25s ease}
+@keyframes sobe{from{transform:translateY(40px);opacity:.4}}
+.voltar{border:0;background:none;font-weight:800;color:var(--red);padding:4px 0 10px;cursor:pointer;font-size:15px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--dark);color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;z-index:60;transition:transform .3s;max-width:92vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+#carregando{position:fixed;inset:0;z-index:70;background:rgba(255,255,255,.86);display:none;place-items:center;text-align:center;font-weight:800}
+#carregando.on{display:grid}
+#carregando i{display:block;width:44px;height:44px;margin:0 auto 12px;border-radius:50%;border:4px solid #f3d6cc;border-top-color:var(--red);animation:gira .8s linear infinite}
+.msg{text-align:center;padding:50px 10px;color:var(--muted)}
+.msg b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.rod{text-align:center;color:var(--muted);font-size:11px;margin-top:18px}
+.fade{animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+/* documento para imprimir / PDF */
+#doc{display:none}
+body.imprimindo #doc{display:block}
+body.imprimindo>*:not(#doc){display:none!important}
+#doc .barra{position:sticky;top:0;display:flex;gap:8px;padding:10px;background:#16110f;z-index:5}
+#doc .barra .btn{flex:1}
+.pg{max-width:800px;margin:0 auto;background:#fff;color:#111;padding:26px 30px;font:11.5px/1.4 Arial,Helvetica,sans-serif}
+.pg .cab{text-align:center;border-bottom:3px solid #e1121b;padding-bottom:8px;margin-bottom:10px}
+.pg .cab img{height:42px}
+.pg h1{font-size:16px;margin:6px 0 0;letter-spacing:.02em}
+.pg h2{font-size:12.5px;margin:2px 0 0;color:#444}
+.pg h3{font-size:12px;margin:12px 0 4px;background:#16110f;color:#fff;padding:4px 8px;border-radius:4px}
+.pg table{width:100%;border-collapse:collapse;margin:4px 0}
+.pg td,.pg th{border:1px solid #999;padding:4px 6px;vertical-align:top;text-align:left}
+.pg td small{display:block;font-size:9px;font-weight:700;color:#555;text-transform:uppercase}
+.pg .cl p{margin:0 0 5px;text-align:justify}
+.pg .fts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pg .fts figure{margin:0;break-inside:avoid}
+.pg .fts img{width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid #ccc}
+.pg .fts figcaption{font-size:9.5px;font-weight:700}
+.pg .ass{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:14px;break-inside:avoid}
+.pg .ass div{text-align:center}
+.pg .ass img{height:80px;max-width:100%;object-fit:contain}
+.pg .ass b{display:block;border-top:1px solid #111;padding-top:3px;font-size:10.5px}
+.pg .rp{text-align:center;color:#777;font-size:9.5px;margin-top:14px;border-top:1px solid #ddd;padding-top:6px}
+.pg .rp i{display:block;font-size:12px;letter-spacing:.2em;color:#999}
+@media print{@page{size:A4;margin:10mm}body{background:#fff}#doc .barra{display:none}.pg{padding:0;max-width:none}}
+</style>
+<script src="supabase-config.js"></script>
+</head>
+<body>
+<div class="top"><img src="logo-aldo.png" alt="Aldo" onerror="this.remove()"><div><h1>Checklist Carro do Cliente</h1><p id="tSub">Posto Aldo</p></div><div class="sp"></div><div id="tAcoes"></div></div>
+<div class="wrap" id="app"><div class="msg">Carregando…</div></div>
+<div id="veil"><div id="sheet"></div></div>
+<div id="toast"></div>
+<div id="carregando"><div><i></i><span id="carTx">Salvando…</span></div></div>
+<div id="doc"></div>
+<script>
+"use strict";
+/* ================= base ================= */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NS = (() => { const p = location.pathname.replace(/[^/]*$/, "").replace(/\/+$/, ""); return (p === "" || p === "/controle-de-estoque") ? "estoque" : "estoque@" + p; })();
+const K = {sess:NS + ".cv.sessao", fil:NS + ".cv.filial", user:NS + ".cv.login", rasc:NS + ".cv.rascunho", estSess:NS + ".sessao", func:NS + ".cv.funcionario"};
+const LS = {get:(k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del:k => { try { localStorage.removeItem(k); } catch (e) {} }};
+const S = {view:"inicio", passo:0, f:null, cfg:{}, abertos:[], adm:null};
+const RETENCAO = 120;
+const pad = n => String(n).padStart(2, "0");
+const dBR = d => { d = new Date(d); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); };
+const hBR = d => { d = new Date(d); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const dhBR = d => d ? dBR(d) + " " + hBR(d) : "";
+const so = v => String(v || "").replace(/\D/g, "");
+const brl = v => "R$ " + Number(v || 0).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
+let toastT;
+function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3600); }
+function openSheet(h){ $("#sheet").innerHTML = `<button class="voltar" onclick="closeSheet()">◀ Voltar</button>` + h; $("#veil").classList.add("open"); $("#sheet").scrollTop = 0; }
+function closeSheet(){ $("#veil").classList.remove("open"); $("#sheet").innerHTML = ""; }
+$("#veil").addEventListener("click", e => { if (e.target.id === "veil") closeSheet(); });
+function carregando(on, tx){ $("#carregando").classList.toggle("on", !!on); if (tx) $("#carTx").textContent = tx; }
+
+/* ================= carro (fotos e vistas) ================= */
+const VISTAS = {frente:{src:"carro-frente.webp", ar:1100 / 820, nome:"Frente"}, frente2:{src:"carro-frente2.webp", ar:1100 / 734, nome:"Frente lateral"}, lado:{src:"carro-lado.webp", ar:2, nome:"Lateral"}, tras:{src:"carro-tras.webp", ar:1100 / 820, nome:"Traseira"}};
+const GIRO = ["frente2", "frente", "lado", "tras"];
+const ITENS = [
+  {k:"parabrisa", n:"Para-brisa", d:"Sem trinca, lasca ou quebra", v:"frente", x:56, y:27, z:2.3},
+  {k:"farois", n:"Faróis dianteiros", d:"Inteiros e acendendo", v:"frente", x:62, y:57, z:2.6},
+  {k:"capo", n:"Capô e para-choque dianteiro", d:"Sem amassado ou risco novo", v:"frente", x:74, y:62, z:1.8},
+  {k:"retrovisores", n:"Retrovisores", d:"Inteiros, espelho sem quebra", v:"frente2", x:31, y:36, z:2.6},
+  {k:"lat_esq", n:"Lateral esquerda (motorista)", d:"Portas, para-lamas e adesivos", v:"lado", x:48, y:58, z:1.35},
+  {k:"lat_dir", n:"Lateral direita (passageiro)", d:"Portas, para-lamas e adesivos", v:"lado", x:48, y:58, z:1.35, esp:1},
+  {k:"vidros", n:"Vidros laterais", d:"Sem trinca, sobem e descem", v:"lado", x:50, y:30, z:2},
+  {k:"pneus", n:"Pneus e rodas", d:"Sem corte, calibrados, rodas sem dano", v:"lado", x:21, y:76, z:2.6},
+  {k:"traseira", n:"Traseira e vidro traseiro", d:"Vidro, lanternas e para-choque", v:"tras", x:70, y:34, z:1.8},
+  {k:"estepe", n:"Estepe, macaco, chave e triângulo", d:"Itens obrigatórios no porta-malas", ic:"🧰"},
+  {k:"interior", n:"Interior e bancos", d:"Limpo, sem rasgo ou mancha", ic:"💺"},
+  {k:"painel", n:"Painel sem luz de alerta", d:"Nenhuma luz acesa com o motor ligado", ic:"🚨"},
+  {k:"documento", n:"Documento do veículo (CRLV)", d:"Documento dentro do carro", ic:"📄"}
+];
+const FOTOS_OBR = [
+  {k:"frente", n:"Frente", v:"frente"},
+  {k:"traseira", n:"Traseira", v:"tras"},
+  {k:"esquerda", n:"Lateral esquerda", v:"lado"},
+  {k:"direita", n:"Lateral direita", v:"lado", esp:1},
+  {k:"painel", n:"Painel / KM", ic:"⏱️"}
+];
+const COMB = [["R", "Reserva", 8], ["1/4", "1/4", 25], ["1/2", "1/2", 50], ["3/4", "3/4", 75], ["C", "Cheio", 100]];
+function zoomHTML(it, h){
+  if (!it.v) return `<div class="zoom" style="height:${h || 150}px"><div class="ic">${it.ic || "🚗"}</div></div>`;
+  const V = VISTAS[it.v];
+  return `<div class="zoom ${it.esp ? "espelho" : ""}" style="aspect-ratio:${V.ar}"><img src="${V.src}" alt="" style="transform-origin:${it.x}% ${it.y}%;transform:scale(${it.z || 1.5})" loading="lazy"><span class="alvo" style="left:${it.x}%;top:${it.y}%"></span></div>`;
+}
+
+/* ================= cláusulas do termo (texto do documento oficial) ================= */
+const PREAMBULO = "Pelo presente, e na melhor forma de direito, o Cliente acima qualificado declara que recebeu o veículo descrito no item 02 deste termo, para usá-lo gratuitamente pelo prazo fixado, e restituí-lo no mesmo local e condições que recebeu, até o horário expressamente previsto no referido item, sem qualquer tolerância, nos termos e condições seguintes:";
+const CLAUSULAS = [
+  "O veículo objeto do presente, com seus respectivos acessórios, caracterização e discriminação, é entregue em perfeitas condições de uso, funcionamento e segurança, devidamente constatados pelo Cliente, no ato da “Entrega do Veículo”.",
+  "O veículo será utilizado somente para circulação dentro de perímetro urbano do município do local da assinatura do presente, sendo ainda vedada a entrega e/ou transferência do veículo a terceiros, ressalvadas as autorizações expressas, firmadas pelo Proprietário, em termo escrito, e não poderá ser utilizado para fins diversos de sua destinação específica, conforme as indicações do respectivo certificado de registro.",
+  "O Cliente deverá usar o veículo com o maior zelo e atenção, usar de toda cautela no sentido de minimizar as possibilidades de danos, furto ou roubo, não deixando o veículo em lugares ermos ou perigosos, observar a legislação e sinalização de trânsito, em especial quanto ao cinto de segurança, os limites de velocidade e não dirigir alcoolizado.",
+  "O Cliente, desde já, autoriza o Proprietário do veículo a assinar em seu nome o termo de apresentação do condutor/infrator em casos de multas de trânsito ou em casos que envolvam o veículo, ocorridas durante a vigência do empréstimo, nos termos do art. 257, §§ 7º e 8º do Código Brasileiro de Trânsito, bem como assume responsabilidades por todas e quaisquer infrações de trânsito cometidas na condução do veículo, e ainda pela pontuação delas decorrentes, conforme artigos 05 e 06 da Resolução nº 149/03, do Conselho Nacional de Trânsito – CONTRAN.",
+  "O Cliente reconhece que, por se tratar de empréstimo gratuito, o Proprietário não possui qualquer responsabilidade pelos atos e uso do veículo pelo Cliente. E assume ainda, integral e isoladamente, toda a responsabilidade civil e criminal decorrente do uso do veículo, mesmo por culpa de terceiros, caso fortuito e/ou força maior, bem como pelos danos causados a terceiros. No caso de o Proprietário vir a ser citado para, em qualquer condição, integrar demandas judiciais, compromete-se o Cliente a reembolsar-lhe, devidamente corrigidas, todas as despesas judiciais ou extrajudiciais, inclusive honorários advocatícios, desde já avençados em 20% (vinte por cento).",
+  "É de inteira e exclusiva responsabilidade do Cliente qualquer valor que o Proprietário tenha ou venha a pagar, decorrente de atos e uso do veículo pelo Cliente durante o período ajustado no preâmbulo deste instrumento, devendo reembolsar imediatamente o Proprietário os valores pagos, com juros simples de mora de 1% (um por cento) ao mês, correção monetária, constituindo-se dívida líquida, certa e exigível, mesmo em casos de recursos em julgamento.",
+  "Nos casos em que o Cliente recorrer das multas diretamente junto ao órgão de trânsito competente, a seu critério e às suas expensas, sendo o recurso vitorioso, o Proprietário repassará ao Cliente cópia da guia paga para que este solicite junto ao órgão o reembolso do valor pago, a título de restituição.",
+  "Caso não seja devolvido o veículo no local, até o horário previsto no preâmbulo deste instrumento, ensejará multa de R$ 2.000,00 (dois mil reais), além de aluguel de R$ 25,00 (vinte e cinco reais) por hora que exceder, e diária de R$ 600,00 (seiscentos reais), sem prejuízo de imediata busca e apreensão, independente de qualquer aviso ou notificação.",
+  "Caso o Proprietário necessite buscar o veículo em local diverso do estabelecido para sua devolução, estará o Cliente obrigado ao pagamento de todas as despesas decorrentes de tal ato (transporte, encargos de condutor, inclusive despesas judiciais correspondentes à eventual liberação, estadia, encargos de condutor, combustíveis, seguros, fretes e outras).",
+  "O Cliente deverá comunicar imediatamente o Proprietário qualquer anormalidade operacional constatada no veículo, assim como quanto às necessidades de reparos visando, sobretudo, prevenir quebras e/ou acidentes.",
+  "O Cliente se obriga, em caso de acidente, a colher dados e informações referentes aos veículos envolvidos, tais como: identificação de condutores, coberturas por seguro, identificação de vítimas e testemunhas, diligenciando no sentido da obtenção do competente registro policial e obtenção do Boletim de Ocorrência, dando imediata ciência do ocorrido ao Proprietário, com entrega da documentação acima referida dentro do prazo máximo de 48 horas.",
+  "Dar-se-á por rescindido o presente contrato, de pleno direito, independente de qualquer notificação judicial ou extrajudicial, se o Cliente deixar de cumprir qualquer das cláusulas e condições aqui estipuladas.",
+  "O Proprietário não se responsabiliza por quaisquer objetos ou valores deixados ou esquecidos no veículo, bem como em suas dependências.",
+  "O Cliente motorista autoriza o Proprietário do veículo a comunicar a empresa onde trabalha caso ocorram pendências não resolvidas e/ou quitadas, provenientes da relação de empréstimo do veículo informado no item 02 deste termo.",
+  "O Cliente concorda que a sua assinatura no presente Contrato e anexos implica a ciência e consentimento por si, seus herdeiros e/ou sucessores às cláusulas das presentes Condições Gerais, às quais teve amplo acesso e conhecimento."
+];
+const FORO = "As partes elegem o foro da comarca do local da contratação, ao final indicado, para dirimir quaisquer dúvidas oriundas deste instrumento, ficando reservada ao Proprietário a opção pelo foro do domicílio do Cliente.";
+const clausulasHTML = () => `<p>${PREAMBULO}</p>` + CLAUSULAS.map((c, i) => `<p><b>Cláusula ${i + 1}ª:</b> ${c}</p>`).join("") + `<p>${FORO}</p>`;
+
+/* ================= conexão ================= */
+const C = window.ESTOQUE_SUPABASE || {}, AUTH = {url:String(C.url || "").replace(/\/$/, ""), key:C.anonKey || ""};
+let refrescando = null;
+async function api(m, path, body, o = {}){
+  const h = {apikey:AUTH.key, Accept:"application/json"};
+  if (body !== undefined && !(body instanceof Blob)) h["Content-Type"] = "application/json";
+  if (o.prefer) h.Prefer = o.prefer;
+  if (o.tipo) h["Content-Type"] = o.tipo;
+  if (o.upsert) h["x-upsert"] = "true";
+  if (o.token !== false) { const t = o.tok || await token(); if (t) h.Authorization = "Bearer " + t; else if (/^eyJ/.test(AUTH.key)) h.Authorization = "Bearer " + AUTH.key; }
+  const r = await fetch(AUTH.url + path, {method:m, headers:h, body:body === undefined ? undefined : (body instanceof Blob ? body : JSON.stringify(body)), cache:"no-store"});
+  if (o.blob && r.ok) return r.blob();
+  const tx = await r.text(); let j = null; try { j = tx ? JSON.parse(tx) : null; } catch (e) {}
+  if (!r.ok) { const e = new Error((j && (j.message || j.msg || j.error_description || j.error)) || ("HTTP " + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+const rpc = (fn, b, o) => api("POST", "/rest/v1/rpc/" + fn, b || {}, o);
+function guarda(j){ S.sess = {access:j.access_token, refresh:j.refresh_token, exp:Date.now() + Number(j.expires_in || 3600) * 1000, uid:(j.user && j.user.id) || (S.sess && S.sess.uid)}; LS.set(K.sess, S.sess); }
+async function token(){
+  const s = S.sess; if (!s) return null;
+  if (s.exp - 60000 > Date.now()) return s.access;
+  if (s.emprestada || !s.refresh) { S.sess = null; if (S.perfil) { S.perfil = null; telaLogin("A sessão terminou. Entre de novo."); } return null; } /* sessão do estoque: só usa, nunca renova */
+  if (!refrescando) refrescando = (async () => {
+    try { guarda(await api("POST", "/auth/v1/token?grant_type=refresh_token", {refresh_token:s.refresh}, {token:false})); return S.sess.access; }
+    catch (e) { if (e.status === 400 || e.status === 401) { S.sess = null; LS.del(K.sess); } return null; }
+    finally { refrescando = null; }
+  })();
+  return refrescando;
+}
+
+/* ================= início ================= */
+async function start(){
+  if (!AUTH.url || !AUTH.key) return msg("Sem conexão com o banco", "Confira o arquivo supabase-config.js.");
+  S.sess = LS.get(K.sess, null);
+  if (!S.sess || (S.sess.exp < Date.now() && !S.sess.refresh)) { const e = LS.get(K.estSess, null); if (e && e.access && e.exp - 120000 > Date.now()) S.sess = {access:e.access, exp:e.exp, uid:e.uid, emprestada:true}; }
+  if (S.sess) { try { if (await token() && await carregaPerfil()) return entrou(); } catch (e) { console.error(e); } }
+  S.sess = null; telaLogin();
+}
+function msg(t, d){ $("#app").innerHTML = `<div class="msg"><b>${t}</b>${d}</div>`; }
+async function carregaPerfil(){
+  const p = await rpc("meu_perfil"); if (!p || !p.filial) return false;
+  S.perfil = p; S.filial = p.filial; LS.set(K.fil, p.filial); return true;
+}
+function telaLogin(erro){
+  const fil = LS.get(K.fil, ""), u = LS.get(K.user, "");
+  $("#tAcoes").innerHTML = ""; $("#tSub").textContent = "Posto Aldo · entrar";
+  $("#app").innerHTML = `<div class="hero fade">${heroCarro()}</div><div class="card" style="max-width:440px;margin:0 auto"><h2>Entrar</h2><p class="meta">Use o mesmo código da filial, login e senha do Controle de Estoque.</p>
+    <label class="f">Código da filial<input id="lFil" class="inp" inputmode="numeric" value="${esc(fil)}"></label>
+    <label class="f" style="margin-top:10px">Login<input id="lUser" class="inp" autocapitalize="none" autocomplete="username" value="${esc(u)}"></label>
+    <label class="f" style="margin-top:10px">Senha<input id="lSenha" class="inp" type="password" autocomplete="current-password"></label>
+    ${erro ? `<div class="ban crit">${esc(erro)}</div>` : ""}
+    <button class="btn pri full" style="margin-top:12px" id="btEntrar">Entrar</button></div>${rodape()}`;
+  iniciaGiro();
+  $("#btEntrar").onclick = entrar; $("#lSenha").onkeydown = e => { if (e.key === "Enter") entrar(); };
+}
+async function entrar(){
+  const f = $("#lFil").value.trim(), u = $("#lUser").value.trim(), p = $("#lSenha").value, b = $("#btEntrar");
+  if (!f || !u || !p) return toast("Preencha filial, login e senha.");
+  b.disabled = true;
+  try {
+    const email = u.includes("@") ? u.toLowerCase() : await rpc("email_para_entrar", {p_filial:f, p_login:u}, {token:false});
+    S.sess = null; guarda(await api("POST", "/auth/v1/token?grant_type=password", {email, password:p}, {token:false}));
+    if (!(await carregaPerfil())) throw new Error("Este login não tem acesso a esta filial.");
+    LS.set(K.user, u); LS.set(K.fil, f); entrou();
+  } catch (e) { console.error(e); S.sess = null; LS.del(K.sess); telaLogin(e.status === 400 || /invalid/i.test(e.message) ? "Login ou senha incorretos." : e.message); }
+}
+function sair(){ S.sess = null; LS.del(K.sess); location.reload(); }
+async function entrou(){
+  $("#tSub").textContent = "Posto Aldo" + (S.perfil.nome_filial ? " · " + S.perfil.nome_filial : "") + " · " + S.perfil.login;
+  $("#tAcoes").innerHTML = `<a class="btn sm" href="index.html">📦 Estoque</a>${S.sess.emprestada ? "" : `<button class="btn sm" onclick="sair()">🚪</button>`}`;
+  await Promise.all([carregaCfg(), carregaAbertos()]).catch(e => console.error(e));
+  render();
+  setInterval(() => { if (S.view === "inicio" && !$("#veil.open")) carregaAbertos().then(render).catch(() => {}); }, 60000);
+  setInterval(() => $$("[data-lim]").forEach(e => e.innerHTML = cronoTx(e.dataset.lim)), 1000);
+}
+async function carregaCfg(){
+  const r = await api("GET", "/rest/v1/cv_config?select=dados&filial=eq." + encodeURIComponent(S.filial)).catch(e => { if (/cv_config|relation|schema/i.test(e.message)) S.semSql = true; return []; });
+  S.cfg = (r && r[0] && r[0].dados) || {};
+  if (!Array.isArray(S.cfg.veiculos) || !S.cfg.veiculos.length) S.cfg.veiculos = [{modelo:"VW/GOL MPI", placa:"RTK-0J81"}];
+  if (!S.cfg.prazo_min) S.cfg.prazo_min = 60;
+  if (!S.cfg.cidade) S.cfg.cidade = "Porto Franco - MA";
+}
+async function carregaAbertos(){
+  S.abertos = await api("GET", "/rest/v1/cv_emprestimos?select=*&status=eq.aberto&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.desc").catch(e => { if (/cv_emprestimos|relation|schema/i.test(e.message)) S.semSql = true; return []; }) || [];
+}
+
+/* ================= carro girando ================= */
+function heroCarro(sub){
+  return `<span class="tag360">↻ 360°</span><h2>🚗 CARRO DO CLIENTE</h2><p>${sub || "Termo de empréstimo com vistoria, fotos e assinaturas"}</p>
+  <div class="stage" id="stage">${GIRO.map((k, i) => `<img src="${VISTAS[k].src}" alt="${VISTAS[k].nome}" class="${i ? "" : "on"}" draggable="false">`).join("")}<div class="disco"></div></div>
+  <div class="angs">${GIRO.map((k, i) => `<button class="${i ? "" : "on"}" onclick="giraPara(${i})">${VISTAS[k].nome}</button>`).join("")}</div>`;
+}
+let giroT = null, giroI = 0;
+function giraPara(n, dir = 1){
+  const st = $("#stage"); if (!st) return; const im = st.querySelectorAll("img"); n = (n + im.length) % im.length; if (n === giroI) return;
+  const atual = im[giroI], prox = im[n];
+  prox.classList.remove("sai"); prox.classList.add("vem"); if (dir < 0) prox.style.transform = "translate(-90%,-50%) rotateY(50deg) scale(.86)";
+  void prox.offsetWidth; prox.style.transform = ""; prox.classList.remove("vem"); prox.classList.add("on");
+  atual.classList.remove("on"); atual.classList.add("sai"); if (dir < 0) atual.style.transform = "translate(-10%,-50%) rotateY(-50deg) scale(.86)";
+  setTimeout(() => { atual.classList.remove("sai"); atual.style.transform = ""; }, 950);
+  giroI = n; $$(".angs button").forEach((b, i) => b.classList.toggle("on", i === n));
+  reiniciaGiro();
+}
+function reiniciaGiro(){ clearInterval(giroT); giroT = setInterval(() => { if (!$("#stage")) return clearInterval(giroT); giraPara(giroI + 1); }, 2600); }
+function iniciaGiro(){
+  giroI = 0; reiniciaGiro(); const st = $("#stage"); if (!st) return;
+  let x0 = null;
+  st.addEventListener("pointerdown", e => { x0 = e.clientX; });
+  st.addEventListener("pointerup", e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 30) giraPara(giroI + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); else giraPara(giroI + 1); });
+}
+
+/* ================= tela inicial ================= */
+function limiteDe(r){ return new Date((r.veiculo || {}).limite || (new Date(r.criado_em).getTime() + 60 * 60000)); }
+function cronoTx(lim){
+  const ms = new Date(lim) - Date.now(), a = Math.abs(ms), h = Math.floor(a / 3600000), m = Math.floor(a / 60000) % 60, s = Math.floor(a / 1000) % 60;
+  const t = (h ? h + "h " : "") + pad(m) + ":" + pad(s);
+  return ms >= 0 ? `<span class="crono" style="color:var(--ok)">⏳ faltam ${t}</span>` : `<span class="crono" style="color:var(--bad)">🔴 ATRASADO ${t}</span>`;
+}
+function render(){
+  if (S.view === "novo") return telaNovo();
+  const ab = S.abertos || [], atr = ab.filter(r => limiteDe(r) < Date.now()).length;
+  $("#app").innerHTML = `<div class="hero fade">${heroCarro()}</div>
+  ${S.semSql ? `<div class="ban crit">⚠️ O banco ainda não tem o Checklist Carro do Cliente. O administrador precisa rodar o arquivo <b>08-checklist-veiculo.sql</b> no Supabase.</div>` : ""}
+  ${atr ? `<div class="ban crit">🔴 ${atr} carro${atr > 1 ? "s" : ""} com prazo vencido. Cláusula 8ª: multa de R$ 2.000,00 + R$ 25,00 por hora excedida.</div>` : ""}
+  <div class="big fade">
+    <button class="b1" onclick="novo()"><i>📝</i>NOVO EMPRÉSTIMO<small>Cadastro do motorista, vistoria, 5 fotos, termo e assinaturas</small></button>
+    <button class="b2" onclick="listaDevolucao()"><i>↩️</i>DEVOLUÇÃO<small>Registrar a volta do carro</small>${ab.length ? `<span class="cnt">${ab.length}</span>` : ""}</button>
+    <button class="b3" onclick="pedeAdmin()"><i>🔒</i>RELATÓRIO<small>Todos os registros · senha do administrador</small></button>
+  </div>
+  <div class="card fade"><h2>🚘 Carros emprestados agora</h2><p class="meta">Prazo de ${S.cfg.prazo_min || 60} minutos a partir da saída.</p>
+  ${ab.length ? ab.map(r => `<div class="item" onclick="devolver('${r.id}')"><div class="av">🚗</div><div class="tx"><b>${esc((r.cliente || {}).nome)}</b><small>${esc((r.veiculo || {}).modelo)} · ${esc((r.veiculo || {}).placa)} · saiu ${hBR(r.criado_em)} · ${esc((r.veiculo || {}).destino || "")}</small><div data-lim="${limiteDe(r).toISOString()}">${cronoTx(limiteDe(r))}</div></div><span class="btn sm">↩️</span></div>`).join("") : `<p class="meta" style="margin:0">Nenhum carro emprestado no momento. ✅</p>`}
+  </div>${rodape()}`;
+  iniciaGiro();
+}
+const rodape = () => `<p class="rod">Os registros ficam guardados por ${RETENCAO} dias.<br>Desenvolvido por Luís Ricardo Menezes · Aldo Porto Franco</p>`;
+
+/* ================= novo empréstimo (passo a passo) ================= */
+const PASSOS = ["Motorista", "Veículo", "Vistoria", "Fotos", "Termo", "Assinaturas"];
+function novo(){
+  const r = LS.get(K.rasc, null), v0 = S.cfg.veiculos[0] || {};
+  const base = {cliente:{}, veiculo:{modelo:v0.modelo, placa:v0.placa, prazo_min:S.cfg.prazo_min || 60}, obs:"", vist:{itens:{}, comb:""}, fotos:{}, extras:[], aceite:false, sig:{}, func_nome:LS.get(K.func, ""), local:S.cfg.cidade};
+  if (r && r.t && Date.now() - r.t < 6 * 3600000 && confirm("Existe um empréstimo começado e não terminado. Continuar de onde parou?\n(As fotos e assinaturas precisam ser feitas de novo.)")) S.f = {...base, ...r.f, fotos:{}, extras:[], sig:{}, vist:{...(r.f.vist || {}), itens:Object.fromEntries(Object.entries((r.f.vist || {}).itens || {}).map(([k, x]) => [k, {...x, foto:null}]))}};
+  else S.f = base;
+  S.f.id = S.f.id || (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const n = Math.random() * 16 | 0; return (c === "x" ? n : (n & 3 | 8)).toString(16); }));
+  S.view = "novo"; S.passo = 0; render(); scrollTo(0, 0);
+}
+function rascunho(){ if (!S.f) return; const {fotos, extras, sig, ...f} = S.f; f.vist = {...f.vist, itens:Object.fromEntries(Object.entries(f.vist.itens).map(([k, x]) => [k, {...x, foto:null}]))}; LS.set(K.rasc, {t:Date.now(), f}); }
+function cancelaNovo(){ if (!confirm("Cancelar este empréstimo? Os dados digitados serão descartados.")) return; LS.del(K.rasc); S.f = null; S.view = "inicio"; render(); }
+function campo(grupo, k, rot, o = {}){
+  const v = (S.f[grupo] || {})[k] || "";
+  return `<label class="f">${rot}${o.obr ? ' <span style="color:var(--red)">*</span>' : ""}<input class="inp" data-g="${grupo}" data-k="${k}" value="${esc(v)}" ${o.tipo ? `type="${o.tipo}"` : ""} ${o.im ? `inputmode="${o.im}"` : ""} ${o.ph ? `placeholder="${o.ph}"` : ""} ${o.mask ? `data-mask="${o.mask}"` : ""} ${o.up ? 'data-up="1" autocapitalize="characters"' : ""} oninput="mudaCampo(this)"></label>`;
+}
+const MASK = {
+  cpf:v => { v = so(v).slice(0, 11); return v.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2"); },
+  cnpj:v => { v = so(v).slice(0, 14); return v.replace(/^(\d{2})(\d)/, "$1.$2").replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d)/, ".$1/$2").replace(/(\d{4})(\d)/, "$1-$2"); },
+  cel:v => { v = so(v).slice(0, 11); return v.length > 10 ? v.replace(/(\d{2})(\d{5})(\d{0,4})/, "($1) $2-$3") : v.replace(/(\d{2})(\d{0,4})(\d{0,4})/, (m, a, b, c) => "(" + a + (b ? ") " + b : "") + (c ? "-" + c : "")); },
+  placa:v => { v = String(v).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 7); return v.length > 3 ? v.slice(0, 3) + "-" + v.slice(3) : v; },
+  km:v => so(v).slice(0, 7)
+};
+function mudaCampo(el){
+  let v = el.value; if (el.dataset.mask && MASK[el.dataset.mask]) { v = MASK[el.dataset.mask](v); if (v !== el.value) el.value = v; } else if (el.dataset.up) { v = v.toUpperCase(); el.value = v; }
+  (S.f[el.dataset.g] = S.f[el.dataset.g] || {})[el.dataset.k] = v; el.classList.remove("err"); rascunho();
+}
+function cpfOk(c){ c = so(c); if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false; let s = 0; for (let i = 0; i < 9; i++) s += +c[i] * (10 - i); let d = (s * 10) % 11 % 10; if (d !== +c[9]) return false; s = 0; for (let i = 0; i < 10; i++) s += +c[i] * (11 - i); d = (s * 10) % 11 % 10; return d === +c[10]; }
+function telaNovo(){
+  const p = S.passo, f = S.f;
+  const corpo = [passoMotorista, passoVeiculo, passoVistoria, passoFotos, passoTermo, passoAssin][p]();
+  $("#app").innerHTML = `<div class="fade"><div class="steps">${PASSOS.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div>
+    <div class="stepTit"><b>${p + 1}</b><div><h2>${PASSOS[p]}</h2><p class="meta" style="margin:0">Passo ${p + 1} de ${PASSOS.length} · ${esc((f.cliente || {}).nome || "novo empréstimo")}</p></div><div style="flex:1"></div><button class="btn sm" onclick="cancelaNovo()">✕ Cancelar</button></div>
+    ${corpo}
+    <div class="nav">${p ? `<button class="btn" onclick="passo(-1)">◀ Voltar</button>` : ""}${p < PASSOS.length - 1 ? `<button class="btn pri" onclick="passo(1)">Próximo ▶</button>` : `<button class="btn ok" id="btFim" onclick="finalizar()">✅ FINALIZAR E SALVAR</button>`}</div></div>`;
+  if (p === 5) montaAssinaturas();
+}
+function passo(d){
+  if (d > 0) { const e = validaPasso(S.passo); if (e) return toast(e); }
+  S.passo = Math.max(0, Math.min(PASSOS.length - 1, S.passo + d)); rascunho(); telaNovo(); scrollTo(0, 0);
+}
+function marcaErro(g, k){ const el = document.querySelector(`[data-g="${g}"][data-k="${k}"]`); if (el) { el.classList.add("err"); el.focus(); } }
+function validaPasso(p){
+  const c = S.f.cliente, v = S.f.veiculo;
+  if (p === 0) {
+    for (const [k, n] of [["nome", "o nome do cliente"], ["cpf", "o CPF"], ["cnh", "a CNH"], ["celular", "o celular"]]) if (!String(c[k] || "").trim()) { marcaErro("cliente", k); return "Preencha " + n + "."; }
+    if (!cpfOk(c.cpf)) { marcaErro("cliente", "cpf"); return "CPF inválido. Confira os números."; }
+    if (so(c.celular).length < 10) { marcaErro("cliente", "celular"); return "Celular incompleto (DDD + número)."; }
+  }
+  if (p === 1) {
+    for (const [k, n] of [["modelo", "a marca/modelo"], ["placa", "a placa"], ["km_saida", "o KM de saída"], ["destino", "o destino"]]) if (!String(v[k] || "").trim()) { marcaErro("veiculo", k); return "Preencha " + n + "."; }
+  }
+  if (p === 2) {
+    const falta = ITENS.filter(it => !(S.f.vist.itens[it.k] || {}).st);
+    if (falta.length) { const el = document.getElementById("vi-" + falta[0].k); if (el) el.scrollIntoView({behavior:"smooth", block:"center"}); return "Marque " + falta[0].n + " (faltam " + falta.length + ")."; }
+    const semObs = ITENS.find(it => S.f.vist.itens[it.k].st === "av" && !String(S.f.vist.itens[it.k].obs || "").trim());
+    if (semObs) return "Descreva a avaria em: " + semObs.n + ".";
+    if (!S.f.vist.comb) return "Marque o nível de combustível.";
+  }
+  if (p === 3) { const falta = FOTOS_OBR.filter(x => !S.f.fotos[x.k]); if (falta.length) return "Falta a foto: " + falta.map(x => x.n).join(", ") + "."; }
+  if (p === 4 && !S.f.aceite) return "O cliente precisa ler e marcar que concorda com as cláusulas.";
+  return "";
+}
+function passoMotorista(){
+  return `<div class="card"><h3 style="margin-top:0">👤 Dados do cliente motorista</h3>
+    ${campo("cliente", "nome", "Nome do cliente", {obr:1})}
+    <div class="grid2" style="margin-top:10px">${campo("cliente", "cpf", "CPF", {obr:1, im:"numeric", mask:"cpf", ph:"000.000.000-00"})}${campo("cliente", "rg", "RG", {im:"numeric"})}</div>
+    <div class="grid2" style="margin-top:10px">${campo("cliente", "cnh", "CNH", {obr:1, im:"numeric"})}${campo("cliente", "celular", "Celular", {obr:1, im:"tel", mask:"cel", ph:"(99) 99999-9999"})}</div>
+    <div style="margin-top:10px">${campo("cliente", "placa_caminhao", "Placa do caminhão", {mask:"placa", ph:"ABC-1D23"})}</div>
+    <h3>🏢 Transportadora onde o motorista trabalha</h3>
+    <div class="grid2">${campo("cliente", "transportadora", "Nome da transportadora")}${campo("cliente", "cnpj", "CNPJ", {im:"numeric", mask:"cnpj", ph:"00.000.000/0000-00"})}</div></div>`;
+}
+function passoVeiculo(){
+  const v = S.f.veiculo, saida = new Date(), lim = new Date(saida.getTime() + (+v.prazo_min || 60) * 60000);
+  return `<div class="card"><h3 style="margin-top:0">🚗 Veículo emprestado</h3>
+    ${S.cfg.veiculos.length > 1 ? `<div class="row" style="margin-bottom:10px">${S.cfg.veiculos.map((x, i) => `<button class="btn sm" style="${v.placa === x.placa ? "border-color:var(--red);background:#fff1ee" : ""}" onclick="escolheCarro(${i})">🚗 ${esc(x.modelo)} · ${esc(x.placa)}</button>`).join("")}</div>` : ""}
+    <div class="grid2">${campo("veiculo", "modelo", "Marca/modelo do carro", {obr:1, up:1})}${campo("veiculo", "placa", "Placa", {obr:1, mask:"placa"})}</div>
+    <div class="grid2" style="margin-top:10px">${campo("veiculo", "km_saida", "KM de saída", {obr:1, im:"numeric", mask:"km"})}${campo("veiculo", "destino", "Destino", {obr:1})}</div>
+    <div class="ban okb" style="margin-top:12px">📅 Data: <b>${dBR(saida)}</b> · 🕐 Saída: <b>${hBR(saida)}</b> (marcada ao finalizar)<br>⏳ Prazo limite: <b>${+v.prazo_min || 60} minutos</b> → devolver até <b>${hBR(lim)}</b>, sem tolerância.</div>
+    <label class="f" style="margin-top:10px">Observação sobre a utilização<textarea class="inp" oninput="S.f.obs=this.value;rascunho()" placeholder="Ex.: vai até a oficina buscar peça">${esc(S.f.obs)}</textarea></label></div>`;
+}
+function escolheCarro(i){ const x = S.cfg.veiculos[i]; S.f.veiculo.modelo = x.modelo; S.f.veiculo.placa = x.placa; rascunho(); telaNovo(); }
+function passoVistoria(){
+  const vi = S.f.vist, feitos = ITENS.filter(it => (vi.itens[it.k] || {}).st).length;
+  return `<div class="ban">Confira cada parte do carro <b>junto com o cliente</b>. Toque em ✅ se está perfeito ou ⚠️ se tem avaria (descreva e tire foto). <b>${feitos}/${ITENS.length}</b> conferidos.</div>
+  <div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="tudoOk()">✅ Marcar os que faltam como OK</button></div>
+  ${ITENS.map(it => { const x = vi.itens[it.k] || {}; return `<div class="vis ${x.st || ""}" id="vi-${it.k}">${zoomHTML(it)}<div class="visb"><b>${esc(it.n)}</b><p class="meta">${esc(it.d)}</p>
+    <div class="opt"><button class="${x.st === "ok" ? "sel-ok" : ""}" onclick="marcaItem('${it.k}','ok')">✅ Intacto / OK</button><button class="${x.st === "av" ? "sel-av" : ""}" onclick="marcaItem('${it.k}','av')">⚠️ Tem avaria</button></div>
+    ${x.st === "av" ? `<label class="f" style="margin-top:10px">Descreva a avaria<input class="inp" value="${esc(x.obs || "")}" oninput="S.f.vist.itens['${it.k}'].obs=this.value;rascunho()" placeholder="Ex.: trinca de 5 cm no canto"></label>
+      <div class="row" style="margin-top:8px">${x.foto ? `<img src="${x.foto}" style="width:90px;height:68px;object-fit:cover;border-radius:10px">` : ""}<button class="btn sm" onclick="fotoItem('${it.k}')">📷 ${x.foto ? "Trocar foto" : "Foto da avaria"}</button></div>` : ""}
+  </div></div>`; }).join("")}
+  <div class="card"><h3 style="margin-top:0">⛽ Nível de combustível na saída</h3><div class="comb">${COMB.map(([k, n, pc]) => `<button class="${vi.comb === k ? "on" : ""}" onclick="S.f.vist.comb='${k}';rascunho();telaNovo()"><i style="--n:${pc}%"></i>${n}</button>`).join("")}</div></div>`;
+}
+function marcaItem(k, st){ const x = S.f.vist.itens[k] = S.f.vist.itens[k] || {}; x.st = st; rascunho(); const y = scrollY; telaNovo(); scrollTo(0, y); }
+function tudoOk(){ ITENS.forEach(it => { if (!(S.f.vist.itens[it.k] || {}).st) S.f.vist.itens[it.k] = {st:"ok"}; }); rascunho(); telaNovo(); }
+async function fotoItem(k){ const d = await pegaFoto("Avaria: " + ITENS.find(i => i.k === k).n); if (!d) return; S.f.vist.itens[k].foto = d; const y = scrollY; telaNovo(); scrollTo(0, y); }
+
+/* ---------- fotos (comprime e carimba data/hora + placa) ---------- */
+function pegaFoto(rotulo, galeria, placa){
+  return new Promise(res => {
+    const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; if (!galeria) i.capture = "environment";
+    i.onchange = async () => { const f = i.files && i.files[0]; if (!f) return res(null); try { res(await comprime(f, rotulo, placa != null ? placa : (S.f && S.f.veiculo.placa))); } catch (e) { toast("Não consegui abrir a foto."); res(null); } };
+    i.click();
+  });
+}
+function comprime(file, rotulo, placa){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const max = 1280, s = Math.min(1, max / Math.max(img.width, img.height)), w = Math.round(img.width * s), h = Math.round(img.height * s);
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.drawImage(img, 0, 0, w, h);
+      const tx = `${dhBR(new Date())} · ${placa || ""} · ${rotulo || ""}`, fs = Math.max(14, Math.round(w / 48));
+      x.font = `bold ${fs}px Arial`; const tw = x.measureText(tx).width; x.fillStyle = "rgba(0,0,0,.6)"; x.fillRect(0, h - fs * 1.9, Math.min(w, tw + fs * 1.4), fs * 1.9); x.fillStyle = "#ffd400"; x.fillText(tx, fs * .7, h - fs * .6);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", .72));
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+function passoFotos(){
+  const F = S.f.fotos, n = FOTOS_OBR.filter(x => F[x.k]).length;
+  return `<div class="ban">Tire as <b>5 fotos obrigatórias</b> de longe, pegando a parte inteira do carro. Depois, se quiser, tire mais fotos de detalhes. A data, hora e placa ficam gravadas na foto. <b>${n}/5</b></div>
+  <div class="fotos">${FOTOS_OBR.map(x => `<div class="slot ${F[x.k] ? "tem" : ""}" onclick="fotoSlot('${x.k}')">${x.v ? `<img class="guia ${x.esp ? "espelho" : ""}" src="${VISTAS[x.v].src}" alt="">` : ""}${F[x.k] ? `<img class="foto" src="${F[x.k]}" alt=""><button class="x" onclick="event.stopPropagation();delete S.f.fotos['${x.k}'];telaNovo()">✕</button>` : `<span class="cam">${x.ic || "📷"}</span><span class="ob">obrigatória</span>`}<span class="lb">${F[x.k] ? "✅ " : "📷 "}${x.n}</span></div>`).join("")}
+  ${S.f.extras.map((d, i) => `<div class="slot tem"><img class="foto" src="${d.d}" alt=""><button class="x" onclick="S.f.extras.splice(${i},1);telaNovo()">✕</button><span class="lb">🔎 ${esc(d.n)}</span></div>`).join("")}
+  ${S.f.extras.length < 8 ? `<div class="slot" onclick="fotoExtra()"><span class="cam">➕</span><span class="lb">Mais um detalhe</span></div>` : ""}</div>`;
+}
+async function fotoSlot(k){ const x = FOTOS_OBR.find(f => f.k === k); const d = await pegaFoto(x.n); if (d) { S.f.fotos[k] = d; telaNovo(); } }
+async function fotoExtra(){ const n = prompt("O que mostra esta foto? (ex.: risco na porta, pneu, banco)", "Detalhe") ; if (n === null) return; const d = await pegaFoto(n || "Detalhe"); if (d) { S.f.extras.push({n:n || "Detalhe", d}); telaNovo(); } }
+function passoTermo(){
+  return `<div class="card"><h3 style="margin-top:0">📜 Termo de empréstimo · leia com o cliente</h3><div class="termo">${clausulasHTML()}</div>
+  <label class="aceite"><input type="checkbox" ${S.f.aceite ? "checked" : ""} onchange="S.f.aceite=this.checked;rascunho()"><span>Eu, <u>${esc(S.f.cliente.nome || "cliente")}</u>, li e concordo com todas as cláusulas deste termo, recebi o veículo nas condições conferidas na vistoria e vou devolvê-lo até o horário limite.</span></label></div>`;
+}
+function passoAssin(){
+  const c = S.f.cliente, v = S.f.veiculo;
+  return `<div class="card"><h3 style="margin-top:0">📋 Resumo</h3><dl class="dl"><dt>Cliente</dt><dd>${esc(c.nome)} · CPF ${esc(c.cpf)}</dd><dt>Veículo</dt><dd>${esc(v.modelo)} · ${esc(v.placa)} · KM ${esc(v.km_saida)}</dd><dt>Destino</dt><dd>${esc(v.destino)}</dd><dt>Vistoria</dt><dd>${resumoVist(S.f.vist)}</dd><dt>Fotos</dt><dd>${Object.keys(S.f.fotos).length + S.f.extras.length}</dd></dl>
+  <label class="f" style="margin-top:12px">Local<input class="inp" value="${esc(S.f.local)}" oninput="S.f.local=this.value;rascunho()"></label></div>
+  <div class="card"><h3 style="margin-top:0">✍️ Assinatura do motorista</h3><p class="meta">O cliente assina com o dedo dentro do quadro.</p><div class="sig" id="sgM"><canvas></canvas><div class="lin"></div><span class="lbl">ASSINATURA MOTORISTA · ${esc(c.nome)}</span><button class="btn sm lp" onclick="limpaSig('m')">🧽 Limpar</button></div></div>
+  <div class="card"><h3 style="margin-top:0">✍️ Assinatura do funcionário</h3>
+  <label class="f">Nome do funcionário que está entregando <span style="color:var(--red)">*</span><input class="inp" id="fNome" value="${esc(S.f.func_nome)}" oninput="S.f.func_nome=this.value;LS.set(K.func,this.value)"></label>
+  <div class="sig" id="sgF" style="margin-top:10px"><canvas></canvas><div class="lin"></div><span class="lbl">ASSINATURA FUNCIONÁRIO</span><button class="btn sm lp" onclick="limpaSig('f')">🧽 Limpar</button></div></div>`;
+}
+function resumoVist(vi){ const av = ITENS.filter(it => ((vi.itens || {})[it.k] || {}).st === "av"); return (av.length ? `⚠️ ${av.length} avaria(s): ${av.map(it => esc(it.n)).join(", ")}` : "✅ Tudo intacto") + (vi.comb ? ` · ⛽ ${(COMB.find(c => c[0] === vi.comb) || [, vi.comb])[1]}` : ""); }
+
+/* ---------- assinatura com o dedo ---------- */
+const SIG = {};
+function montaAssinaturas(){ [["m", "#sgM"], ["f", "#sgF"]].forEach(([k, sel]) => padAssin(k, $(sel), S.f)); }
+function padAssin(k, box, alvo){
+  const cv = box.querySelector("canvas"), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = r.width * dpr; cv.height = r.height * dpr; const x = cv.getContext("2d"); x.scale(dpr, dpr); x.lineWidth = 2.6; x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = "#0b1a4a";
+  const st = SIG[k] = {cv, x, tracos:0, box, alvo};
+  let des = false, last = null;
+  const pt = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  cv.onpointerdown = e => { des = true; last = pt(e); cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if (!des) return; const p = pt(e); x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p; st.tracos++; };
+  cv.onpointerup = cv.onpointercancel = () => { if (!des) return; des = false; if (st.tracos > 8) { alvo.sig[k] = exportaSig(cv); box.classList.add("feito"); } };
+  if (alvo.sig[k]) { const im = new Image(); im.onload = () => x.drawImage(im, 0, 0, r.width, r.height); im.src = alvo.sig[k]; box.classList.add("feito"); st.tracos = 99; }
+}
+function exportaSig(cv){ const o = document.createElement("canvas"); o.width = 600; o.height = 220; const x = o.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 600, 220); x.drawImage(cv, 0, 0, 600, 220); return o.toDataURL("image/png"); }
+function limpaSig(k){ const s = SIG[k]; if (!s) return; const r = s.cv.getBoundingClientRect(); s.x.clearRect(0, 0, r.width, r.height); s.tracos = 0; delete s.alvo.sig[k]; s.box.classList.remove("feito"); }
+
+/* ---------- finalizar: envia fotos, grava e mostra o documento ---------- */
+async function subirFoto(dataUrl, nome, id){
+  const path = `${S.filial}/${id}/${nome}-${Date.now().toString(36)}.jpg`;
+  const blob = await (await fetch(dataUrl)).blob();
+  await api("POST", "/storage/v1/object/veiculo/" + path, blob, {tipo:"image/jpeg", upsert:true});
+  return path;
+}
+async function finalizar(){
+  const f = S.f;
+  if (!f.sig.m) return toast("Falta a assinatura do motorista.");
+  if (!String(f.func_nome || "").trim()) { $("#fNome").classList.add("err"); return toast("Digite o nome do funcionário."); }
+  if (!f.sig.f) return toast("Falta a assinatura do funcionário.");
+  if (!navigator.onLine) return toast("Sem internet. Conecte e toque em FINALIZAR de novo (nada foi perdido).");
+  const b = $("#btFim"); b.disabled = true;
+  try {
+    const lista = [...FOTOS_OBR.filter(x => f.fotos[x.k]).map(x => ({tipo:x.k, nome:x.n, d:f.fotos[x.k]})), ...f.extras.map((x, i) => ({tipo:"extra", nome:x.n, d:x.d})), ...ITENS.filter(it => (f.vist.itens[it.k] || {}).foto).map(it => ({tipo:"avaria", item:it.k, nome:"Avaria: " + it.n, d:f.vist.itens[it.k].foto}))];
+    const fotos = [];
+    for (let i = 0; i < lista.length; i++) { carregando(true, `Enviando foto ${i + 1} de ${lista.length}…`); const {d, ...resto} = lista[i]; if (!f._paths) f._paths = {}; const ch = resto.tipo + (resto.item || "") + i; f._paths[ch] = f._paths[ch] || await subirFoto(d, resto.tipo + (resto.item ? "-" + resto.item : ""), f.id); fotos.push({...resto, path:f._paths[ch]}); }
+    carregando(true, "Salvando o termo…");
+    const agora = new Date(), lim = new Date(agora.getTime() + (+f.veiculo.prazo_min || 60) * 60000);
+    const itens = Object.fromEntries(Object.entries(f.vist.itens).map(([k, x]) => [k, {st:x.st, obs:x.obs || ""}]));
+    const row = {id:f.id, filial:S.filial, status:"aberto", cliente:f.cliente,
+      veiculo:{...f.veiculo, data:agora.toISOString().slice(0, 10), hora_saida:hBR(agora), limite:lim.toISOString()},
+      observacao:f.obs || null, vistoria:{itens, comb:f.vist.comb}, fotos, aceite:true,
+      assinaturas:{motorista:f.sig.m, funcionario:f.sig.f, funcionario_nome:f.func_nome.trim(), funcionario_login:S.perfil.login},
+      local_data:`${f.local || ""}, ${dBR(agora)}`};
+    await api("POST", "/rest/v1/cv_emprestimos", row, {prefer:"return=minimal"});
+    LS.del(K.rasc); carregando(false);
+    const salvo = {...row, criado_em:agora.toISOString(), _local:{fotos:Object.fromEntries(lista.map((x, i) => [fotos[i].path, x.d]))}};
+    S.f = null; S.view = "inicio"; await carregaAbertos(); render();
+    telaSucesso(salvo);
+  } catch (e) { console.error(e); carregando(false); b.disabled = false; toast(/cv_emprestimos|relation|bucket/i.test(e.message) ? "O banco ainda não tem o Checklist Carro (rodar o SQL 08)." : "Não salvou: " + e.message + ". Toque em FINALIZAR de novo."); }
+}
+function telaSucesso(r){
+  S.ultimo = r;
+  openSheet(`<div style="text-align:center;padding:10px 0"><div style="font-size:64px">✅</div><h2 style="margin:6px 0">Empréstimo registrado!</h2>
+    <p class="meta">${esc(r.cliente.nome)} · ${esc(r.veiculo.modelo)} ${esc(r.veiculo.placa)}<br>Devolver até <b>${hBR(r.veiculo.limite)}</b></p>
+    <button class="btn pri full" onclick="baixarDoc(S.ultimo)">⬇️ BAIXAR DOCUMENTO (PDF)</button>
+    <button class="btn full" style="margin-top:10px" onclick="closeSheet()">Concluir</button></div>`);
+}
+
+/* ================= devolução ================= */
+function listaDevolucao(){
+  const ab = S.abertos || [];
+  openSheet(`<h2>↩️ Devolução do carro</h2><p class="meta">Escolha o empréstimo que está voltando.</p>${ab.length ? ab.map(r => `<div class="item" onclick="devolver('${r.id}')"><div class="av">🚗</div><div class="tx"><b>${esc(r.cliente.nome)}</b><small>${esc(r.veiculo.placa)} · saiu ${dhBR(r.criado_em)}</small><div data-lim="${limiteDe(r).toISOString()}">${cronoTx(limiteDe(r))}</div></div></div>`).join("") : `<p class="meta">Nenhum carro emprestado agora.</p>`}`);
+}
+function devolver(id){
+  const r = (S.abertos || []).find(x => x.id === id); if (!r) return toast("Empréstimo não encontrado. Atualize a tela.");
+  S.dev = {id, r, cond:"", obs:"", km:"", fotos:[], func_nome:LS.get(K.func, ""), sig:{}};
+  telaDev();
+}
+function telaDev(){
+  const d = S.dev, r = d.r, lim = limiteDe(r), atr = Math.max(0, Math.round((Date.now() - lim) / 60000));
+  openSheet(`<h2>↩️ Devolução · ${esc(r.cliente.nome)}</h2><p class="meta">${esc(r.veiculo.modelo)} · ${esc(r.veiculo.placa)} · saiu ${dhBR(r.criado_em)} com KM ${esc(r.veiculo.km_saida)}</p>
+    ${atr ? `<div class="ban crit">🔴 Devolvido com <b>${Math.floor(atr / 60)}h${pad(atr % 60)} de atraso</b>. Cláusula 8ª: multa de R$ 2.000,00 + R$ 25,00 por hora excedida (${brl(2000 + Math.ceil(atr / 60) * 25)} até agora).</div>` : `<div class="ban okb">✅ Dentro do prazo (limite ${hBR(lim)}).</div>`}
+    <div class="grid2"><label class="f">KM de chegada <span style="color:var(--red)">*</span><input class="inp" id="dKm" inputmode="numeric" value="${esc(d.km)}" oninput="this.value=MASK.km(this.value);S.dev.km=this.value"></label><label class="f">Hora de chegada<input class="inp" value="${hBR(new Date())}" disabled></label></div>
+    <h3>O carro voltou nas mesmas condições?</h3>
+    <div class="opt"><button class="${d.cond === "ok" ? "sel-ok" : ""}" onclick="S.dev.cond='ok';telaDev()">✅ Sim, sem avaria nova</button><button class="${d.cond === "av" ? "sel-av" : ""}" onclick="S.dev.cond='av';telaDev()">⚠️ Tem avaria nova</button></div>
+    <label class="f" style="margin-top:10px">Observação ${d.cond === "av" ? '<span style="color:var(--red)">* descreva a avaria</span>' : ""}<textarea class="inp" oninput="S.dev.obs=this.value">${esc(d.obs)}</textarea></label>
+    <h3>📷 Fotos da devolução ${d.cond === "av" ? '<span style="color:var(--red)">(obrigatória)</span>' : "(opcional)"}</h3>
+    <div class="fotos">${d.fotos.map((x, i) => `<div class="slot tem"><img class="foto" src="${x.d}"><button class="x" onclick="S.dev.fotos.splice(${i},1);telaDev()">✕</button><span class="lb">${esc(x.n)}</span></div>`).join("")}${d.fotos.length < 6 ? `<div class="slot" onclick="fotoDev()"><span class="cam">📷</span><span class="lb">Adicionar foto</span></div>` : ""}</div>
+    <label class="f" style="margin-top:12px">Funcionário que recebeu <span style="color:var(--red)">*</span><input class="inp" id="dFunc" value="${esc(d.func_nome)}" oninput="S.dev.func_nome=this.value;LS.set(K.func,this.value)"></label>
+    <div class="sig" id="sgD" style="margin-top:10px"><canvas></canvas><div class="lin"></div><span class="lbl">ASSINATURA FUNCIONÁRIO (RECEBIMENTO)</span><button class="btn sm lp" onclick="limpaSigDev()">🧽 Limpar</button></div>
+    <button class="btn ok full" style="margin-top:14px" id="btDev" onclick="confirmaDev()">✅ CONFIRMAR DEVOLUÇÃO</button>`);
+  padAssin("d", $("#sgD"), S.dev);
+}
+function limpaSigDev(){ limpaSig("d"); }
+async function fotoDev(){ const d = await pegaFoto("Devolução", false, S.dev.r.veiculo.placa); if (d) { S.dev.fotos.push({n:"Devolução " + (S.dev.fotos.length + 1), d}); telaDev(); } }
+async function confirmaDev(){
+  const d = S.dev, r = d.r;
+  if (!d.km) return toast("Digite o KM de chegada.");
+  if (+d.km < +(r.veiculo.km_saida || 0)) return toast("O KM de chegada é menor que o de saída (" + r.veiculo.km_saida + "). Confira.");
+  if (!d.cond) return toast("Marque se o carro voltou nas mesmas condições.");
+  if (d.cond === "av" && !d.obs.trim()) return toast("Descreva a avaria nova.");
+  if (d.cond === "av" && !d.fotos.length) return toast("Tire pelo menos 1 foto da avaria.");
+  if (!d.func_nome.trim()) return toast("Digite o nome de quem recebeu.");
+  if (!d.sig.d) return toast("Falta a assinatura do funcionário.");
+  $("#btDev").disabled = true;
+  try {
+    const fotos = [];
+    for (let i = 0; i < d.fotos.length; i++) { carregando(true, `Enviando foto ${i + 1} de ${d.fotos.length}…`); fotos.push({tipo:"devolucao", nome:d.fotos[i].n, path:await subirFoto(d.fotos[i].d, "devolucao", r.id)}); }
+    carregando(true, "Salvando…");
+    const lim = limiteDe(r), atr = Math.max(0, Math.round((Date.now() - lim) / 60000));
+    await rpc("cv_devolver", {p_id:r.id, p_dados:{km:d.km, hora:hBR(new Date()), condicao:d.cond, obs:d.obs, fotos, funcionario_nome:d.func_nome.trim(), funcionario_login:S.perfil.login, assinatura:d.sig.d, atraso_min:atr, km_rodados:+d.km - +(r.veiculo.km_saida || 0)}});
+    carregando(false); toast("✅ Devolução registrada.");
+    const salvo = {...r, status:"devolvido", devolvido_em:new Date().toISOString(), devolucao:{km:d.km, hora:hBR(new Date()), condicao:d.cond, obs:d.obs, fotos, funcionario_nome:d.func_nome, assinatura:d.sig.d, atraso_min:atr, em:new Date().toISOString()}, _local:{fotos:Object.fromEntries(fotos.map((x, i) => [x.path, d.fotos[i].d]))}};
+    S.dev = null; await carregaAbertos(); render(); S.ultimo = salvo;
+    openSheet(`<div style="text-align:center;padding:10px 0"><div style="font-size:64px">🏁</div><h2>Carro devolvido!</h2><p class="meta">${esc(r.cliente.nome)} · ${esc(r.veiculo.placa)} · ${+d.km - +(r.veiculo.km_saida || 0)} km rodados${atr ? ` · <b style="color:var(--bad)">${atr} min de atraso</b>` : ""}</p><button class="btn pri full" onclick="baixarDoc(S.ultimo)">⬇️ BAIXAR DOCUMENTO COMPLETO (PDF)</button><button class="btn full" style="margin-top:10px" onclick="closeSheet()">Concluir</button></div>`);
+  } catch (e) { console.error(e); carregando(false); $("#btDev").disabled = false; toast("Não salvou: " + e.message); }
+}
+
+/* ================= relatório (senha do administrador) ================= */
+function pedeAdmin(){
+  if (S.adm && S.adm.exp > Date.now()) return abreRelatorio();
+  openSheet(`<div style="text-align:center"><div style="font-size:48px">🔒</div><h2>Relatório do Checklist Carro</h2><p class="meta">Só o administrador da filial abre. Digite o login e a senha de administrador.</p></div>
+    <label class="f">Login do administrador<input class="inp" id="aUser" autocapitalize="none" value="${S.perfil.papel === "admin" ? esc(S.perfil.login) : ""}"></label>
+    <label class="f" style="margin-top:10px">Senha<input class="inp" id="aSenha" type="password" autocomplete="current-password"></label>
+    <button class="btn dark full" style="margin-top:12px" id="btAdm" onclick="entraAdmin()">🔓 Abrir relatório</button>`);
+  setTimeout(() => { const s = $("#aSenha"); if (s) { s.focus(); s.onkeydown = e => { if (e.key === "Enter") entraAdmin(); }; } }, 100);
+}
+async function entraAdmin(){
+  const u = $("#aUser").value.trim(), p = $("#aSenha").value, b = $("#btAdm"); if (!u || !p) return toast("Digite login e senha.");
+  b.disabled = true;
+  try {
+    const email = u.includes("@") ? u.toLowerCase() : await rpc("email_para_entrar", {p_filial:S.filial, p_login:u}, {token:false});
+    const j = await api("POST", "/auth/v1/token?grant_type=password", {email, password:p}, {token:false});
+    const pf = await rpc("meu_perfil", {}, {tok:j.access_token});
+    if (!pf || pf.papel !== "admin" || pf.filial !== S.filial) throw new Error("Este login não é administrador desta filial.");
+    S.adm = {tok:j.access_token, exp:Date.now() + 15 * 60000}; /* só na memória: some ao fechar a página ou em 15 min */
+    abreRelatorio(true);
+  } catch (e) { b.disabled = false; toast(e.status === 400 || /invalid/i.test(e.message) ? "Login ou senha incorretos." : e.message); }
+}
+const adm = (m, p, b, o = {}) => { if (!S.adm || S.adm.exp < Date.now()) { S.adm = null; throw new Error("Tempo do administrador acabou. Digite a senha de novo."); } return api(m, p, b, {...o, tok:S.adm.tok}); };
+async function abreRelatorio(limpar){
+  closeSheet(); carregando(true, "Carregando relatório…");
+  try {
+    if (limpar) await limpeza().catch(e => console.warn(e));
+    const desde = new Date(Date.now() - RETENCAO * 86400000).toISOString();
+    S.rel = await adm("GET", "/rest/v1/cv_emprestimos?select=*&filial=eq." + encodeURIComponent(S.filial) + "&criado_em=gte." + desde + "&order=criado_em.desc") || [];
+    S.relF = S.relF || {per:30, q:"", st:"todos"};
+  } catch (e) { carregando(false); return toast(e.message); }
+  carregando(false); S.view = "rel"; telaRel();
+}
+async function limpeza(){
+  const paths = await rpc("cv_limpar_antigos", {}, {tok:S.adm.tok}) || [];
+  for (let i = 0; i < paths.length; i += 100) await adm("DELETE", "/storage/v1/object/veiculo", {prefixes:paths.slice(i, i + 100)}).catch(() => {});
+}
+function filtraRel(){
+  const F = S.relF, q = F.q.trim().toLowerCase(), desde = Date.now() - F.per * 86400000;
+  return (S.rel || []).filter(r => new Date(r.criado_em) >= desde).filter(r => {
+    if (F.st === "aberto" && r.status !== "aberto") return false;
+    if (F.st === "atraso" && !atrasou(r)) return false;
+    if (F.st === "avaria" && !temAvaria(r)) return false;
+    if (!q) return true;
+    return [r.cliente.nome, r.cliente.cpf, r.cliente.placa_caminhao, r.cliente.transportadora, r.veiculo.placa, r.veiculo.destino, (r.assinaturas || {}).funcionario_nome].join(" ").toLowerCase().includes(q);
+  });
+}
+const atrasou = r => r.status === "aberto" ? limiteDe(r) < Date.now() : ((r.devolucao || {}).atraso_min || 0) > 0;
+const temAvaria = r => ITENS.some(it => (((r.vistoria || {}).itens || {})[it.k] || {}).st === "av") || (r.devolucao || {}).condicao === "av";
+function telaRel(){
+  const L = filtraRel(), F = S.relF, ab = L.filter(r => r.status === "aberto").length, at = L.filter(atrasou).length, av = L.filter(temAvaria).length;
+  $("#app").innerHTML = `<div class="fade"><div class="tbar"><button class="btn sm" onclick="S.view='inicio';render()">◀ Início</button><div style="flex:1"></div><button class="btn sm" onclick="telaCfg()">⚙️ Carros e prazo</button><button class="btn sm" onclick="csv()">📊 Excel</button><button class="btn sm" onclick="S.adm=null;S.view='inicio';render()">🔒 Travar</button></div>
+  <div class="card"><h2>📊 Relatório · Carro do Cliente</h2><p class="meta">Registros dos últimos ${RETENCAO} dias (os mais antigos são apagados sozinhos).</p>
+  <div class="kpis"><div class="kpi"><b>${L.length}</b><small>empréstimos</small></div><div class="kpi"><b style="color:#b45309">${ab}</b><small>na rua agora</small></div><div class="kpi"><b style="color:var(--bad)">${at}</b><small>com atraso</small></div><div class="kpi"><b style="color:#c2410c">${av}</b><small>com avaria</small></div></div>
+  <div class="tabs">${[[7, "7 dias"], [30, "30 dias"], [60, "60 dias"], [120, "120 dias"]].map(([n, t]) => `<button class="${F.per === n ? "on" : ""}" onclick="S.relF.per=${n};telaRel()">${t}</button>`).join("")}</div>
+  <div class="tabs">${[["todos", "Todos"], ["aberto", "🚗 Na rua"], ["atraso", "🔴 Atraso"], ["avaria", "⚠️ Avaria"]].map(([k, t]) => `<button class="${F.st === k ? "on" : ""}" onclick="S.relF.st='${k}';telaRel()">${t}</button>`).join("")}</div>
+  <input class="inp" placeholder="🔎 Buscar nome, CPF, placa, transportadora…" value="${esc(F.q)}" oninput="S.relF.q=this.value;clearTimeout(S.qT);S.qT=setTimeout(()=>{telaRel();const i=document.querySelector('#app input.inp');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)"></div>
+  ${L.length ? L.map(r => `<div class="item" onclick="detalhe('${r.id}')"><div class="av" style="background:${r.status === "aberto" ? "#b45309" : "var(--dark)"}">${r.status === "aberto" ? "🚗" : "🏁"}</div><div class="tx"><b>${esc(r.cliente.nome)}</b><small>${dhBR(r.criado_em)} · ${esc(r.veiculo.placa)} · ${esc(r.cliente.transportadora || "sem transportadora")}</small><div>${r.status === "aberto" ? `<span class="pill p-ab">Na rua</span>` : `<span class="pill p-ok">Devolvido ${r.devolvido_em ? hBR(r.devolvido_em) : ""}</span>`} ${atrasou(r) ? `<span class="pill p-atr">Atraso</span>` : ""} ${temAvaria(r) ? `<span class="pill p-av">Avaria</span>` : ""}</div></div><span>›</span></div>`).join("") : `<div class="card"><p class="meta" style="margin:0">Nenhum registro com esses filtros.</p></div>`}${rodape()}</div>`;
+}
+async function urlFoto(r, path){
+  if (r._local && r._local.fotos && r._local.fotos[path]) return r._local.fotos[path];
+  S.cacheF = S.cacheF || {}; if (S.cacheF[path]) return S.cacheF[path];
+  const o = S.adm && S.adm.exp > Date.now() ? {tok:S.adm.tok, blob:true} : {blob:true};
+  const b = await api("GET", "/storage/v1/object/authenticated/veiculo/" + path, undefined, o);
+  return (S.cacheF[path] = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }));
+}
+async function detalhe(id){
+  const r = (S.rel || []).find(x => x.id === id); if (!r) return;
+  const c = r.cliente, v = r.veiculo, vi = r.vistoria || {}, dv = r.devolucao, todas = [...(r.fotos || []), ...((dv || {}).fotos || [])];
+  openSheet(`<h2>${esc(c.nome)}</h2><p class="meta">Registro ${esc(r.id.slice(0, 8).toUpperCase())} · ${dhBR(r.criado_em)} · ${r.status === "aberto" ? "🚗 na rua" : "🏁 devolvido"}</p>
+    <button class="btn pri full" onclick="baixarDoc(S.rel.find(x=>x.id==='${r.id}'))">⬇️ BAIXAR DOCUMENTO (PDF)</button>
+    <div class="card" style="margin-top:12px"><dl class="dl"><dt>CPF</dt><dd>${esc(c.cpf)}</dd><dt>RG</dt><dd>${esc(c.rg || "—")}</dd><dt>CNH</dt><dd>${esc(c.cnh)}</dd><dt>Celular</dt><dd>${esc(c.celular)} <a href="https://wa.me/55${so(c.celular)}" target="_blank" rel="noopener">WhatsApp</a></dd><dt>Placa caminhão</dt><dd>${esc(c.placa_caminhao || "—")}</dd><dt>Transportadora</dt><dd>${esc(c.transportadora || "—")} ${c.cnpj ? "· " + esc(c.cnpj) : ""}</dd>
+    <dt>Veículo</dt><dd>${esc(v.modelo)} · ${esc(v.placa)}</dd><dt>Saída</dt><dd>${esc(dBR(r.criado_em))} ${esc(v.hora_saida)} · KM ${esc(v.km_saida)}</dd><dt>Limite</dt><dd>${hBR(v.limite)}</dd><dt>Destino</dt><dd>${esc(v.destino)}</dd><dt>Chegada</dt><dd>${dv ? `${esc(dv.hora)} · KM ${esc(dv.km)} (${esc(dv.km_rodados ?? "")} km)${dv.atraso_min ? ` · <b style="color:var(--bad)">${dv.atraso_min} min de atraso</b>` : ""}` : "—"}</dd>
+    <dt>Vistoria</dt><dd>${resumoVist(vi)}</dd>${r.observacao ? `<dt>Observação</dt><dd>${esc(r.observacao)}</dd>` : ""}<dt>Entregou</dt><dd>${esc((r.assinaturas || {}).funcionario_nome)}</dd>${dv ? `<dt>Recebeu</dt><dd>${esc(dv.funcionario_nome)} · ${dv.condicao === "av" ? "⚠️ avaria nova: " + esc(dv.obs) : "✅ mesmas condições"}</dd>` : ""}</dl></div>
+    <h3>📷 Fotos (${todas.length})</h3><div class="thumbs" id="thD">${todas.map(f => `<figure><img data-p="${esc(f.path)}" alt=""><figcaption>${esc(f.nome)}</figcaption></figure>`).join("")}</div>
+    <h3>✍️ Assinaturas</h3><div class="grid2"><figure style="margin:0"><img src="${(r.assinaturas || {}).motorista || ""}" style="width:100%;background:#fff;border-radius:10px;border:1px solid var(--line)"><figcaption class="meta">Motorista</figcaption></figure><figure style="margin:0"><img src="${(r.assinaturas || {}).funcionario || ""}" style="width:100%;background:#fff;border-radius:10px;border:1px solid var(--line)"><figcaption class="meta">Funcionário</figcaption></figure></div>`);
+  for (const im of $$("#thD img")) urlFoto(r, im.dataset.p).then(u => { im.src = u; im.onclick = () => { const w = window.open(""); if (w) w.document.write(`<body style="margin:0;background:#000"><img src="${u}" style="width:100%">`); }; }).catch(() => { im.alt = "sem foto"; });
+}
+function telaCfg(){
+  const c = S.cfg;
+  openSheet(`<h2>⚙️ Carros e prazo</h2><p class="meta">Vale para todos os aparelhos desta filial.</p>
+    <div id="cfgCar">${c.veiculos.map((x, i) => `<div class="grid2" style="margin-bottom:8px"><label class="f">Marca/modelo<input class="inp" data-cv="modelo" data-i="${i}" value="${esc(x.modelo)}"></label><label class="f">Placa<input class="inp" data-cv="placa" data-i="${i}" value="${esc(x.placa)}" oninput="this.value=MASK.placa(this.value)"></label></div>`).join("")}</div>
+    <button class="btn sm" onclick="S.cfg.veiculos.push({modelo:'',placa:''});telaCfg()">➕ Outro carro</button>
+    <div class="grid2" style="margin-top:12px"><label class="f">Prazo limite (minutos)<input class="inp" id="cPrazo" inputmode="numeric" value="${esc(c.prazo_min)}"></label><label class="f">Local (cidade) no termo<input class="inp" id="cCid" value="${esc(c.cidade)}"></label></div>
+    <button class="btn pri full" style="margin-top:12px" onclick="salvaCfg(this)">💾 Salvar</button>`);
+}
+async function salvaCfg(b){
+  $$("[data-cv]").forEach(i => { S.cfg.veiculos[+i.dataset.i][i.dataset.cv] = i.value.trim().toUpperCase(); });
+  S.cfg.veiculos = S.cfg.veiculos.filter(v => v.modelo && v.placa); S.cfg.prazo_min = Math.max(5, +$("#cPrazo").value || 60); S.cfg.cidade = $("#cCid").value.trim();
+  b.disabled = true;
+  try { await adm("POST", "/rest/v1/cv_config?on_conflict=filial", {filial:S.filial, dados:S.cfg, alterado_em:new Date().toISOString()}, {prefer:"resolution=merge-duplicates,return=minimal"}); toast("Salvo."); closeSheet(); }
+  catch (e) { b.disabled = false; toast(e.message); }
+}
+function csv(){
+  const L = filtraRel(), q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const cab = ["Data", "Hora saída", "Limite", "Cliente", "CPF", "RG", "CNH", "Celular", "Placa caminhão", "Transportadora", "CNPJ", "Carro", "Placa", "KM saída", "Destino", "Combustível", "Avarias saída", "Funcionário entrega", "Situação", "Hora chegada", "KM chegada", "KM rodados", "Atraso (min)", "Condição volta", "Obs volta", "Funcionário recebeu"];
+  const lin = L.map(r => { const c = r.cliente, v = r.veiculo, d = r.devolucao || {}; return [dBR(r.criado_em), v.hora_saida, hBR(v.limite), c.nome, c.cpf, c.rg, c.cnh, c.celular, c.placa_caminhao, c.transportadora, c.cnpj, v.modelo, v.placa, v.km_saida, v.destino, (COMB.find(x => x[0] === (r.vistoria || {}).comb) || [, ""])[1], ITENS.filter(it => (((r.vistoria || {}).itens || {})[it.k] || {}).st === "av").map(it => it.n + ": " + r.vistoria.itens[it.k].obs).join(" | "), (r.assinaturas || {}).funcionario_nome, r.status === "aberto" ? "Na rua" : "Devolvido", d.hora, d.km, d.km_rodados, d.atraso_min, d.condicao === "av" ? "Avaria nova" : d.condicao ? "OK" : "", d.obs, d.funcionario_nome].map(q).join(";"); });
+  const blob = new Blob(["﻿" + [cab.map(q).join(";"), ...lin].join("\r\n")], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `carro-do-cliente-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+}
+
+/* ================= documento (PDF pela impressão) ================= */
+async function baixarDoc(r){
+  if (!r) return; carregando(true, "Montando o documento…");
+  const todas = [...(r.fotos || []), ...((r.devolucao || {}).fotos || [])], urls = {};
+  await Promise.all(todas.map(async f => { try { urls[f.path] = await urlFoto(r, f.path); } catch (e) { urls[f.path] = ""; } }));
+  carregando(false);
+  const c = r.cliente, v = r.veiculo, vi = r.vistoria || {}, d = r.devolucao, a = r.assinaturas || {};
+  const td = (rot, val, cs) => `<td ${cs ? `colspan="${cs}"` : ""}><small>${rot}</small>${esc(val || "") || "&nbsp;"}</td>`;
+  const fig = f => `<figure>${urls[f.path] ? `<img src="${urls[f.path]}">` : `<div style="aspect-ratio:4/3;border:1px solid #ccc;display:grid;place-items:center">sem foto</div>`}<figcaption>${esc(f.nome)}</figcaption></figure>`;
+  const guarda = new Date(new Date(r.criado_em).getTime() + RETENCAO * 86400000);
+  $("#doc").innerHTML = `<div class="barra"><button class="btn pri" onclick="window.print()">🖨️ Salvar em PDF / Imprimir</button><button class="btn" onclick="document.body.classList.remove('imprimindo')">✕ Fechar</button></div>
+  <div class="pg"><div class="cab"><img src="logo-aldo.png" alt="ALDO"><h1>TERMO DE EMPRÉSTIMO CARRO DO CLIENTE</h1><h2>POSTO ALDO ${esc((S.perfil.nome_filial || "").replace(/^aldo\s*/i, "").toUpperCase() || "PORTO FRANCO")} · Registro ${esc(r.id.slice(0, 8).toUpperCase())}</h2></div>
+  <h3>1) CLIENTE MOTORISTA</h3><table><tr>${td("Nome cliente", c.nome, 2)}${td("CPF", c.cpf)}${td("RG", c.rg)}</tr><tr>${td("CNH", c.cnh)}${td("Placa caminhão", c.placa_caminhao)}${td("Celular", c.celular, 2)}</tr><tr>${td("Nome da transportadora que o motorista trabalha", c.transportadora, 3)}${td("CNPJ", c.cnpj)}</tr></table>
+  <h3>2) VEÍCULO EMPRESTADO · PRAZO LIMITE: ${+v.prazo_min >= 60 && +v.prazo_min % 60 === 0 ? (+v.prazo_min / 60) + " hora" + (+v.prazo_min > 60 ? "s" : "") : (+v.prazo_min || 60) + " minutos"} (até ${hBR(v.limite)})</h3>
+  <table><tr>${td("Marca/modelo carro", v.modelo)}${td("Placa", v.placa)}${td("KM saída", v.km_saida)}${td("KM chegada", d && d.km)}</tr><tr>${td("Data", dBR(r.criado_em))}${td("Destino", v.destino)}${td("Hora saída", v.hora_saida)}${td("Hora chegada", d && d.hora)}</tr><tr>${td("Observação sobre a utilização", r.observacao, 4)}</tr></table>
+  <h3>3) VISTORIA NA ENTREGA · ⛽ Combustível: ${esc((COMB.find(x => x[0] === vi.comb) || [, "—"])[1])}</h3><table><tr><th>Item</th><th style="width:90px">Situação</th><th>Observação</th></tr>${ITENS.map(it => { const x = (vi.itens || {})[it.k] || {}; return `<tr><td>${esc(it.n)}</td><td><b style="color:${x.st === "av" ? "#c2410c" : "#15803d"}">${x.st === "av" ? "AVARIA" : x.st === "ok" ? "OK" : "—"}</b></td><td>${esc(x.obs || "")}</td></tr>`; }).join("")}</table>
+  <h3>4) FOTOS DA ENTREGA (com data, hora e placa)</h3><div class="fts">${(r.fotos || []).map(fig).join("")}</div>
+  <h3>5) CONDIÇÕES DO EMPRÉSTIMO</h3><div class="cl">${clausulasHTML()}</div>
+  <p style="margin-top:10px"><b>O cliente declarou que leu e concorda com todas as cláusulas.</b></p>
+  <p><b>LOCAL E DATA:</b> ${esc(r.local_data || "")} às ${esc(v.hora_saida)}</p>
+  <div class="ass"><div>${a.motorista ? `<img src="${a.motorista}">` : ""}<b>ASSINATURA MOTORISTA · ${esc(c.nome)}</b></div><div>${a.funcionario ? `<img src="${a.funcionario}">` : ""}<b>ASSINATURA FUNCIONÁRIO · ${esc(a.funcionario_nome || "")}</b></div></div>
+  ${d ? `<h3>6) DEVOLUÇÃO</h3><table><tr>${td("Data/hora chegada", dhBR(d.em || r.devolvido_em))}${td("KM chegada", d.km)}${td("KM rodados", d.km_rodados)}${td("Atraso", d.atraso_min ? d.atraso_min + " min" : "no prazo")}</tr><tr>${td("Condição", d.condicao === "av" ? "AVARIA NOVA" : "Mesmas condições da entrega", 2)}${td("Observação", d.obs, 2)}</tr><tr>${td("Funcionário que recebeu", d.funcionario_nome, 4)}</tr></table>
+  ${d.atraso_min ? `<p style="color:#b91c1c"><b>Atraso de ${d.atraso_min} minutos — Cláusula 8ª: multa de R$ 2.000,00 + R$ 25,00 por hora excedida.</b></p>` : ""}
+  ${(d.fotos || []).length ? `<div class="fts">${d.fotos.map(fig).join("")}</div>` : ""}<div class="ass"><div></div><div>${d.assinatura ? `<img src="${d.assinatura}">` : ""}<b>RECEBIDO POR · ${esc(d.funcionario_nome || "")}</b></div></div>` : ""}
+  <div class="rp"><i>Abastecendo Amizades.</i>Documento gerado em ${dhBR(new Date())} · registro guardado até ${dBR(guarda)} (${RETENCAO} dias)<br>Desenvolvido por Luís Ricardo Menezes · Aldo Porto Franco</div></div>`;
+  closeSheet(); document.body.classList.add("imprimindo"); scrollTo(0, 0);
+  const ims = [...$("#doc").querySelectorAll("img")]; await Promise.all(ims.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  document.title = `Termo carro - ${c.nome} - ${dBR(r.criado_em).replace(/\//g, "-")}`;
+  setTimeout(() => window.print(), 300);
+}
+start();
+window.addEventListener("afterprint", () => { document.title = "Checklist Carro do Cliente · Posto Aldo"; });
+</script>
+</body>
+</html>
