@@ -57,17 +57,22 @@ textarea.inp{min-height:80px;resize:vertical}
 .hero h2{margin:0;font-size:20px;letter-spacing:.02em}
 .hero p{margin:2px 0 0;color:#f3c9b8;font-size:13px}
 .stage{position:relative;height:250px;margin:8px -6px 0;perspective:900px;touch-action:pan-y;cursor:grab;user-select:none}
-.stage .fr{position:absolute;left:50%;top:44%;width:min(92%,540px);transform:translate(-50%,-50%) rotateY(0);opacity:0;transition:opacity .45s,transform .6s cubic-bezier(.2,.7,.2,1);border-radius:14px;-webkit-mask-image:radial-gradient(ellipse 70% 68% at 50% 50%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse 70% 68% at 50% 50%,#000 58%,transparent 100%);pointer-events:none}
+.stage .fr{position:absolute;left:50%;top:46%;width:min(88%,470px);transform:translate(-50%,-50%);opacity:0;transition:opacity .45s;pointer-events:none;backface-visibility:hidden}
+.fr.saiG{animation:saiG .55s ease-in forwards}.fr.vemG{animation:vemG .55s ease-out}.fr.saiGr{animation:saiGr .55s ease-in forwards}.fr.vemGr{animation:vemGr .55s ease-out}
+@keyframes saiG{from{opacity:1;transform:translate(-50%,-50%) perspective(700px) rotateY(0)}to{opacity:0;transform:translate(-80%,-50%) perspective(700px) rotateY(75deg) scaleX(.7)}}
+@keyframes vemG{from{opacity:0;transform:translate(-20%,-50%) perspective(700px) rotateY(-75deg) scaleX(.7)}to{opacity:1;transform:translate(-50%,-50%) perspective(700px) rotateY(0)}}
+@keyframes saiGr{from{opacity:1;transform:translate(-50%,-50%) perspective(700px) rotateY(0)}to{opacity:0;transform:translate(-20%,-50%) perspective(700px) rotateY(-75deg) scaleX(.7)}}
+@keyframes vemGr{from{opacity:0;transform:translate(-80%,-50%) perspective(700px) rotateY(75deg) scaleX(.7)}to{opacity:1;transform:translate(-50%,-50%) perspective(700px) rotateY(0)}}
 .stage .fr.on{opacity:1}
-.stage .fr.esp{transform:translate(-50%,-50%) scaleX(-1)}
 .stage.rapido .fr{transition:opacity .12s}
-.holo .fr{filter:drop-shadow(0 0 14px rgba(0,229,255,.55)) saturate(1.15) brightness(1.05)}
+.holo .fr{filter:drop-shadow(0 0 10px rgba(0,229,255,.6)) drop-shadow(0 0 2px rgba(160,250,255,.9))}
 .holo .tint{position:absolute;left:50%;top:44%;width:min(92%,540px);aspect-ratio:1.45;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(180deg,rgba(0,229,255,.22),rgba(0,140,255,.06) 70%,transparent);mix-blend-mode:screen;pointer-events:none;animation:pisca 3.2s infinite}
 .holo .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,229,255,.10) 0 1px,transparent 1px 4px);-webkit-mask-image:radial-gradient(ellipse 55% 60% at 50% 45%,#000 40%,transparent 80%);mask-image:radial-gradient(ellipse 55% 60% at 50% 45%,#000 40%,transparent 80%);animation:desce 6s linear infinite;pointer-events:none}
 .holo .feixe{position:absolute;left:50%;bottom:22px;width:80%;height:85%;transform:translateX(-50%);clip-path:polygon(38% 100%,62% 100%,100% 0,0 0);background:linear-gradient(0deg,rgba(0,229,255,.35),rgba(0,229,255,0) 85%);filter:blur(6px);pointer-events:none;animation:pisca 2.4s infinite}
 .base{position:absolute;left:50%;bottom:4px;width:82%;height:56px;transform:translateX(-50%);pointer-events:none}
 .base i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(0,229,255,.7);box-shadow:0 0 18px rgba(0,229,255,.6),inset 0 0 18px rgba(0,229,255,.4)}
-.base i:nth-child(2){inset:9px 12%;border-style:dashed;border-color:rgba(255,255,255,.55);animation:gira 6s linear infinite}
+.base .anel{position:absolute;left:14%;right:14%;top:50%;aspect-ratio:1;transform:translateY(-50%) scaleY(.2)}
+.base .anel i{inset:0;border:3px dashed rgba(255,255,255,.6);box-shadow:none;animation:gira 7s linear infinite}
 .base i:nth-child(3){inset:18px 26%;background:radial-gradient(closest-side,rgba(0,229,255,.9),rgba(0,229,255,0));border:0;animation:pisca 1.6s infinite}
 .stage:not(.holo) .base i{border-color:rgba(255,90,60,.6);box-shadow:0 0 18px rgba(255,60,40,.5)}
 @keyframes pisca{0%,100%{opacity:1}47%{opacity:.82}50%{opacity:.55}53%{opacity:.9}}
@@ -85,6 +90,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .big .b1{grid-column:1/-1;background:linear-gradient(135deg,#e1121b,#ff5a1f);min-height:96px}
 .big .b2{background:linear-gradient(135deg,#1f2937,#111827)}
 .big .b3{background:linear-gradient(135deg,#3b1d14,#16110f)}
+.big .b4{grid-column:1/-1;background:linear-gradient(135deg,#0e3a4a,#0b1f2a);min-height:86px}
 .big .cnt{position:absolute;right:12px;top:12px;background:var(--yel);color:#111;border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-size:13px;padding:0 7px}
 /* passos */
 .steps{display:flex;gap:4px;margin:0 0 12px}
@@ -124,6 +130,8 @@ textarea.inp{min-height:80px;resize:vertical}
 .slot .cam{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:30px}
 .slot.tem{border-style:solid;border-color:var(--ok)}
 .slot .x{position:absolute;right:6px;top:6px;border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:50%;width:30px;height:30px;font-weight:900;cursor:pointer}
+.slot .x.gal{right:auto;left:6px;top:6px;background:rgba(255,255,255,.92);color:#111;font-size:15px;width:34px;height:34px}
+.slot .lbin{position:relative;margin:8px;border:0;border-radius:10px;background:rgba(22,17,15,.85);color:#fff;font-weight:800;font-size:12px;padding:6px 9px;width:calc(100% - 16px)}
 .slot .ob{position:absolute;right:8px;bottom:8px;font-size:11px;font-weight:800;color:#fff;background:var(--red);border-radius:8px;padding:2px 7px}
 .espelho{transform:scaleX(-1)}
 /* termo */
@@ -236,18 +244,18 @@ $("#veil").addEventListener("click", e => { if (e.target.id === "veil") closeShe
 function carregando(on, tx){ $("#carregando").classList.toggle("on", !!on); if (tx) $("#carTx").textContent = tx; }
 
 /* ================= carro (fotos e vistas) ================= */
-const VISTAS = {frente:{src:"carro-frente.webp", ar:1100 / 820, nome:"Frente"}, frente2:{src:"carro-frente2.webp", ar:1100 / 734, nome:"Frente lateral"}, lado:{src:"carro-lado.webp", ar:2, nome:"Lateral"}, tras:{src:"carro-tras.webp", ar:1100 / 820, nome:"Traseira"}};
+const VISTAS = {frente:{src:"real-frente.webp", ar:1200 / 760, nome:"Frente"}, tras:{src:"real-tras.webp", ar:1200 / 760, nome:"Traseira"}, esquerda:{src:"real-esquerda.webp", ar:1200 / 760, nome:"Lado esquerdo"}, direita:{src:"real-direita.webp", ar:1200 / 760, nome:"Lado direito"}};
 const ITENS = [
-  {k:"parabrisa", n:"Para-brisa", d:"Sem trinca, lasca ou quebra", v:"frente", x:56, y:27, z:2.3},
-  {k:"farois", n:"Faróis dianteiros", d:"Inteiros e acendendo", v:"frente", x:62, y:57, z:2.6},
-  {k:"capo", n:"Capô e para-choque dianteiro", d:"Sem amassado ou risco novo", v:"frente", x:74, y:62, z:1.8},
-  {k:"retrovisores", n:"Retrovisores", d:"Inteiros, espelho sem quebra", v:"frente2", x:31, y:36, z:2.6},
-  {k:"lat_esq", n:"Lateral esquerda (motorista)", d:"Portas, para-lamas e adesivos", v:"lado", x:48, y:58, z:1.35},
-  {k:"lat_dir", n:"Lateral direita (passageiro)", d:"Portas, para-lamas e adesivos", v:"lado", x:48, y:58, z:1.35, esp:1},
-  {k:"vidros", n:"Vidros laterais", d:"Sem trinca, sobem e descem", v:"lado", x:50, y:30, z:2},
-  {k:"pneus", n:"Pneus e rodas", d:"Sem corte, calibrados, rodas sem dano", v:"lado", x:21, y:76, z:2.6},
-  {k:"traseira", n:"Traseira e vidro traseiro", d:"Vidro, lanternas e para-choque", v:"tras", x:70, y:34, z:1.8},
-  {k:"estepe", n:"Estepe, macaco, chave e triângulo", d:"Itens obrigatórios no porta-malas", ic:"🧰"},
+  {k:"parabrisa", n:"Para-brisa", d:"Sem trinca, lasca ou quebra", v:"frente", x:49, y:17, z:2.4},
+  {k:"farois", n:"Faróis dianteiros", d:"Inteiros e acendendo", v:"frente", x:22, y:57, z:2.6},
+  {k:"capo", n:"Capô e para-choque dianteiro", d:"Sem amassado ou risco novo", v:"frente", x:49, y:52, z:1.6},
+  {k:"retrovisores", n:"Retrovisores", d:"Inteiros, espelho sem quebra", v:"frente", x:25, y:24, z:2.8},
+  {k:"lat_esq", n:"Lateral esquerda (motorista)", d:"Portas, para-lamas e adesivos", v:"esquerda", x:45, y:66, z:1.5},
+  {k:"lat_dir", n:"Lateral direita (passageiro)", d:"Portas, para-lamas e adesivos", v:"direita", x:44, y:66, z:1.5},
+  {k:"vidros", n:"Vidros laterais", d:"Sem trinca, sobem e descem", v:"esquerda", x:42, y:50, z:2.2},
+  {k:"pneus", n:"Pneus e rodas", d:"Sem corte, calibrados, rodas e calotas sem dano", v:"esquerda", x:81, y:83, z:2.6},
+  {k:"traseira", n:"Traseira, vidro traseiro e lanternas", d:"Vidro, lanternas e para-choque", v:"tras", x:48, y:28, z:1.7},
+  {k:"estepe", n:"Estepe, macaco, chave e triângulo", d:"Itens obrigatórios no porta-malas", v:"tras", x:48, y:56, z:1.8},
   {k:"interior", n:"Interior e bancos", d:"Limpo, sem rasgo ou mancha", ic:"💺"},
   {k:"painel", n:"Painel sem luz de alerta", d:"Nenhuma luz acesa com o motor ligado", ic:"🚨"},
   {k:"documento", n:"Documento do veículo (CRLV)", d:"Documento dentro do carro", ic:"📄"}
@@ -255,15 +263,15 @@ const ITENS = [
 const FOTOS_OBR = [
   {k:"frente", n:"Frente", v:"frente"},
   {k:"traseira", n:"Traseira", v:"tras"},
-  {k:"esquerda", n:"Lateral esquerda", v:"lado"},
-  {k:"direita", n:"Lateral direita", v:"lado", esp:1},
+  {k:"esquerda", n:"Lateral esquerda", v:"esquerda"},
+  {k:"direita", n:"Lateral direita", v:"direita"},
   {k:"painel", n:"Painel / KM", ic:"⏱️"}
 ];
 const COMB = [["R", "Reserva", 8], ["1/4", "1/4", 25], ["1/2", "1/2", 50], ["3/4", "3/4", 75], ["C", "Cheio", 100]];
 function zoomHTML(it, h){
   if (!it.v) return `<div class="zoom" style="height:${h || 150}px"><div class="ic">${it.ic || "🚗"}</div></div>`;
   const V = VISTAS[it.v];
-  return `<div class="zoom ${it.esp ? "espelho" : ""}" style="aspect-ratio:${V.ar}"><img src="${V.src}" alt="" style="transform-origin:${it.x}% ${it.y}%;transform:scale(${it.z || 1.5})" loading="lazy"><span class="alvo" style="left:${it.x}%;top:${it.y}%"></span></div>`;
+  return `<div class="zoom" style="aspect-ratio:${V.ar}"><img src="${V.src}" alt="" style="transform-origin:${it.x}% ${it.y}%;transform:scale(${it.z || 1.5})" loading="lazy"><span class="alvo" style="left:${it.x}%;top:${it.y}%"></span></div>`;
 }
 
 /* ================= cláusulas do termo (texto do documento oficial) ================= */
@@ -358,9 +366,9 @@ function sair(){ S.sess = null; LS.del(K.sess); location.reload(); }
 async function entrou(){
   $("#tSub").textContent = "Posto Aldo" + (S.perfil.nome_filial ? " · " + S.perfil.nome_filial : "") + " · " + S.perfil.login;
   $("#tAcoes").innerHTML = `<a class="btn sm" href="index.html">📦 Estoque</a>${S.sess.emprestada ? "" : `<button class="btn sm" onclick="sair()">🚪</button>`}`;
-  await Promise.all([carregaCfg(), carregaAbertos()]).catch(e => console.error(e));
+  await Promise.all([carregaCfg(), carregaAbertos(), carregaFila()]).catch(e => console.error(e));
   render(); carregaFotosCarro().then(() => { if (S.fotosCarro && S.view === "inicio" && !$("#veil.open")) render(); }).catch(() => {});
-  setInterval(() => { if (S.view === "inicio" && !$("#veil.open")) carregaAbertos().then(render).catch(() => {}); }, 60000);
+  setInterval(() => { if (S.view === "inicio" && !$("#veil.open")) Promise.all([carregaAbertos(), carregaFila()]).then(render).catch(() => {}); }, 60000);
   setInterval(() => $$("[data-lim]").forEach(e => e.innerHTML = cronoTx(e.dataset.lim)), 1000);
 }
 async function carregaCfg(){
@@ -376,29 +384,31 @@ async function carregaAbertos(){
 
 /* ================= carro girando ================= */
 /* holograma 360°: quadros do carro em volta (fotos do admin ou as padrão, com o outro lado espelhado) */
-const GIRO_PADRAO = [["frente"], ["lado"], ["tras"], ["tras", 1], ["lado", 1], ["frente", 1]];
+const GIRO_PADRAO = [["frente"], ["direita"], ["tras"], ["esquerda"]];
 function quadrosCarro(){ return (S.fotosCarro && S.fotosCarro.length >= 2) ? S.fotosCarro.map(u => ({src:u})) : GIRO_PADRAO.map(([k, e]) => ({src:VISTAS[k].src, esp:e})); }
 function heroCarro(sub){
   const Q = quadrosCarro(), holo = (S.cfg || {}).holograma !== false;
   return `<span class="tag360" id="grau">↻ 0°</span><h2>🚗 CARRO DO CLIENTE</h2><p>${sub || "Termo de empréstimo com vistoria, fotos e assinaturas"}</p>
-  <div class="stage ${holo ? "holo" : ""} ${Q.length >= 10 ? "rapido" : ""}" id="stage">${holo ? `<div class="feixe"></div>` : ""}<div class="base"><i></i><i></i><i></i></div>${Q.map((q, i) => `<img class="fr ${q.esp ? "esp" : ""} ${i ? "" : "on"}" src="${q.src}" alt="" draggable="false">`).join("")}${holo ? `<div class="tint"></div><div class="scan"></div>` : ""}</div>
+  <div class="stage ${holo ? "holo" : ""} ${Q.length >= 10 ? "rapido" : ""}" id="stage">${holo ? `<div class="feixe"></div>` : ""}<div class="base"><i></i><b class="anel"><i></i></b><i></i></div>${Q.map((q, i) => `<img class="fr ${q.esp ? "esp" : ""} ${i ? "" : "on"}" src="${q.src}" alt="" draggable="false">`).join("")}${holo ? `<div class="tint"></div><div class="scan"></div>` : ""}</div>
   <div class="giro"><button onclick="giroAuto=!giroAuto;this.textContent=giroAuto?'⏸':'▶'">⏸</button><input type="range" id="giroR" min="0" max="${Q.length - 1}" value="0" oninput="giraPara(+this.value,true)" aria-label="Girar o carro"><button onclick="giraPara(giroI+1,true)">↻</button></div>`;
 }
 let giroT = null, giroI = 0, giroAuto = true;
 function giraPara(n, manual){
   const st = $("#stage"); if (!st) return; const im = st.querySelectorAll(".fr"), N = im.length; n = ((n % N) + N) % N; if (n === giroI) return;
-  im[giroI].classList.remove("on"); im[n].classList.add("on"); giroI = n;
+  const ant = im[giroI], dir = manual === -1 ? -1 : 1;
+  if (N < 10) { im.forEach(x => x.classList.remove("saiG", "vemG", "saiGr", "vemGr")); ant.classList.add(dir > 0 ? "saiG" : "saiGr"); im[n].classList.add(dir > 0 ? "vemG" : "vemGr"); }
+  ant.classList.remove("on"); im[n].classList.add("on"); giroI = n;
   const g = $("#grau"); if (g) g.textContent = "↻ " + Math.round(n / N * 360) + "°";
   const r = $("#giroR"); if (r && +r.value !== n) r.value = n;
   if (manual) { giroAuto = false; const bt = $(".giro button"); if (bt) bt.textContent = "▶"; }
 }
 function iniciaGiro(){
   giroI = 0; giroAuto = true; clearInterval(giroT); const st = $("#stage"); if (!st) return;
-  const N = st.querySelectorAll(".fr").length, passo = N >= 10 ? 140 : 1100;
+  const N = st.querySelectorAll(".fr").length, passo = N >= 10 ? 140 : 1700;
   giroT = setInterval(() => { if (!$("#stage")) return clearInterval(giroT); if (giroAuto && !document.hidden) giraPara(giroI + 1); }, passo);
   let x0 = null, i0 = 0; const px = Math.max(14, Math.round(st.clientWidth / (N * 1.2)));
   st.addEventListener("pointerdown", e => { x0 = e.clientX; i0 = giroI; st.setPointerCapture(e.pointerId); });
-  st.addEventListener("pointermove", e => { if (x0 == null) return; const d = Math.round((x0 - e.clientX) / px); if (d) giraPara(i0 + d, true); });
+  st.addEventListener("pointermove", e => { if (x0 == null) return; const d = Math.round((x0 - e.clientX) / px); if (i0 + d !== giroI) giraPara(i0 + d, d < giroI - i0 ? -1 : true); });
   st.addEventListener("pointerup", () => { x0 = null; });
   st.addEventListener("pointercancel", () => { x0 = null; });
 }
@@ -422,6 +432,7 @@ function cronoTx(lim){
 }
 function render(){
   if (S.view === "novo") return telaNovo();
+  if (S.view === "dev") return telaDev();
   const ab = S.abertos || [], atr = ab.filter(r => limiteDe(r) < Date.now()).length;
   $("#app").innerHTML = `<div class="hero fade">${heroCarro()}</div>
   ${S.semSql ? `<div class="ban crit">⚠️ O banco ainda não tem o Checklist Carro do Cliente. O administrador precisa rodar o arquivo <b>08-checklist-veiculo.sql</b> no Supabase.</div>` : ""}
@@ -430,26 +441,43 @@ function render(){
     <button class="b1" onclick="novo()"><i>📝</i>NOVO EMPRÉSTIMO<small>Cadastro do motorista, vistoria, 5 fotos, termo e assinaturas</small></button>
     <button class="b2" onclick="listaDevolucao()"><i>↩️</i>DEVOLUÇÃO<small>Registrar a volta do carro</small>${ab.length ? `<span class="cnt">${ab.length}</span>` : ""}</button>
     <button class="b3" onclick="pedeAdmin()"><i>🔒</i>RELATÓRIO<small>Todos os registros · senha do administrador</small></button>
+    <button class="b4" onclick="formFila()"><i>⏳</i>FILA DE ESPERA<small>Colocar o CPF do motorista na fila do carro</small>${(S.fila || []).length ? `<span class="cnt">${S.fila.length}</span>` : ""}</button>
   </div>
   <div class="card fade"><h2>🚘 Carros emprestados agora</h2><p class="meta">Prazo de ${S.cfg.prazo_min || 60} minutos a partir da saída.</p>
-  ${ab.length ? ab.map(r => `<div class="item" onclick="devolver('${r.id}')"><div class="av">🚗</div><div class="tx"><b>${esc((r.cliente || {}).nome)}</b><small>${esc((r.veiculo || {}).modelo)} · ${esc((r.veiculo || {}).placa)} · saiu ${hBR(r.criado_em)} · ${esc((r.veiculo || {}).destino || "")}</small><div data-lim="${limiteDe(r).toISOString()}">${cronoTx(limiteDe(r))}</div></div><div style="display:flex;flex-direction:column;gap:6px"><span class="btn sm">↩️</span><button class="btn sm" onclick="event.stopPropagation();formAviso('${r.id}')" title="Motorista avisou que vai atrasar">📞</button></div></div>${(r.avisos || []).length ? `<div style="margin:-4px 0 8px">${avisosHTML(r)}</div>` : ""}`).join("") : `<p class="meta" style="margin:0">Nenhum carro emprestado no momento. ✅</p>`}
-  </div>${rodape()}`;
+  ${ab.length ? ab.map(r => `<div class="item" onclick="devolver('${r.id}')"><div class="av">🚗</div><div class="tx"><b>${esc(nomeCli(r.cliente))}</b><small>${esc((r.veiculo || {}).modelo)} · ${esc((r.veiculo || {}).placa)} · saiu ${hBR(r.criado_em)} · ${esc((r.veiculo || {}).destino || "")}</small><div data-lim="${limiteDe(r).toISOString()}">${cronoTx(limiteDe(r))}</div></div><div style="display:flex;flex-direction:column;gap:6px"><span class="btn sm">↩️</span><button class="btn sm" onclick="event.stopPropagation();formAviso('${r.id}')" title="Motorista avisou que vai atrasar">📞</button></div></div>${(r.avisos || []).length ? `<div style="margin:-4px 0 8px">${avisosHTML(r)}</div>` : ""}`).join("") : `<p class="meta" style="margin:0">Nenhum carro emprestado no momento. ✅</p>`}
+  </div>${filaHTML()}${rodape()}`;
   iniciaGiro();
 }
+const nomeCli = c => (c && (c.nome || (c.cpf ? "CPF " + c.cpf : ""))) || "Motorista";
 const rodape = () => `<p class="rod">Os registros ficam guardados por ${RETENCAO} dias.<br>Desenvolvido por Luís Ricardo Menezes · Aldo Porto Franco</p>`;
 
 /* ================= novo empréstimo (passo a passo) ================= */
 const PASSOS = ["Motorista", "Veículo", "Vistoria", "Fotos", "Termo", "Assinaturas"];
-function novo(){
-  const r = LS.get(K.rasc, null), v0 = S.cfg.veiculos[0] || {};
-  const base = {cliente:{}, veiculo:{modelo:v0.modelo, placa:v0.placa, prazo_min:S.cfg.prazo_min || 60}, obs:"", vist:{itens:{}, comb:""}, fotos:{}, extras:[], aceite:false, sig:{}, func_nome:LS.get(K.func, ""), local:S.cfg.cidade};
-  if (r && r.t && Date.now() - r.t < 6 * 3600000 && confirm("Existe um empréstimo começado e não terminado. Continuar de onde parou?\n(As fotos e assinaturas precisam ser feitas de novo.)")) S.f = {...base, ...r.f, fotos:{}, extras:[], sig:{}, vist:{...(r.f.vist || {}), itens:Object.fromEntries(Object.entries((r.f.vist || {}).itens || {}).map(([k, x]) => [k, {...x, foto:null}]))}};
-  else S.f = base;
-  S.f.id = S.f.id || (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const n = Math.random() * 16 | 0; return (c === "x" ? n : (n & 3 | 8)).toString(16); }));
-  S.view = "novo"; S.passo = 0; render(); scrollTo(0, 0);
+/* rascunho completo (com fotos e assinaturas) no próprio aparelho: se o celular recarregar a página ao abrir a câmera, nada se perde */
+const IDB = {
+  db:null,
+  abre(){ if (this.db) return Promise.resolve(this.db); return new Promise((ok, er) => { try { const q = indexedDB.open(NS + ".cv", 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => ok(this.db = q.result); q.onerror = () => er(q.error); } catch (e) { er(e); } }); },
+  async set(k, v){ try { const d = await this.abre(); await new Promise((ok, er) => { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = ok; t.onerror = () => er(t.error); }); } catch (e) { console.warn("rascunho", e); } },
+  async get(k){ try { const d = await this.abre(); return await new Promise(ok => { const q = d.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } },
+  async del(k){ try { const d = await this.abre(); d.transaction("kv", "readwrite").objectStore("kv").delete(k); } catch (e) {} }
+};
+let rascT = null;
+function rascunho(){ if (!S.f) return; clearTimeout(rascT); rascT = setTimeout(() => { if (S.f) { const {hist, ...f} = S.f; IDB.set("novo", {t:Date.now(), passo:S.passo, f}); } }, 300); }
+function rascDev(){ if (!S.dev) return; clearTimeout(rascT); rascT = setTimeout(() => { if (S.dev) { const {r, ...d} = S.dev; IDB.set("dev-" + S.dev.id, {t:Date.now(), d}); } }, 300); }
+async function novo(){
+  const r = await IDB.get("novo");
+  if (r && r.f && Date.now() - r.t < 12 * 3600000) return openSheet(`<div style="text-align:center"><div style="font-size:48px">📝</div><h2>Empréstimo não terminado</h2><p class="meta">${esc((r.f.cliente || {}).nome || "Sem nome")} · começado às ${hBR(r.t)} · passo ${(r.passo || 0) + 1} de ${PASSOS.length}<br>Fotos e assinaturas foram guardadas.</p></div>
+    <button class="btn pri full" onclick="continuaNovo()">▶️ Continuar de onde parou</button><button class="btn full" style="margin-top:8px" onclick="IDB.del('novo');closeSheet();novoLimpo()">🆕 Começar um novo</button>`);
+  novoLimpo();
 }
-function rascunho(){ if (!S.f) return; const {fotos, extras, sig, hist, cnhFoto, ...f} = S.f; f.vist = {...f.vist, itens:Object.fromEntries(Object.entries(f.vist.itens).map(([k, x]) => [k, {...x, foto:null}]))}; LS.set(K.rasc, {t:Date.now(), f}); }
-function cancelaNovo(){ if (!confirm("Cancelar este empréstimo? Os dados digitados serão descartados.")) return; LS.del(K.rasc); S.f = null; S.view = "inicio"; render(); }
+async function continuaNovo(){ const r = await IDB.get("novo"); closeSheet(); if (!r) return novoLimpo(); S.f = r.f; S.view = "novo"; S.passo = r.passo || 0; render(); scrollTo(0, 0); if (cpfOk(S.f.cliente.cpf)) buscaHistorico(S.f.cliente.cpf); }
+function novoLimpo(){
+  const v0 = S.cfg.veiculos[0] || {};
+  S.f = {cliente:{}, veiculo:{modelo:v0.modelo, placa:v0.placa, prazo_min:S.cfg.prazo_min || 60}, obs:"", vist:{itens:{}, comb:""}, fotos:{}, extras:[], aceite:false, sig:{}, func_nome:LS.get(K.func, ""), local:S.cfg.cidade};
+  S.f.id = crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const n = Math.random() * 16 | 0; return (c === "x" ? n : (n & 3 | 8)).toString(16); });
+  S.view = "novo"; S.passo = 0; rascunho(); render(); scrollTo(0, 0);
+}
+function cancelaNovo(){ openSheet(`<h2>Cancelar este empréstimo?</h2><p class="meta">Os dados, fotos e assinaturas deste empréstimo serão descartados.</p><button class="btn pri full" onclick="IDB.del('novo');S.f=null;S.view='inicio';closeSheet();render()">🗑️ Sim, cancelar</button><button class="btn full" style="margin-top:8px" onclick="closeSheet()">Não, continuar</button>`); }
 function campo(grupo, k, rot, o = {}){
   const v = (S.f[grupo] || {})[k] || "";
   return `<label class="f">${rot}${o.obr ? ' <span style="color:var(--red)">*</span>' : ""}<input class="inp" data-g="${grupo}" data-k="${k}" value="${esc(v)}" ${o.tipo ? `type="${o.tipo}"` : ""} ${o.im ? `inputmode="${o.im}"` : ""} ${o.ph ? `placeholder="${o.ph}"` : ""} ${o.mask ? `data-mask="${o.mask}"` : ""} ${o.up ? 'data-up="1" autocapitalize="characters"' : ""} oninput="mudaCampo(this)"></label>`;
@@ -485,7 +513,8 @@ function marcaErro(g, k){ const el = document.querySelector(`[data-g="${g}"][dat
 function validaPasso(p){
   const c = S.f.cliente, v = S.f.veiculo;
   if (p === 0) {
-    for (const [k, n] of [["nome", "o nome do cliente"], ["cpf", "o CPF"], ["cnh", "a CNH"], ["celular", "o celular"]]) if (!String(c[k] || "").trim()) { marcaErro("cliente", k); return "Preencha " + n + "."; }
+    for (const [k, n] of [["cpf", "o CPF"], ["celular", "o telefone para contato"], ["placa_caminhao", "a placa do caminhão"]]) if (!String(c[k] || "").trim()) { marcaErro("cliente", k); return "Preencha " + n + "."; }
+    if (so(c.placa_caminhao).length + String(c.placa_caminhao).replace(/[^A-Z]/gi, "").length < 7) { marcaErro("cliente", "placa_caminhao"); return "Placa do caminhão incompleta."; }
     if (!cpfOk(c.cpf)) { marcaErro("cliente", "cpf"); return "CPF inválido. Confira os números."; }
     if (so(c.celular).length < 10) { marcaErro("cliente", "celular"); return "Celular incompleto (DDD + número)."; }
     if (cnhVencida(c.cnh_validade) > 30) { marcaErro("cliente", "cnh_validade"); return "CNH vencida há mais de 30 dias: não pode emprestar."; }
@@ -494,28 +523,22 @@ function validaPasso(p){
   if (p === 1) {
     for (const [k, n] of [["modelo", "a marca/modelo"], ["placa", "a placa"], ["km_saida", "o KM de saída"], ["destino", "o destino"]]) if (!String(v[k] || "").trim()) { marcaErro("veiculo", k); return "Preencha " + n + "."; }
   }
-  if (p === 2) {
-    const falta = ITENS.filter(it => !(S.f.vist.itens[it.k] || {}).st);
-    if (falta.length) { const el = document.getElementById("vi-" + falta[0].k); if (el) el.scrollIntoView({behavior:"smooth", block:"center"}); return "Marque " + falta[0].n + " (faltam " + falta.length + ")."; }
-    const semObs = ITENS.find(it => S.f.vist.itens[it.k].st === "av" && !String(S.f.vist.itens[it.k].obs || "").trim());
-    if (semObs) return "Descreva a avaria em: " + semObs.n + ".";
-    if (!S.f.vist.comb) return "Marque o nível de combustível.";
-  }
+  if (p === 2) { const e = faltaVistoria("novo"); if (e) return e; }
   if (p === 3) { const falta = FOTOS_OBR.filter(x => !S.f.fotos[x.k]); if (falta.length) return "Falta a foto: " + falta.map(x => x.n).join(", ") + "."; }
   if (p === 4 && !S.f.aceite) return "O cliente precisa ler e marcar que concorda com as cláusulas.";
   return "";
 }
 function passoMotorista(){
-  return `<button class="btn dark full" style="min-height:64px;font-size:16px;margin-bottom:12px" onclick="lerCNH()">🪪 TIRAR FOTO DA CNH <small style="font-weight:600;opacity:.8">&nbsp;· preenche sozinho</small></button>
+  return `<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn dark" style="flex:1;min-height:64px;font-size:16px" onclick="lerCNH()">🪪 TIRAR FOTO DA CNH <small style="font-weight:600;opacity:.8">&nbsp;· preenche sozinho</small></button><button class="btn" style="min-height:64px" onclick="lerCNH(true)" title="Escolher da galeria">🖼️</button></div>
     ${S.f.cnhFoto ? `<div class="ban okb" style="display:flex;gap:10px;align-items:center"><img src="${S.f.cnhFoto}" style="width:74px;height:52px;object-fit:cover;border-radius:8px">✅ Foto da CNH guardada no termo.</div>` : ""}
     <div class="card"><h3 style="margin-top:0">👤 Dados do cliente motorista</h3>
-    ${campo("cliente", "nome", "Nome do cliente", {obr:1})}
+    ${campo("cliente", "nome", "Nome do cliente")}
     <div class="grid2" style="margin-top:10px">${campo("cliente", "cpf", "CPF", {obr:1, im:"numeric", mask:"cpf", ph:"000.000.000-00"})}${campo("cliente", "rg", "RG", {im:"numeric"})}</div>
     <div id="histBox">${histHTML()}</div>
-    <div class="grid2" style="margin-top:10px">${campo("cliente", "cnh", "CNH (nº registro)", {obr:1, im:"numeric"})}${campo("cliente", "celular", "Celular", {obr:1, im:"tel", mask:"cel", ph:"(99) 99999-9999"})}</div>
+    <div class="grid2" style="margin-top:10px">${campo("cliente", "cnh", "CNH (nº registro)", {im:"numeric"})}${campo("cliente", "celular", "Celular", {obr:1, im:"tel", mask:"cel", ph:"(99) 99999-9999"})}</div>
     <div class="grid2" style="margin-top:10px">${campo("cliente", "cnh_validade", "Validade da CNH", {tipo:"date"})}${campo("cliente", "cnh_categoria", "Categoria", {up:1, ph:"AE"})}</div>
     ${cnhVencida(S.f.cliente.cnh_validade) ? `<div class="ban crit">🪪 CNH vencida em ${dBR(S.f.cliente.cnh_validade + "T12:00")}.${cnhVencida(S.f.cliente.cnh_validade) > 30 ? " Vencida há mais de 30 dias: não pode dirigir." : ""}</div>` : ""}
-    <div style="margin-top:10px">${campo("cliente", "placa_caminhao", "Placa do caminhão", {mask:"placa", ph:"ABC-1D23"})}</div>
+    <div style="margin-top:10px">${campo("cliente", "placa_caminhao", "Placa do caminhão", {obr:1, mask:"placa", ph:"ABC-1D23"})}</div>
     <h3>🏢 Transportadora onde o motorista trabalha</h3>
     <div class="grid2">${campo("cliente", "transportadora", "Nome da transportadora")}${campo("cliente", "cnpj", "CNPJ", {im:"numeric", mask:"cnpj", ph:"00.000.000/0000-00"})}</div></div>`;
 }
@@ -548,10 +571,9 @@ function lerTextoCNH(txt){
   if (r.nome) r.nome = r.nome.replace(/\s+/g, " ").toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + (/^(da|de|do|das|dos|e)$/.test(m.trim()) ? b : b.toUpperCase())).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase());
   return r;
 }
-function lerCNH(){
-  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.capture = "environment";
-  inp.onchange = async () => {
-    const f = inp.files && inp.files[0]; if (!f) return;
+function lerCNH(galeria){
+  abreArquivo({camera:!galeria}).then(async ([f]) => {
+    if (!f) return;
     openSheet(`<div style="text-align:center;padding:20px 0"><div style="font-size:54px">🪪</div><h2>Lendo a CNH…</h2><p class="meta">Pode levar alguns segundos. Deixe a CNH bem iluminada, reta e sem reflexo.</p><i class="spin"></i></div>`);
     try {
       const img = await new Promise((ok, er) => { const i = new Image(); i.onload = () => ok(i); i.onerror = er; i.src = URL.createObjectURL(f); });
@@ -561,8 +583,7 @@ function lerCNH(){
       const r = lerTextoCNH(txt); S.cnhLida = {r, foto};
       mostraCNH();
     } catch (e) { console.error(e); openSheet(`<h2>🪪 Não consegui ler</h2><div class="ban crit">${esc(e.message || "Erro na leitura")}</div><p class="meta">Tire outra foto mais de perto, ou digite os dados.</p><button class="btn pri full" onclick="closeSheet();lerCNH()">📷 Tentar de novo</button>`); }
-  };
-  inp.click();
+  });
 }
 function mostraCNH(){
   const {r, foto} = S.cnhLida, n = ["nome", "cpf", "cnh", "rg", "cnh_validade", "cnh_categoria"].filter(k => r[k]).length;
@@ -617,12 +638,12 @@ function histHTML(){
 }
 const PENAL = {advertencia:"🗣️ Advertência verbal", suspensao:"⛔ Suspensão", bloqueio:"🚫 Não emprestar mais", liberado:"🔓 Liberado pelo admin"};
 function formPenalidade(cpf, nome, depois){
-  cpf = cpf || S.f.cliente.cpf; nome = nome || S.f.cliente.nome; S.pen = {cpf, nome, tipo:"advertencia", dias:30, obs:"", func:LS.get(K.func, ""), com:false, depois};
+  cpf = cpf || (S.f && S.f.cliente.cpf) || ""; nome = nome || (S.f && S.f.cliente.nome) || ""; S.pen = {cpf, nome, tipo:"advertencia", dias:30, obs:"", func:LS.get(K.func, ""), com:false, depois};
   telaPen();
 }
 function telaPen(){
   const P = S.pen;
-  openSheet(`<h2>⚖️ Penalidade · ${esc(P.nome)}</h2><p class="meta">CPF ${esc(P.cpf)}. O funcionário conversa com o motorista e registra aqui o que foi falado.</p>
+  openSheet(`<h2>⚖️ Penalidade · ${esc(P.nome || "CPF " + P.cpf)}</h2><p class="meta">CPF ${esc(P.cpf)}. O funcionário conversa com o motorista e registra aqui o que foi falado.</p>
     <div class="opt" style="grid-template-columns:1fr">${["advertencia", "suspensao", "bloqueio"].map(t => `<button class="${P.tipo === t ? (t === "advertencia" ? "sel-av" : "sel-av") : ""}" style="text-align:left" onclick="S.pen.tipo='${t}';telaPen()">${PENAL[t]}${t === "suspensao" ? " (fica sem pegar carro por um tempo)" : t === "advertencia" ? " (pode pegar o carro hoje)" : " (só o admin libera)"}</button>`).join("")}</div>
     ${P.tipo === "suspensao" ? `<div class="tabs" style="margin-top:10px">${[7, 15, 30, 60, 90].map(d => `<button class="${P.dias === d ? "on" : ""}" onclick="S.pen.dias=${d};telaPen()">${d} dias</button>`).join("")}</div>` : ""}
     <label class="f" style="margin-top:10px">O que foi falado ao motorista <span style="color:var(--red)">*</span><textarea class="inp" oninput="S.pen.obs=this.value" placeholder="Ex.: avisei que no próximo atraso não empresto mais">${esc(P.obs)}</textarea></label>
@@ -644,12 +665,12 @@ async function salvaPen(){
 /* ---------- aviso de atraso (motorista comunicou que vai atrasar) ---------- */
 function formAviso(id){
   const r = (S.abertos || []).find(x => x.id === id); if (!r) return;
-  S.av = {id, r, quem:r.cliente.nome || "", meio:"📞 Ligação", prev:"", motivo:"", rec:LS.get(K.func, "")};
+  S.av = {id, r, quem:nomeCli(r.cliente), meio:"📞 Ligação", prev:"", motivo:"", rec:LS.get(K.func, "")};
   telaAviso();
 }
 function telaAviso(){
   const A = S.av, r = A.r;
-  openSheet(`<h2>📞 Aviso de atraso</h2><p class="meta">${esc(r.cliente.nome)} · ${esc(r.veiculo.placa)} · limite ${hBR(limiteDe(r))}</p>
+  openSheet(`<h2>📞 Aviso de atraso</h2><p class="meta">${esc(nomeCli(r.cliente))} · ${esc(r.veiculo.placa)} · limite ${hBR(limiteDe(r))}</p>
     ${avisosHTML(r)}
     <label class="f">Quem comunicou o atraso <span style="color:var(--red)">*</span><input class="inp" value="${esc(A.quem)}" oninput="S.av.quem=this.value" placeholder="Nome de quem avisou"></label>
     <div class="tabs" style="margin-top:10px">${["📞 Ligação", "💬 WhatsApp", "🧍 Pessoalmente", "Outro"].map(m => `<button class="${A.meio === m ? "on" : ""}" onclick="S.av.meio='${m}';telaAviso()">${m}</button>`).join("")}</div>
@@ -676,58 +697,87 @@ function passoVeiculo(){
     <label class="f" style="margin-top:10px">Observação sobre a utilização<textarea class="inp" oninput="S.f.obs=this.value;rascunho()" placeholder="Ex.: vai até a oficina buscar peça">${esc(S.f.obs)}</textarea></label></div>`;
 }
 function escolheCarro(i){ const x = S.cfg.veiculos[i]; S.f.veiculo.modelo = x.modelo; S.f.veiculo.placa = x.placa; rascunho(); telaNovo(); }
-function passoVistoria(){
-  const vi = S.f.vist, feitos = ITENS.filter(it => (vi.itens[it.k] || {}).st).length;
-  return `<div class="ban">Confira cada parte do carro <b>junto com o cliente</b>. Toque em ✅ se está perfeito ou ⚠️ se tem avaria (descreva e tire foto). <b>${feitos}/${ITENS.length}</b> conferidos.</div>
-  <div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="tudoOk()">✅ Marcar os que faltam como OK</button></div>
-  ${ITENS.map(it => { const x = vi.itens[it.k] || {}; return `<div class="vis ${x.st || ""}" id="vi-${it.k}">${zoomHTML(it)}<div class="visb"><b>${esc(it.n)}</b><p class="meta">${esc(it.d)}</p>
-    <div class="opt"><button class="${x.st === "ok" ? "sel-ok" : ""}" onclick="marcaItem('${it.k}','ok')">✅ Intacto / OK</button><button class="${x.st === "av" ? "sel-av" : ""}" onclick="marcaItem('${it.k}','av')">⚠️ Tem avaria</button></div>
-    ${x.st === "av" ? `<label class="f" style="margin-top:10px">Descreva a avaria<input class="inp" value="${esc(x.obs || "")}" oninput="S.f.vist.itens['${it.k}'].obs=this.value;rascunho()" placeholder="Ex.: trinca de 5 cm no canto"></label>
-      <div class="row" style="margin-top:8px">${x.foto ? `<img src="${x.foto}" style="width:90px;height:68px;object-fit:cover;border-radius:10px">` : ""}<button class="btn sm" onclick="fotoItem('${it.k}')">📷 ${x.foto ? "Trocar foto" : "Foto da avaria"}</button></div>` : ""}
+const VI = n => n === "dev" ? S.dev.vist : S.f.vist;
+function redesenha(n){ const y = scrollY; n === "dev" ? (rascDev(), telaDev()) : (rascunho(), telaNovo()); scrollTo(0, y); }
+const novaAvaria = (x, ref) => x && x.st === "av" && !(ref && ref.st === "av");
+function vistoriaHTML(n, ref){
+  const vi = VI(n), feitos = ITENS.filter(it => (vi.itens[it.k] || {}).st).length;
+  return `<div class="ban">${n === "dev" ? "Confira cada parte do carro <b>com o motorista</b> e compare com a saída." : "Confira cada parte do carro <b>junto com o cliente</b>."} Toque em ✅ se está perfeito ou ⚠️ se tem avaria. <b>${feitos}/${ITENS.length}</b> conferidos.</div>
+  <div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="tudoOk('${n}')">✅ Marcar os que faltam como OK</button></div>
+  ${ITENS.map(it => { const x = vi.itens[it.k] || {}, rf = ref && (ref[it.k] || {}), nova = n === "dev" && novaAvaria(x, rf); return `<div class="vis ${x.st || ""}" id="vi-${n}-${it.k}">${zoomHTML(it)}<div class="visb"><b>${esc(it.n)}</b><p class="meta">${esc(it.d)}</p>
+    ${rf ? `<div class="ban ${rf.st === "av" ? "" : "okb"}" style="margin:0 0 8px;padding:6px 10px">Na saída: ${rf.st === "av" ? `⚠️ avaria${rf.obs ? " — " + esc(rf.obs) : ""}` : rf.st === "ok" ? "✅ OK" : "—"}</div>` : ""}
+    <div class="opt"><button class="${x.st === "ok" ? "sel-ok" : ""}" onclick="marcaItem('${n}','${it.k}','ok')">✅ Intacto / OK</button><button class="${x.st === "av" ? "sel-av" : ""}" onclick="marcaItem('${n}','${it.k}','av')">⚠️ Tem avaria</button></div>
+    ${x.st === "av" ? `${nova ? `<div class="ban crit" style="margin:8px 0 0">🆕 AVARIA NOVA: descreva e tire foto (obrigatório).</div>` : ""}<label class="f" style="margin-top:10px">Descreva a avaria<input class="inp" value="${esc(x.obs || "")}" oninput="VI('${n}').itens['${it.k}'].obs=this.value;${n === "dev" ? "rascDev()" : "rascunho()"}" placeholder="Ex.: trinca de 5 cm no canto"></label>
+      <div class="row" style="margin-top:8px">${x.foto ? `<img src="${x.foto}" style="width:90px;height:68px;object-fit:cover;border-radius:10px">` : ""}<button class="btn sm" onclick="fotoItem('${n}','${it.k}')">📷 ${x.foto ? "Trocar foto" : "Foto da avaria"}</button><button class="btn sm" onclick="fotoItem('${n}','${it.k}',true)">🖼️</button></div>` : ""}
   </div></div>`; }).join("")}
-  <div class="card"><h3 style="margin-top:0">⛽ Nível de combustível na saída</h3><div class="comb">${COMB.map(([k, n, pc]) => `<button class="${vi.comb === k ? "on" : ""}" onclick="S.f.vist.comb='${k}';rascunho();telaNovo()"><i style="--n:${pc}%"></i>${n}</button>`).join("")}</div></div>`;
+  <div class="card"><h3 style="margin-top:0">⛽ Nível de combustível ${n === "dev" ? "na devolução" : "na saída"}</h3>${n === "dev" && ref ? `<p class="meta">Na saída: <b>${(COMB.find(c => c[0] === S.dev.r.vistoria.comb) || [, "—"])[1]}</b></p>` : ""}<div class="comb">${COMB.map(([k, nm, pc]) => `<button class="${vi.comb === k ? "on" : ""}" onclick="VI('${n}').comb='${k}';redesenha('${n}')"><i style="--n:${pc}%"></i>${nm}</button>`).join("")}</div></div>`;
 }
-function marcaItem(k, st){ const x = S.f.vist.itens[k] = S.f.vist.itens[k] || {}; x.st = st; rascunho(); const y = scrollY; telaNovo(); scrollTo(0, y); }
-function tudoOk(){ ITENS.forEach(it => { if (!(S.f.vist.itens[it.k] || {}).st) S.f.vist.itens[it.k] = {st:"ok"}; }); rascunho(); telaNovo(); }
-async function fotoItem(k){ const d = await pegaFoto("Avaria: " + ITENS.find(i => i.k === k).n); if (!d) return; S.f.vist.itens[k].foto = d; const y = scrollY; telaNovo(); scrollTo(0, y); }
+function passoVistoria(){ return vistoriaHTML("novo"); }
+function marcaItem(n, k, st){ const x = VI(n).itens[k] = VI(n).itens[k] || {}; x.st = st; redesenha(n); }
+function tudoOk(n){ ITENS.forEach(it => { if (!(VI(n).itens[it.k] || {}).st) VI(n).itens[it.k] = {st:"ok"}; }); redesenha(n); }
+async function fotoItem(n, k, gal){ const d = await pegaFoto("Avaria: " + ITENS.find(i => i.k === k).n, gal, n === "dev" ? S.dev.r.veiculo.placa : null); if (!d) return; VI(n).itens[k].foto = d; redesenha(n); }
+function faltaVistoria(n, ref){
+  const vi = VI(n), falta = ITENS.filter(it => !(vi.itens[it.k] || {}).st);
+  if (falta.length) { const el = document.getElementById(`vi-${n}-${falta[0].k}`); if (el) el.scrollIntoView({behavior:"smooth", block:"center"}); return "Marque " + falta[0].n + " (faltam " + falta.length + ")."; }
+  const semObs = ITENS.find(it => vi.itens[it.k].st === "av" && !String(vi.itens[it.k].obs || "").trim()); if (semObs) return "Descreva a avaria em: " + semObs.n + ".";
+  if (ref) { const semFoto = ITENS.find(it => novaAvaria(vi.itens[it.k], ref[it.k]) && !vi.itens[it.k].foto); if (semFoto) return "Tire a foto da avaria nova em: " + semFoto.n + "."; }
+  if (!vi.comb) return "Marque o nível de combustível.";
+  return "";
+}
 
 /* ---------- fotos (comprime e carimba data/hora + placa) ---------- */
-function pegaFoto(rotulo, galeria, placa){
+/* abre a câmera ou a galeria. O campo fica dentro da página até a foto voltar (sem isso alguns celulares perdem a foto) */
+function abreArquivo(o = {}){
   return new Promise(res => {
-    const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; if (!galeria) i.capture = "environment";
-    i.onchange = async () => { const f = i.files && i.files[0]; if (!f) return res(null); try { res(await comprime(f, rotulo, placa != null ? placa : (S.f && S.f.veiculo.placa))); } catch (e) { toast("Não consegui abrir a foto."); res(null); } };
+    $$("input.pegaFoto").forEach(x => x.parentNode && x.parentNode.removeChild(x));
+    const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.className = "pegaFoto";
+    if (o.camera) i.setAttribute("capture", "environment"); if (o.varias) i.multiple = true;
+    i.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0";
+    document.body.appendChild(i);
+    let feito = false; const fim = v => { if (feito) return; feito = true; setTimeout(() => { if (i.parentNode) i.parentNode.removeChild(i); }, 800); res(v); };
+    i.addEventListener("change", () => fim([...(i.files || [])]));
+    i.addEventListener("cancel", () => fim([]));
     i.click();
   });
 }
-function comprime(file, rotulo, placa){
+async function pegaFoto(rotulo, galeria, placa){
+  const [f] = await abreArquivo({camera:!galeria}); if (!f) return null;
+  carregando(true, "Preparando a foto…");
+  try { return await comprime(f, rotulo, placa != null ? placa : (S.f && S.f.veiculo.placa), galeria); }
+  catch (e) { console.error(e); toast("Não consegui abrir esta foto. Tente de novo ou escolha da galeria (🖼️)."); return null; }
+  finally { carregando(false); }
+}
+function comprime(file, rotulo, placa, galeria){
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
       const max = 1280, s = Math.min(1, max / Math.max(img.width, img.height)), w = Math.round(img.width * s), h = Math.round(img.height * s);
       const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.drawImage(img, 0, 0, w, h);
-      const tx = `${dhBR(new Date())} · ${placa || ""} · ${rotulo || ""}`, fs = Math.max(14, Math.round(w / 48));
+      const tx = `${dhBR(new Date())} · ${placa || ""} · ${rotulo || ""}${galeria ? ` · da galeria (arquivo de ${dhBR(file.lastModified || Date.now())})` : ""}`, fs = Math.max(14, Math.round(w / 48));
       x.font = `bold ${fs}px Arial`; const tw = x.measureText(tx).width; x.fillStyle = "rgba(0,0,0,.6)"; x.fillRect(0, h - fs * 1.9, Math.min(w, tw + fs * 1.4), fs * 1.9); x.fillStyle = "#ffd400"; x.fillText(tx, fs * .7, h - fs * .6);
       URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", .72));
     };
-    img.onerror = rej; img.src = url;
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("formato")); }; img.src = url;
   });
 }
-function passoFotos(){
-  const F = S.f.fotos, n = FOTOS_OBR.filter(x => F[x.k]).length;
-  return `<div class="ban">Tire as <b>5 fotos obrigatórias</b> de longe, pegando a parte inteira do carro. Depois, se quiser, tire mais fotos de detalhes. A data, hora e placa ficam gravadas na foto. <b>${n}/5</b></div>
-  <div class="fotos">${FOTOS_OBR.map(x => `<div class="slot ${F[x.k] ? "tem" : ""}" onclick="fotoSlot('${x.k}')">${x.v ? `<img class="guia ${x.esp ? "espelho" : ""}" src="${VISTAS[x.v].src}" alt="">` : ""}${F[x.k] ? `<img class="foto" src="${F[x.k]}" alt=""><button class="x" onclick="event.stopPropagation();delete S.f.fotos['${x.k}'];telaNovo()">✕</button>` : `<span class="cam">${x.ic || "📷"}</span><span class="ob">obrigatória</span>`}<span class="lb">${F[x.k] ? "✅ " : "📷 "}${x.n}</span></div>`).join("")}
-  ${S.f.extras.map((d, i) => `<div class="slot tem"><img class="foto" src="${d.d}" alt=""><button class="x" onclick="S.f.extras.splice(${i},1);telaNovo()">✕</button><span class="lb">🔎 ${esc(d.n)}</span></div>`).join("")}
-  ${S.f.extras.length < 8 ? `<div class="slot" onclick="fotoExtra()"><span class="cam">➕</span><span class="lb">Mais um detalhe</span></div>` : ""}</div>`;
+const FT = n => n === "dev" ? S.dev : S.f;
+function fotosHTML(n){
+  const A = FT(n), F = A.fotos, q = FOTOS_OBR.filter(x => F[x.k]).length;
+  return `<div class="ban">Tire as <b>5 fotos obrigatórias</b> de longe, pegando a parte inteira do carro. A data, hora e placa ficam gravadas na foto. Se a câmera não abrir, toque em 🖼️ para escolher da galeria. <b>${q}/5</b></div>
+  <div class="fotos">${FOTOS_OBR.map(x => `<div class="slot ${F[x.k] ? "tem" : ""}" onclick="fotoSlot('${n}','${x.k}')">${x.v ? `<img class="guia" src="${VISTAS[x.v].src}" alt="">` : ""}${F[x.k] ? `<img class="foto" src="${F[x.k]}" alt=""><button class="x" onclick="event.stopPropagation();delete FT('${n}').fotos['${x.k}'];redesenha('${n}')">✕</button>` : `<span class="cam">${x.ic || "📷"}</span><span class="ob">obrigatória</span><button class="x gal" onclick="event.stopPropagation();fotoSlot('${n}','${x.k}',true)" title="Escolher da galeria">🖼️</button>`}<span class="lb">${F[x.k] ? "✅ " : "📷 "}${x.n}</span></div>`).join("")}
+  ${A.extras.map((d, i) => `<div class="slot tem"><img class="foto" src="${d.d}" alt=""><button class="x" onclick="FT('${n}').extras.splice(${i},1);redesenha('${n}')">✕</button><input class="lbin" value="${esc(d.n)}" onclick="event.stopPropagation()" oninput="FT('${n}').extras[${i}].n=this.value;${n === "dev" ? "rascDev()" : "rascunho()"}" placeholder="O que mostra?"></div>`).join("")}
+  ${A.extras.length < 8 ? `<div class="slot" onclick="fotoExtra('${n}')"><span class="cam">➕</span><button class="x gal" onclick="event.stopPropagation();fotoExtra('${n}',true)" title="Escolher da galeria">🖼️</button><span class="lb">Mais um detalhe</span></div>` : ""}</div>`;
 }
-async function fotoSlot(k){ const x = FOTOS_OBR.find(f => f.k === k); const d = await pegaFoto(x.n); if (d) { S.f.fotos[k] = d; telaNovo(); } }
-async function fotoExtra(){ const n = prompt("O que mostra esta foto? (ex.: risco na porta, pneu, banco)", "Detalhe") ; if (n === null) return; const d = await pegaFoto(n || "Detalhe"); if (d) { S.f.extras.push({n:n || "Detalhe", d}); telaNovo(); } }
+function passoFotos(){ return fotosHTML("novo"); }
+async function fotoSlot(n, k, gal){ const x = FOTOS_OBR.find(f => f.k === k); const d = await pegaFoto(x.n + (n === "dev" ? " (devolução)" : ""), gal, n === "dev" ? S.dev.r.veiculo.placa : null); if (d) { FT(n).fotos[k] = d; redesenha(n); } }
+async function fotoExtra(n, gal){ const d = await pegaFoto("Detalhe" + (n === "dev" ? " (devolução)" : ""), gal, n === "dev" ? S.dev.r.veiculo.placa : null); if (d) { FT(n).extras.push({n:"Detalhe " + (FT(n).extras.length + 1), d}); redesenha(n); toast("Escreva embaixo da foto o que ela mostra."); } }
 function passoTermo(){
   return `<div class="card"><h3 style="margin-top:0">📜 Termo de empréstimo · leia com o cliente</h3><div class="termo">${clausulasHTML()}</div>
   <label class="aceite"><input type="checkbox" ${S.f.aceite ? "checked" : ""} onchange="S.f.aceite=this.checked;rascunho()"><span>Eu, <u>${esc(S.f.cliente.nome || "cliente")}</u>, li e concordo com todas as cláusulas deste termo, recebi o veículo nas condições conferidas na vistoria e vou devolvê-lo até o horário limite.</span></label></div>`;
 }
 function passoAssin(){
   const c = S.f.cliente, v = S.f.veiculo;
-  return `<div class="card"><h3 style="margin-top:0">📋 Resumo</h3><dl class="dl"><dt>Cliente</dt><dd>${esc(c.nome)} · CPF ${esc(c.cpf)}</dd><dt>Veículo</dt><dd>${esc(v.modelo)} · ${esc(v.placa)} · KM ${esc(v.km_saida)}</dd><dt>Destino</dt><dd>${esc(v.destino)}</dd><dt>Vistoria</dt><dd>${resumoVist(S.f.vist)}</dd><dt>Fotos</dt><dd>${Object.keys(S.f.fotos).length + S.f.extras.length}</dd></dl>
+  return `<div class="card"><h3 style="margin-top:0">📋 Resumo</h3><dl class="dl"><dt>Cliente</dt><dd>${esc(c.nome || "—")} · CPF ${esc(c.cpf)}</dd><dt>Veículo</dt><dd>${esc(v.modelo)} · ${esc(v.placa)} · KM ${esc(v.km_saida)}</dd><dt>Destino</dt><dd>${esc(v.destino)}</dd><dt>Vistoria</dt><dd>${resumoVist(S.f.vist)}</dd><dt>Fotos</dt><dd>${Object.keys(S.f.fotos).length + S.f.extras.length}</dd></dl>
   <label class="f" style="margin-top:12px">Local<input class="inp" value="${esc(S.f.local)}" oninput="S.f.local=this.value;rascunho()"></label></div>
   <div class="card"><h3 style="margin-top:0">✍️ Assinatura do motorista</h3><p class="meta">O cliente assina com o dedo dentro do quadro.</p><div class="sig" id="sgM"><canvas></canvas><div class="lin"></div><span class="lbl">ASSINATURA MOTORISTA · ${esc(c.nome)}</span><button class="btn sm lp" onclick="limpaSig('m')">🧽 Limpar</button></div></div>
   <div class="card"><h3 style="margin-top:0">✍️ Assinatura do funcionário</h3>
@@ -747,11 +797,11 @@ function padAssin(k, box, alvo){
   const pt = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   cv.onpointerdown = e => { des = true; last = pt(e); cv.setPointerCapture(e.pointerId); };
   cv.onpointermove = e => { if (!des) return; const p = pt(e); x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p; st.tracos++; };
-  cv.onpointerup = cv.onpointercancel = () => { if (!des) return; des = false; if (st.tracos > 8) { alvo.sig[k] = exportaSig(cv); box.classList.add("feito"); } };
+  cv.onpointerup = cv.onpointercancel = () => { if (!des) return; des = false; if (st.tracos > 8) { alvo.sig[k] = exportaSig(cv); box.classList.add("feito"); alvo === S.dev ? rascDev() : rascunho(); } };
   if (alvo.sig[k]) { const im = new Image(); im.onload = () => x.drawImage(im, 0, 0, r.width, r.height); im.src = alvo.sig[k]; box.classList.add("feito"); st.tracos = 99; }
 }
 function exportaSig(cv){ const o = document.createElement("canvas"); o.width = 600; o.height = 220; const x = o.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 600, 220); x.drawImage(cv, 0, 0, 600, 220); return o.toDataURL("image/png"); }
-function limpaSig(k){ const s = SIG[k]; if (!s) return; const r = s.cv.getBoundingClientRect(); s.x.clearRect(0, 0, r.width, r.height); s.tracos = 0; delete s.alvo.sig[k]; s.box.classList.remove("feito"); }
+function limpaSig(k){ const s = SIG[k]; if (!s) return; const r = s.cv.getBoundingClientRect(); s.x.clearRect(0, 0, r.width, r.height); s.tracos = 0; delete s.alvo.sig[k]; s.box.classList.remove("feito"); s.alvo === S.dev ? rascDev() : rascunho(); }
 
 /* ---------- finalizar: envia fotos, grava e mostra o documento ---------- */
 async function subirFoto(dataUrl, nome, id){
@@ -780,7 +830,7 @@ async function finalizar(){
       assinaturas:{motorista:f.sig.m, funcionario:f.sig.f, funcionario_nome:f.func_nome.trim(), funcionario_login:S.perfil.login},
       local_data:`${f.local || ""}, ${dBR(agora)}`};
     await api("POST", "/rest/v1/cv_emprestimos", row, {prefer:"return=minimal"});
-    LS.del(K.rasc); carregando(false);
+    IDB.del("novo"); if (f.filaId) await fimFila(f.filaId, "atendido", f.id); carregando(false);
     const salvo = {...row, criado_em:agora.toISOString(), _local:{fotos:Object.fromEntries(lista.map((x, i) => [fotos[i].path, x.d]))}};
     S.f = null; S.view = "inicio"; await carregaAbertos(); render();
     telaSucesso(salvo);
@@ -789,7 +839,7 @@ async function finalizar(){
 function telaSucesso(r){
   S.ultimo = r;
   openSheet(`<div style="text-align:center;padding:10px 0"><div style="font-size:64px">✅</div><h2 style="margin:6px 0">Empréstimo registrado!</h2>
-    <p class="meta">${esc(r.cliente.nome)} · ${esc(r.veiculo.modelo)} ${esc(r.veiculo.placa)}<br>Devolver até <b>${hBR(r.veiculo.limite)}</b></p>
+    <p class="meta">${esc(nomeCli(r.cliente))} · ${esc(r.veiculo.modelo)} ${esc(r.veiculo.placa)}<br>Devolver até <b>${hBR(r.veiculo.limite)}</b></p>
     <button class="btn pri full" onclick="baixarDoc(S.ultimo)">⬇️ BAIXAR DOCUMENTO (PDF)</button>
     <button class="btn full" style="margin-top:10px" onclick="closeSheet()">Concluir</button></div>`);
 }
@@ -797,55 +847,117 @@ function telaSucesso(r){
 /* ================= devolução ================= */
 function listaDevolucao(){
   const ab = S.abertos || [];
-  openSheet(`<h2>↩️ Devolução do carro</h2><p class="meta">Escolha o empréstimo que está voltando.</p>${ab.length ? ab.map(r => `<div class="item" onclick="devolver('${r.id}')"><div class="av">🚗</div><div class="tx"><b>${esc(r.cliente.nome)}</b><small>${esc(r.veiculo.placa)} · saiu ${dhBR(r.criado_em)}</small><div data-lim="${limiteDe(r).toISOString()}">${cronoTx(limiteDe(r))}</div></div></div>`).join("") : `<p class="meta">Nenhum carro emprestado agora.</p>`}`);
+  openSheet(`<h2>↩️ Devolução do carro</h2><p class="meta">Escolha o empréstimo que está voltando.</p>${ab.length ? ab.map(r => `<div class="item" onclick="devolver('${r.id}')"><div class="av">🚗</div><div class="tx"><b>${esc(nomeCli(r.cliente))}</b><small>${esc(r.veiculo.placa)} · saiu ${dhBR(r.criado_em)}</small><div data-lim="${limiteDe(r).toISOString()}">${cronoTx(limiteDe(r))}</div></div></div>`).join("") : `<p class="meta">Nenhum carro emprestado agora.</p>`}`);
 }
-function devolver(id){
+async function devolver(id){
   const r = (S.abertos || []).find(x => x.id === id); if (!r) return toast("Empréstimo não encontrado. Atualize a tela.");
-  S.dev = {id, r, cond:"", obs:"", km:"", fotos:[], func_nome:LS.get(K.func, ""), sig:{}};
-  telaDev();
+  closeSheet();
+  const g = await IDB.get("dev-" + id);
+  S.dev = g && g.d ? {...g.d, r} : {id, r, km:"", obs:"", vist:{itens:{}, comb:""}, fotos:{}, extras:[], func_nome:LS.get(K.func, ""), sig:{}};
+  if (g && g.d) toast("Continuando a devolução de onde parou.");
+  S.view = "dev"; render(); scrollTo(0, 0);
 }
 function telaDev(){
-  const d = S.dev, r = d.r, lim = limiteDe(r), atr = Math.max(0, Math.round((Date.now() - lim) / 60000));
-  openSheet(`<h2>↩️ Devolução · ${esc(r.cliente.nome)}</h2><p class="meta">${esc(r.veiculo.modelo)} · ${esc(r.veiculo.placa)} · saiu ${dhBR(r.criado_em)} com KM ${esc(r.veiculo.km_saida)}</p>${avisosHTML(r)}
-    ${atr ? `<div class="ban crit">🔴 Devolvido com <b>${Math.floor(atr / 60)}h${pad(atr % 60)} de atraso</b>. Cláusula 8ª: multa de R$ 2.000,00 + R$ 25,00 por hora excedida (${brl(2000 + Math.ceil(atr / 60) * 25)} até agora).</div>` : `<div class="ban okb">✅ Dentro do prazo (limite ${hBR(lim)}).</div>`}
-    <div class="grid2"><label class="f">KM de chegada <span style="color:var(--red)">*</span><input class="inp" id="dKm" inputmode="numeric" value="${esc(d.km)}" oninput="this.value=MASK.km(this.value);S.dev.km=this.value"></label><label class="f">Hora de chegada<input class="inp" value="${hBR(new Date())}" disabled></label></div>
-    <h3>O carro voltou nas mesmas condições?</h3>
-    <div class="opt"><button class="${d.cond === "ok" ? "sel-ok" : ""}" onclick="S.dev.cond='ok';telaDev()">✅ Sim, sem avaria nova</button><button class="${d.cond === "av" ? "sel-av" : ""}" onclick="S.dev.cond='av';telaDev()">⚠️ Tem avaria nova</button></div>
-    <label class="f" style="margin-top:10px">Observação ${d.cond === "av" ? '<span style="color:var(--red)">* descreva a avaria</span>' : ""}<textarea class="inp" oninput="S.dev.obs=this.value">${esc(d.obs)}</textarea></label>
-    <h3>📷 Fotos da devolução ${d.cond === "av" ? '<span style="color:var(--red)">(obrigatória)</span>' : "(opcional)"}</h3>
-    <div class="fotos">${d.fotos.map((x, i) => `<div class="slot tem"><img class="foto" src="${x.d}"><button class="x" onclick="S.dev.fotos.splice(${i},1);telaDev()">✕</button><span class="lb">${esc(x.n)}</span></div>`).join("")}${d.fotos.length < 6 ? `<div class="slot" onclick="fotoDev()"><span class="cam">📷</span><span class="lb">Adicionar foto</span></div>` : ""}</div>
-    <label class="f" style="margin-top:12px">Funcionário que recebeu <span style="color:var(--red)">*</span><input class="inp" id="dFunc" value="${esc(d.func_nome)}" oninput="S.dev.func_nome=this.value;LS.set(K.func,this.value)"></label>
-    <div class="sig" id="sgD" style="margin-top:10px"><canvas></canvas><div class="lin"></div><span class="lbl">ASSINATURA FUNCIONÁRIO (RECEBIMENTO)</span><button class="btn sm lp" onclick="limpaSigDev()">🧽 Limpar</button></div>
-    <button class="btn ok full" style="margin-top:14px" id="btDev" onclick="confirmaDev()">✅ CONFIRMAR DEVOLUÇÃO</button>`);
-  padAssin("d", $("#sgD"), S.dev);
+  const d = S.dev, r = d.r, lim = limiteDe(r), atr = Math.max(0, Math.round((Date.now() - lim) / 60000)), ref = (r.vistoria || {}).itens || {};
+  const novas = ITENS.filter(it => novaAvaria(d.vist.itens[it.k], ref[it.k]));
+  $("#app").innerHTML = `<div class="fade"><div class="stepTit"><b>↩️</b><div><h2>Devolução do carro</h2><p class="meta" style="margin:0">${esc(r.cliente.nome || "")} · ${esc(r.veiculo.modelo)} ${esc(r.veiculo.placa)}</p></div><div style="flex:1"></div><button class="btn sm" onclick="saiDev()">✕ Sair</button></div>
+    <div class="card"><p class="meta" style="margin:0 0 6px">Saiu ${dhBR(r.criado_em)} com KM <b>${esc(r.veiculo.km_saida)}</b> · limite ${hBR(lim)}</p>${avisosHTML(r)}
+    ${atr ? `<div class="ban crit">🔴 <b>${Math.floor(atr / 60)}h${pad(atr % 60)} de atraso</b>. Cláusula 8ª: multa de R$ 2.000,00 + R$ 25,00 por hora excedida.</div>` : `<div class="ban okb">✅ Dentro do prazo.</div>`}
+    <div class="grid2"><label class="f">KM de chegada <span style="color:var(--red)">*</span><input class="inp" id="dKm" inputmode="numeric" value="${esc(d.km)}" oninput="this.value=MASK.km(this.value);S.dev.km=this.value;rascDev()"></label><label class="f">Hora de chegada<input class="inp" value="${hBR(new Date())}" disabled></label></div></div>
+    <h3>🔎 Vistoria na devolução</h3>${vistoriaHTML("dev", ref)}
+    <h3>📷 Fotos da devolução</h3>${fotosHTML("dev")}
+    <div class="card" style="margin-top:14px">${novas.length ? `<div class="ban crit">🆕 ${novas.length} avaria(s) nova(s): ${novas.map(it => esc(it.n)).join(", ")}</div>` : ""}
+    <label class="f">Observação da devolução<textarea class="inp" oninput="S.dev.obs=this.value;rascDev()">${esc(d.obs)}</textarea></label></div>
+    <div class="card"><h3 style="margin-top:0">✍️ Assinatura do motorista (devolução)</h3><div class="sig" id="sgDM"><canvas></canvas><div class="lin"></div><span class="lbl">ASSINATURA MOTORISTA · ${esc(r.cliente.nome || "")}</span><button class="btn sm lp" onclick="limpaSig('dm')">🧽 Limpar</button></div></div>
+    <div class="card"><h3 style="margin-top:0">✍️ Assinatura do funcionário que recebeu</h3><label class="f">Nome do funcionário <span style="color:var(--red)">*</span><input class="inp" id="dFunc" value="${esc(d.func_nome)}" oninput="S.dev.func_nome=this.value;LS.set(K.func,this.value);rascDev()"></label>
+    <div class="sig" id="sgDF" style="margin-top:10px"><canvas></canvas><div class="lin"></div><span class="lbl">ASSINATURA FUNCIONÁRIO</span><button class="btn sm lp" onclick="limpaSig('df')">🧽 Limpar</button></div></div>
+    <div class="nav"><button class="btn ok" id="btDev" onclick="confirmaDev()">✅ CONFIRMAR DEVOLUÇÃO</button></div></div>`;
+  padAssin("dm", $("#sgDM"), S.dev); padAssin("df", $("#sgDF"), S.dev);
 }
-function limpaSigDev(){ limpaSig("d"); }
-async function fotoDev(){ const d = await pegaFoto("Devolução", false, S.dev.r.veiculo.placa); if (d) { S.dev.fotos.push({n:"Devolução " + (S.dev.fotos.length + 1), d}); telaDev(); } }
+function saiDev(){ S.dev = null; S.view = "inicio"; render(); toast("A devolução ficou guardada neste aparelho para continuar depois."); }
 async function confirmaDev(){
-  const d = S.dev, r = d.r;
-  if (!d.km) return toast("Digite o KM de chegada.");
+  const d = S.dev, r = d.r, ref = (r.vistoria || {}).itens || {};
+  if (!d.km) { $("#dKm").classList.add("err"); $("#dKm").scrollIntoView({block:"center"}); return toast("Digite o KM de chegada."); }
   if (+d.km < +(r.veiculo.km_saida || 0)) return toast("O KM de chegada é menor que o de saída (" + r.veiculo.km_saida + "). Confira.");
-  if (!d.cond) return toast("Marque se o carro voltou nas mesmas condições.");
-  if (d.cond === "av" && !d.obs.trim()) return toast("Descreva a avaria nova.");
-  if (d.cond === "av" && !d.fotos.length) return toast("Tire pelo menos 1 foto da avaria.");
-  if (!d.func_nome.trim()) return toast("Digite o nome de quem recebeu.");
-  if (!d.sig.d) return toast("Falta a assinatura do funcionário.");
+  const ev = faltaVistoria("dev", ref); if (ev) return toast(ev);
+  const ff = FOTOS_OBR.filter(x => !d.fotos[x.k]); if (ff.length) return toast("Falta a foto: " + ff.map(x => x.n).join(", ") + ".");
+  if (!d.sig.dm) return toast("Falta a assinatura do motorista.");
+  if (!String(d.func_nome || "").trim()) return toast("Digite o nome de quem recebeu.");
+  if (!d.sig.df) return toast("Falta a assinatura do funcionário.");
+  if (!navigator.onLine) return toast("Sem internet. Conecte e toque de novo (nada foi perdido).");
   $("#btDev").disabled = true;
   try {
-    const fotos = [];
-    for (let i = 0; i < d.fotos.length; i++) { carregando(true, `Enviando foto ${i + 1} de ${d.fotos.length}…`); fotos.push({tipo:"devolucao", nome:d.fotos[i].n, path:await subirFoto(d.fotos[i].d, "devolucao", r.id)}); }
+    const lista = [...FOTOS_OBR.map(x => ({tipo:"dev-" + x.k, nome:x.n + " (devolução)", d:d.fotos[x.k]})), ...d.extras.map(x => ({tipo:"dev-extra", nome:x.n + " (devolução)", d:x.d})), ...ITENS.filter(it => (d.vist.itens[it.k] || {}).foto).map(it => ({tipo:"dev-avaria", item:it.k, nome:"Avaria na devolução: " + it.n, d:d.vist.itens[it.k].foto}))];
+    const fotos = []; d._paths = d._paths || {};
+    for (let i = 0; i < lista.length; i++) { carregando(true, `Enviando foto ${i + 1} de ${lista.length}…`); const {d:dd, ...resto} = lista[i], ch = resto.tipo + (resto.item || "") + i; d._paths[ch] = d._paths[ch] || await subirFoto(dd, resto.tipo + (resto.item ? "-" + resto.item : ""), r.id); fotos.push({...resto, path:d._paths[ch]}); }
     carregando(true, "Salvando…");
-    const lim = limiteDe(r); let atr = Math.max(0, Math.round((Date.now() - lim) / 60000));
-    const atrB = await rpc("cv_devolver", {p_id:r.id, p_dados:{km:d.km, hora:hBR(new Date()), condicao:d.cond, obs:d.obs, fotos, funcionario_nome:d.func_nome.trim(), funcionario_login:S.perfil.login, assinatura:d.sig.d, atraso_min:atr, km_rodados:+d.km - +(r.veiculo.km_saida || 0)}});
-    if (typeof atrB === "number") atr = atrB;
+    const novas = ITENS.filter(it => novaAvaria(d.vist.itens[it.k], ref[it.k])), cond = novas.length ? "av" : "ok";
+    const vistoria = {itens:Object.fromEntries(Object.entries(d.vist.itens).map(([k, x]) => [k, {st:x.st, obs:x.obs || ""}])), comb:d.vist.comb};
+    const dados = {km:d.km, hora:hBR(new Date()), condicao:cond, novas:novas.map(it => it.k), obs:d.obs, vistoria, fotos, funcionario_nome:d.func_nome.trim(), funcionario_login:S.perfil.login, assinatura:d.sig.df, assinatura_motorista:d.sig.dm, km_rodados:+d.km - +(r.veiculo.km_saida || 0)};
+    let atr = Math.max(0, Math.round((Date.now() - limiteDe(r)) / 60000));
+    const atrB = await rpc("cv_devolver", {p_id:r.id, p_dados:dados}); if (typeof atrB === "number") atr = atrB;
+    IDB.del("dev-" + r.id);
     let hist = null; try { hist = await rpc("cv_historico", {p_cpf:so(r.cliente.cpf)}); } catch (e) {}
     const mot = hist && hist.motorista;
     carregando(false); toast("✅ Devolução registrada.");
-    const salvo = {...r, status:"devolvido", devolvido_em:new Date().toISOString(), devolucao:{km:d.km, hora:hBR(new Date()), condicao:d.cond, obs:d.obs, fotos, funcionario_nome:d.func_nome, assinatura:d.sig.d, atraso_min:atr, em:new Date().toISOString()}, _local:{fotos:Object.fromEntries(fotos.map((x, i) => [x.path, d.fotos[i].d]))}};
-    S.dev = null; await carregaAbertos(); render(); S.ultimo = salvo;
-    openSheet(`<div style="text-align:center;padding:10px 0"><div style="font-size:64px">🏁</div><h2>Carro devolvido!</h2><p class="meta">${esc(r.cliente.nome)} · ${esc(r.veiculo.placa)} · ${+d.km - +(r.veiculo.km_saida || 0)} km rodados${atr ? ` · <b style="color:var(--bad)">${atr} min de atraso</b>` : ""}</p>${mot && mot.atrasos ? `<div class="ban ${mot.atrasos >= 3 ? "crit" : ""}" style="text-align:left">📊 Este motorista já atrasou <b>${mot.atrasos} vez${mot.atrasos > 1 ? "es" : ""}</b>.${penalPendente(mot) ? `<button class="btn pri full" style="margin-top:8px" onclick="formPenalidade('${esc(r.cliente.cpf)}','${esc(String(r.cliente.nome).replace(/'/g, ""))}')">⚖️ APLICAR PENALIDADE AGORA</button>` : mot.atrasos < 3 ? " Com 3 atrasos ele será penalizado." : ""}</div>` : ""}<button class="btn pri full" onclick="baixarDoc(S.ultimo)">⬇️ BAIXAR DOCUMENTO COMPLETO (PDF)</button><button class="btn full" style="margin-top:10px" onclick="closeSheet()">Concluir</button></div>`);
-  } catch (e) { console.error(e); carregando(false); $("#btDev").disabled = false; toast("Não salvou: " + e.message); }
+    const salvo = {...r, status:"devolvido", devolvido_em:new Date().toISOString(), devolucao:{...dados, atraso_min:atr, em:new Date().toISOString()}, _local:{fotos:{...((r._local || {}).fotos || {}), ...Object.fromEntries(lista.map((x, i) => [fotos[i].path, x.d]))}}};
+    S.dev = null; S.view = "inicio"; await carregaAbertos(); await carregaFila(); render(); S.ultimo = salvo;
+    const prox = (S.fila || [])[0];
+    openSheet(`<div style="text-align:center;padding:10px 0"><div style="font-size:64px">🏁</div><h2>Carro devolvido!</h2><p class="meta">${esc(r.cliente.nome || "")} · ${esc(r.veiculo.placa)} · ${dados.km_rodados} km rodados${atr ? ` · <b style="color:var(--bad)">${atr} min de atraso</b>` : ""}</p>
+      ${novas.length ? `<div class="ban crit" style="text-align:left">🆕 Avaria nova: ${novas.map(it => esc(it.n)).join(", ")}</div>` : ""}
+      ${mot && mot.atrasos ? `<div class="ban ${mot.atrasos >= 3 ? "crit" : ""}" style="text-align:left">📊 Este motorista já atrasou <b>${mot.atrasos} vez${mot.atrasos > 1 ? "es" : ""}</b>.${penalPendente(mot) ? `<button class="btn pri full" style="margin-top:8px" onclick="formPenalidade('${esc(r.cliente.cpf)}','${esc(String(r.cliente.nome || "").replace(/'/g, ""))}')">⚖️ APLICAR PENALIDADE AGORA</button>` : mot.atrasos < 3 ? " Com 3 atrasos ele será penalizado." : ""}</div>` : ""}
+      ${prox ? `<div class="ban okb" style="text-align:left">⏳ <b>Próximo da fila:</b> CPF ${esc(prox.cpf || "")}${prox.nome ? " · " + esc(prox.nome) : ""}${prox.celular ? " · " + esc(prox.celular) : ""}<div class="row" style="margin-top:8px">${prox.celular ? `<a class="btn sm" href="${waFila(prox)}" target="_blank" rel="noopener">💬 Avisar no WhatsApp</a>` : ""}<button class="btn sm" onclick="closeSheet();atendeFila('${prox.id}')">🪪 Fazer o checklist</button></div></div>` : ""}
+      <button class="btn pri full" onclick="baixarDoc(S.ultimo)">⬇️ BAIXAR DOCUMENTO COMPLETO (PDF)</button><button class="btn full" style="margin-top:10px" onclick="closeSheet()">Concluir</button></div>`);
+  } catch (e) { console.error(e); carregando(false); $("#btDev").disabled = false; toast("Não salvou: " + e.message + ". Toque de novo (nada foi perdido)."); }
 }
+
+/* ================= fila de espera do carro ================= */
+async function carregaFila(){
+  S.fila = await api("GET", "/rest/v1/cv_fila?select=*&status=eq.aguardando&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.asc").catch(e => { if (/cv_fila|relation|schema/i.test(e.message)) S.semFila = true; return []; }) || [];
+}
+const waFila = x => `https://wa.me/55${so(x.celular)}?text=${encodeURIComponent(`Olá${x.nome ? ", " + x.nome.split(" ")[0] : ""}! Aqui é do Posto Aldo. O carro está liberado para você. Pode vir buscar. 🚗`)}`;
+function previsaoFila(i){
+  const prazo = (S.cfg.prazo_min || 60) * 60000, now = Date.now(), n = Math.max(1, (S.cfg.veiculos || []).length), ab = (S.abertos || []).map(r => limiteDe(r).getTime()).sort((a, b) => a - b);
+  const slots = Array.from({length:n}, (_, k) => k < ab.length ? Math.max(now, ab[k]) : now); let t = now;
+  for (let j = 0; j <= i; j++) { slots.sort((a, b) => a - b); t = slots[0]; slots[0] = t + prazo; }
+  return t;
+}
+function filaHTML(){
+  const F = S.fila || []; if (!F.length && !S.semFila) return "";
+  return `<div class="card fade"><h2>⏳ Fila de espera</h2>${S.semFila ? `<div class="ban crit">Rode de novo o SQL 08 no Supabase para ativar a fila.</div>` : `<p class="meta">Ordem de chegada. <b>Toque no CPF</b> para fazer o checklist. A previsão considera o prazo de ${S.cfg.prazo_min || 60} min.</p>`}
+  ${F.map((x, i) => { const pv = previsaoFila(i), ag = Math.round((Date.now() - new Date(x.criado_em)) / 60000); return `<div class="item" onclick="atendeFila('${x.id}')" title="Fazer o checklist"><div class="av" style="background:#0e3a4a">${i + 1}º</div><div class="tx"><b>🪪 ${esc(x.cpf || "")}</b>${x.nome ? `<small style="display:block">${esc(x.nome)}</small>` : ""}<small>esperando há ${ag < 60 ? ag + " min" : Math.floor(ag / 60) + "h" + pad(ag % 60)}${x.destino ? " · " + esc(x.destino) : ""}</small><div style="font-size:13px;font-weight:800;color:${pv <= Date.now() ? "var(--ok)" : "#0e7490"}">${pv <= Date.now() ? "✅ carro livre agora" : "🕐 previsão ~" + hBR(pv)}</div></div>
+    <div style="display:flex;flex-direction:column;gap:6px">${x.celular ? `<a class="btn sm" href="${waFila(x)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Avisar no WhatsApp">💬</a>` : ""}<button class="btn sm" onclick="event.stopPropagation();desisteFila('${x.id}')" title="Saiu da fila">✕</button></div></div>`; }).join("")}</div>`;
+}
+function formFila(){
+  if (S.semFila) return toast("Rode de novo o SQL 08 no Supabase para ativar a fila.");
+  S.ff = {cpf:"", h:null};
+  openSheet(`<h2>⏳ Fila de espera</h2><p class="meta">${(S.abertos || []).length ? `O carro está na rua. Na fila agora: ${(S.fila || []).length}.` : "O carro está livre agora."} Digite só o CPF do motorista. Quando chegar a vez, toque no CPF na fila para fazer o checklist.</p>
+    <label class="f">CPF do motorista <span style="color:var(--red)">*</span><input class="inp" id="fCpf" inputmode="numeric" placeholder="000.000.000-00" oninput="this.value=MASK.cpf(this.value);S.ff.cpf=this.value;S.ff.h=null;$('#histFila').innerHTML='';if(cpfOk(this.value))histFila(this.value)" style="font-size:22px;letter-spacing:.04em"></label>
+    <div id="histFila"></div>
+    <button class="btn pri full" style="margin-top:12px" id="btFila" onclick="salvaFila()">⏳ COLOCAR NA FILA</button>
+    ${(S.abertos || []).length ? "" : `<button class="btn full" style="margin-top:8px" onclick="closeSheet();novo()">📝 Carro livre: fazer o checklist agora</button>`}`);
+  setTimeout(() => { const i = $("#fCpf"); if (i) i.focus(); }, 150);
+}
+async function histFila(cpf){ try { const h = await rpc("cv_historico", {p_cpf:so(cpf)}); if (!S.ff || so(S.ff.cpf) !== so(cpf)) return; S.ff.h = h; const b = bloqueioMotorista(h), m = h && h.motorista, el = $("#histFila"); if (!el) return;
+  el.innerHTML = (m ? `<div class="ban okb" style="margin-top:8px">👤 <b>${esc(m.nome || "")}</b>${m.celular ? " · " + esc(m.celular) : ""} · ${m.emprestimos} empréstimo(s)</div>` : `<div class="ban okb" style="margin-top:8px">🆕 Primeira vez deste CPF.</div>`) + (b ? `<div class="ban crit">🚨 ${esc(b)}</div>` : m && m.atrasos ? `<div class="ban">⚠️ Já atrasou ${m.atrasos} vez${m.atrasos > 1 ? "es" : ""}.</div>` : ""); } catch (e) {} }
+async function salvaFila(){
+  const f = S.ff; if (!cpfOk(f.cpf)) { $("#fCpf").classList.add("err"); return toast("Digite um CPF válido."); }
+  if ((S.fila || []).some(x => so(x.cpf) === so(f.cpf))) return toast("Este CPF já está na fila.");
+  const m = f.h && f.h.motorista;
+  $("#btFila").disabled = true;
+  try { await api("POST", "/rest/v1/cv_fila", {filial:S.filial, cpf:f.cpf, nome:(m && m.nome) || null, celular:(m && m.celular) || null, placa_caminhao:null, funcionario_nome:LS.get(K.func, "") || S.perfil.login}, {prefer:"return=minimal"});
+    S.ff = null; closeSheet(); await carregaFila(); render(); toast("⏳ CPF colocado na fila."); }
+  catch (e) { $("#btFila").disabled = false; toast(e.message); }
+}
+async function atendeFila(id){
+  const x = (S.fila || []).find(y => y.id === id); if (!x) return;
+  await IDB.del("novo"); novoLimpo();
+  Object.assign(S.f.cliente, {nome:x.nome || "", cpf:MASK.cpf(x.cpf || ""), celular:x.celular || "", placa_caminhao:x.placa_caminhao || ""}); if (x.destino) S.f.veiculo.destino = x.destino; S.f.filaId = id;
+  rascunho(); telaNovo(); if (cpfOk(S.f.cliente.cpf)) buscaHistorico(S.f.cliente.cpf);
+}
+function desisteFila(id){ const x = (S.fila || []).find(y => y.id === id); if (!x) return;
+  openSheet(`<h2>Tirar o CPF ${esc(x.cpf || "")} da fila?</h2><button class="btn pri full" onclick="fimFila('${id}','desistiu')">✕ Sim, desistiu / foi embora</button><button class="btn full" style="margin-top:8px" onclick="closeSheet()">Não</button>`); }
+async function fimFila(id, st, emp){ try { await api("PATCH", "/rest/v1/cv_fila?id=eq." + id, {status:st, finalizado_em:new Date().toISOString(), emprestimo_id:emp || null}, {prefer:"return=minimal"}); } catch (e) { console.warn(e); } closeSheet(); await carregaFila(); if (S.view === "inicio") render(); }
 
 /* ================= relatório (senha do administrador) ================= */
 function pedeAdmin(){
@@ -905,7 +1017,7 @@ function telaRel(){
   <div class="tabs">${[[7, "7 dias"], [30, "30 dias"], [60, "60 dias"], [120, "120 dias"]].map(([n, t]) => `<button class="${F.per === n ? "on" : ""}" onclick="S.relF.per=${n};telaRel()">${t}</button>`).join("")}</div>
   <div class="tabs">${[["todos", "Todos"], ["aberto", "🚗 Na rua"], ["atraso", "🔴 Atraso"], ["avaria", "⚠️ Avaria"]].map(([k, t]) => `<button class="${F.st === k ? "on" : ""}" onclick="S.relF.st='${k}';telaRel()">${t}</button>`).join("")}</div>
   <input class="inp" placeholder="🔎 Buscar nome, CPF, placa, transportadora…" value="${esc(F.q)}" oninput="S.relF.q=this.value;clearTimeout(S.qT);S.qT=setTimeout(()=>{telaRel();const i=document.querySelector('#app input.inp');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)"></div>
-  ${L.length ? L.map(r => `<div class="item" onclick="detalhe('${r.id}')"><div class="av" style="background:${r.status === "aberto" ? "#b45309" : "var(--dark)"}">${r.status === "aberto" ? "🚗" : "🏁"}</div><div class="tx"><b>${esc(r.cliente.nome)}</b><small>${dhBR(r.criado_em)} · ${esc(r.veiculo.placa)} · ${esc(r.cliente.transportadora || "sem transportadora")}</small><div>${r.status === "aberto" ? `<span class="pill p-ab">Na rua</span>` : `<span class="pill p-ok">Devolvido ${r.devolvido_em ? hBR(r.devolvido_em) : ""}</span>`} ${atrasou(r) ? `<span class="pill p-atr">Atraso</span>` : ""} ${temAvaria(r) ? `<span class="pill p-av">Avaria</span>` : ""}</div></div><span>›</span></div>`).join("") : `<div class="card"><p class="meta" style="margin:0">Nenhum registro com esses filtros.</p></div>`}${rodape()}</div>`;
+  ${L.length ? L.map(r => `<div class="item" onclick="detalhe('${r.id}')"><div class="av" style="background:${r.status === "aberto" ? "#b45309" : "var(--dark)"}">${r.status === "aberto" ? "🚗" : "🏁"}</div><div class="tx"><b>${esc(nomeCli(r.cliente))}</b><small>${dhBR(r.criado_em)} · ${esc(r.veiculo.placa)} · ${esc(r.cliente.transportadora || "sem transportadora")}</small><div>${r.status === "aberto" ? `<span class="pill p-ab">Na rua</span>` : `<span class="pill p-ok">Devolvido ${r.devolvido_em ? hBR(r.devolvido_em) : ""}</span>`} ${atrasou(r) ? `<span class="pill p-atr">Atraso</span>` : ""} ${temAvaria(r) ? `<span class="pill p-av">Avaria</span>` : ""}</div></div><span>›</span></div>`).join("") : `<div class="card"><p class="meta" style="margin:0">Nenhum registro com esses filtros.</p></div>`}${rodape()}</div>`;
 }
 async function urlFoto(r, path){
   if (r._local && r._local.fotos && r._local.fotos[path]) return r._local.fotos[path];
@@ -917,7 +1029,7 @@ async function urlFoto(r, path){
 async function detalhe(id){
   const r = (S.rel || []).find(x => x.id === id); if (!r) return;
   const c = r.cliente, v = r.veiculo, vi = r.vistoria || {}, dv = r.devolucao, todas = [...(r.fotos || []), ...((dv || {}).fotos || [])];
-  openSheet(`<h2>${esc(c.nome)}</h2><p class="meta">Registro ${esc(r.id.slice(0, 8).toUpperCase())} · ${dhBR(r.criado_em)} · ${r.status === "aberto" ? "🚗 na rua" : "🏁 devolvido"}</p>
+  openSheet(`<h2>${esc(nomeCli(c))}</h2><p class="meta">Registro ${esc(r.id.slice(0, 8).toUpperCase())} · ${dhBR(r.criado_em)} · ${r.status === "aberto" ? "🚗 na rua" : "🏁 devolvido"}</p>
     <button class="btn pri full" onclick="baixarDoc(S.rel.find(x=>x.id==='${r.id}'))">⬇️ BAIXAR DOCUMENTO (PDF)</button>
     <div class="card" style="margin-top:12px"><dl class="dl"><dt>CPF</dt><dd>${esc(c.cpf)}</dd><dt>RG</dt><dd>${esc(c.rg || "—")}</dd><dt>CNH</dt><dd>${esc(c.cnh)}</dd><dt>Celular</dt><dd>${esc(c.celular)} <a href="https://wa.me/55${so(c.celular)}" target="_blank" rel="noopener">WhatsApp</a></dd><dt>Placa caminhão</dt><dd>${esc(c.placa_caminhao || "—")}</dd><dt>Transportadora</dt><dd>${esc(c.transportadora || "—")} ${c.cnpj ? "· " + esc(c.cnpj) : ""}</dd>
     <dt>Veículo</dt><dd>${esc(v.modelo)} · ${esc(v.placa)}</dd><dt>Saída</dt><dd>${esc(dBR(r.criado_em))} ${esc(v.hora_saida)} · KM ${esc(v.km_saida)}</dd><dt>Limite</dt><dd>${hBR(v.limite)}</dd><dt>Destino</dt><dd>${esc(v.destino)}</dd><dt>Chegada</dt><dd>${dv ? `${esc(dv.hora)} · KM ${esc(dv.km)} (${esc(dv.km_rodados ?? "")} km)${dv.atraso_min ? ` · <b style="color:var(--bad)">${dv.atraso_min} min de atraso</b>` : ""}` : "—"}</dd>
@@ -947,9 +1059,12 @@ function detMot(cpf){
     <h3>⚖️ Penalidades</h3>${(m.penalidades || []).length ? `<div class="card" style="padding:10px">${m.penalidades.slice().reverse().map(p => `<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(PENAL[p.tipo] || p.tipo)}${p.tipo === "suspensao" && p.dias ? " " + p.dias + " dias" : ""}</b> · ${dhBR(p.em)}${p.funcionario_nome ? " · por " + esc(p.funcionario_nome) : ""}${p.obs ? `<br><small>"${esc(p.obs)}"</small>` : ""}</div>`).join("")}</div>` : `<p class="meta">Nenhuma penalidade.</p>`}
     <div class="row" style="margin-top:12px"><button class="btn" onclick="formPenalidade('${MASK.cpf(m.cpf)}','${esc(String(m.nome || "").replace(/'/g, ""))}',()=>telaMot(true))">⚖️ Penalizar</button>${susp ? `<button class="btn ok" onclick="liberaMot('${m.cpf}')">🔓 Liberar motorista</button>` : ""}</div>`);
 }
-async function liberaMot(cpf){
-  const obs = prompt("Motivo da liberação (fica registrado):", ""); if (obs === null) return;
-  try { await rpc("cv_liberar_motorista", {p_cpf:cpf, p_obs:obs}, {tok:S.adm.tok}); toast("🔓 Motorista liberado."); closeSheet(); telaMot(true); } catch (e) { toast(e.message); }
+function liberaMot(cpf){
+  openSheet(`<h2>🔓 Liberar motorista</h2><p class="meta">CPF ${MASK.cpf(cpf)}. Tira a suspensão ou o bloqueio. Fica registrado no histórico.</p><label class="f">Motivo da liberação<textarea class="inp" id="libObs" placeholder="Ex.: conversado com o gerente"></textarea></label><button class="btn ok full" style="margin-top:12px" id="btLib" onclick="confirmaLibera('${cpf}')">🔓 LIBERAR</button>`);
+}
+async function confirmaLibera(cpf){
+  $("#btLib").disabled = true;
+  try { await rpc("cv_liberar_motorista", {p_cpf:cpf, p_obs:$("#libObs").value.trim()}, {tok:S.adm.tok}); toast("🔓 Motorista liberado."); closeSheet(); telaMot(true); } catch (e) { $("#btLib").disabled = false; toast(e.message); }
 }
 
 function telaCfg(){
@@ -962,7 +1077,7 @@ function telaCfg(){
     <div class="grid2" style="margin-top:12px"><label class="f">Prazo limite (minutos)<input class="inp" id="cPrazo" inputmode="numeric" value="${esc(c.prazo_min)}"></label><label class="f">Local (cidade) no termo<input class="inp" id="cCid" value="${esc(c.cidade)}"></label></div></div>
     <div class="card"><h3 style="margin-top:0">🖼️ Fotos de início · holograma 360°</h3>
     <p class="meta">Para o carro girar de verdade, tire de <b>8 a 16 fotos andando em volta do carro</b>, sempre na mesma distância, na ordem (frente → lado → traseira → outro lado). Sem fotos aqui, o app usa as 4 fotos padrão.</p>
-    <div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="addFotosCarro(true)">🖼️ Escolher da galeria (várias)</button><button class="btn sm" onclick="addFotosCarro(false)">📷 Tirar foto</button>${F.fotos.length ? `<button class="btn sm" onclick="if(confirm('Voltar para as fotos padrão?')){S.cfgF.fotos=[];telaCfg()}">↩️ Usar as padrão</button>` : ""}</div>
+    <div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="addFotosCarro(true)">🖼️ Escolher da galeria (várias)</button><button class="btn sm" onclick="addFotosCarro(false)">📷 Tirar foto</button>${F.fotos.length ? `<button class="btn sm" onclick="guardaCfgCampos();S.cfgF.fotos=[];telaCfg();toast('Toque em Salvar para voltar às fotos padrão.')">↩️ Usar as padrão</button>` : ""}</div>
     ${F.fotos.length ? `<div class="thumbs">${F.fotos.map((f, i) => `<figure><img src="${f.url || f.data || ""}" alt=""><figcaption style="display:flex;gap:4px;align-items:center"><b style="flex:1">${i + 1}º · ${Math.round(i / F.fotos.length * 360)}°</b><button class="btn sm" style="min-height:28px;padding:2px 8px" onclick="moveFotoCarro(${i},-1)">◀</button><button class="btn sm" style="min-height:28px;padding:2px 8px" onclick="moveFotoCarro(${i},1)">▶</button><button class="btn sm" style="min-height:28px;padding:2px 8px" onclick="S.cfgF.fotos.splice(${i},1);telaCfg()">✕</button></figcaption></figure>`).join("")}</div>${F.fotos.length < 2 ? `<div class="ban">Coloque pelo menos 2 fotos.</div>` : ""}` : `<div class="ban okb">Usando as fotos padrão do carro ALDO.</div>`}
     <label class="aceite" style="margin-top:10px"><input type="checkbox" ${F.holo ? "checked" : ""} onchange="S.cfgF.holo=this.checked"><span>✨ Efeito holograma (luz azul, base girando e linhas de projeção)</span></label></div>
     <button class="btn pri full" onclick="salvaCfg(this)">💾 Salvar</button>`);
@@ -970,13 +1085,11 @@ function telaCfg(){
 function guardaCfgCampos(){ $$("[data-cv]").forEach(i => { S.cfg.veiculos[+i.dataset.i][i.dataset.cv] = i.value.trim().toUpperCase(); }); const p = $("#cPrazo"), c = $("#cCid"); if (p) S.cfg.prazo_min = Math.max(5, +p.value || 60); if (c) S.cfg.cidade = c.value.trim(); }
 function moveFotoCarro(i, d){ const F = S.cfgF.fotos, j = i + d; if (j < 0 || j >= F.length) return; guardaCfgCampos(); [F[i], F[j]] = [F[j], F[i]]; telaCfg(); }
 function addFotosCarro(galeria){
-  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; if (galeria) inp.multiple = true; else inp.capture = "environment";
-  inp.onchange = async () => {
-    const fs = [...(inp.files || [])].slice(0, 24 - S.cfgF.fotos.length); if (!fs.length) return; guardaCfgCampos(); carregando(true, "Preparando as fotos…");
+  abreArquivo({camera:!galeria, varias:galeria}).then(async lista => {
+    const fs = lista.slice(0, 24 - S.cfgF.fotos.length); if (!fs.length) return; guardaCfgCampos(); carregando(true, "Preparando as fotos…");
     for (const f of fs.sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric:true}))) { try { const d = await reduzFoto(f, 1000, .78); S.cfgF.fotos.push({data:d}); } catch (e) {} }
     carregando(false); telaCfg();
-  };
-  inp.click();
+  });
 }
 function reduzFoto(file, max, q){ return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg", q)); }; im.onerror = rej; im.src = u; }); }
 async function salvaCfg(b){
@@ -1025,14 +1138,16 @@ async function baixarDoc(r){
   <h3>5) CONDIÇÕES DO EMPRÉSTIMO</h3><div class="cl">${clausulasHTML()}</div>
   <p style="margin-top:10px"><b>O cliente declarou que leu e concorda com todas as cláusulas.</b></p>
   <p><b>LOCAL E DATA:</b> ${esc(r.local_data || "")} às ${esc(v.hora_saida)}</p>
-  <div class="ass"><div>${a.motorista ? `<img src="${a.motorista}">` : ""}<b>ASSINATURA MOTORISTA · ${esc(c.nome)}</b></div><div>${a.funcionario ? `<img src="${a.funcionario}">` : ""}<b>ASSINATURA FUNCIONÁRIO · ${esc(a.funcionario_nome || "")}</b></div></div>
-  ${d ? `<h3>6) DEVOLUÇÃO</h3><table><tr>${td("Data/hora chegada", dhBR(d.em || r.devolvido_em))}${td("KM chegada", d.km)}${td("KM rodados", d.km_rodados)}${td("Atraso", d.atraso_min ? d.atraso_min + " min" : "no prazo")}</tr><tr>${td("Condição", d.condicao === "av" ? "AVARIA NOVA" : "Mesmas condições da entrega", 2)}${td("Observação", d.obs, 2)}</tr><tr>${td("Funcionário que recebeu", d.funcionario_nome, 4)}</tr></table>
+  <div class="ass"><div>${a.motorista ? `<img src="${a.motorista}">` : ""}<b>ASSINATURA MOTORISTA · ${esc(c.nome || "CPF " + (c.cpf || ""))}</b></div><div>${a.funcionario ? `<img src="${a.funcionario}">` : ""}<b>ASSINATURA FUNCIONÁRIO · ${esc(a.funcionario_nome || "")}</b></div></div>
+  ${d ? `<h3>6) DEVOLUÇÃO · ${dhBR(d.em || r.devolvido_em)}</h3><table><tr>${td("KM chegada", d.km)}${td("KM rodados", d.km_rodados)}${td("Atraso", d.atraso_min ? d.atraso_min + " min" : "no prazo")}${td("Condição", d.condicao === "av" ? "AVARIA NOVA" : "Mesmas condições da entrega")}</tr>${d.obs ? `<tr>${td("Observação", d.obs, 4)}</tr>` : ""}<tr>${td("Funcionário que recebeu", d.funcionario_nome, 4)}</tr></table>
   ${d.atraso_min ? `<p style="color:#b91c1c"><b>Atraso de ${d.atraso_min} minutos — Cláusula 8ª: multa de R$ 2.000,00 + R$ 25,00 por hora excedida.</b></p>` : ""}
-  ${(d.fotos || []).length ? `<div class="fts">${d.fotos.map(fig).join("")}</div>` : ""}<div class="ass"><div></div><div>${d.assinatura ? `<img src="${d.assinatura}">` : ""}<b>RECEBIDO POR · ${esc(d.funcionario_nome || "")}</b></div></div>` : ""}
+  ${d.vistoria ? `<table><tr><th>Item</th><th style="width:80px">Saída</th><th style="width:80px">Devolução</th><th>Observação na devolução</th></tr>${ITENS.map(it => { const a0 = (vi.itens || {})[it.k] || {}, a1 = (d.vistoria.itens || {})[it.k] || {}, nv = novaAvaria(a1, a0); return `<tr><td>${esc(it.n)}</td><td>${a0.st === "av" ? "AVARIA" : a0.st === "ok" ? "OK" : "—"}</td><td><b style="color:${a1.st === "av" ? "#c2410c" : "#15803d"}">${a1.st === "av" ? (nv ? "AVARIA NOVA" : "AVARIA") : a1.st === "ok" ? "OK" : "—"}</b></td><td>${esc(a1.obs || "")}</td></tr>`; }).join("")}<tr><td>⛽ Combustível</td><td>${esc((COMB.find(x => x[0] === vi.comb) || [, "—"])[1])}</td><td><b>${esc((COMB.find(x => x[0] === d.vistoria.comb) || [, "—"])[1])}</b></td><td></td></tr></table>` : ""}
+  ${(d.fotos || []).length ? `<div class="fts">${d.fotos.map(fig).join("")}</div>` : ""}
+  <div class="ass"><div>${d.assinatura_motorista ? `<img src="${d.assinatura_motorista}">` : ""}<b>MOTORISTA NA DEVOLUÇÃO · ${esc(c.nome || "")}</b></div><div>${d.assinatura ? `<img src="${d.assinatura}">` : ""}<b>RECEBIDO POR · ${esc(d.funcionario_nome || "")}</b></div></div>` : ""}
   <div class="rp"><i>Abastecendo Amizades.</i>Documento gerado em ${dhBR(new Date())} · registro guardado até ${dBR(guarda)} (${RETENCAO} dias)<br>Desenvolvido por Luís Ricardo Menezes · Aldo Porto Franco</div></div>`;
   closeSheet(); document.body.classList.add("imprimindo"); scrollTo(0, 0);
   const ims = [...$("#doc").querySelectorAll("img")]; await Promise.all(ims.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
-  document.title = `Termo carro - ${c.nome} - ${dBR(r.criado_em).replace(/\//g, "-")}`;
+  document.title = `Termo carro - ${nomeCli(c)} - ${dBR(r.criado_em).replace(/\//g, "-")}`;
   setTimeout(() => window.print(), 300);
 }
 start();
