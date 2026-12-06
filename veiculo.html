@@ -209,6 +209,14 @@ body.imprimindo>*:not(#doc){display:none!important}
 .pg .ass b{display:block;border-top:1px solid #111;padding-top:3px;font-size:10.5px}
 .pg .rp{text-align:center;color:#777;font-size:9.5px;margin-top:14px;border-top:1px solid #ddd;padding-top:6px}
 .pg .rp i{display:block;font-size:12px;letter-spacing:.2em;color:#999}
+@supports not (aspect-ratio:1/1){
+  .slot{height:0;padding-top:75%;display:block}.slot .lb,.slot .lbin{position:absolute;left:0;bottom:0}.slot .ob{bottom:auto;top:44px}
+  .zoom{height:200px}.holo .tint{height:300px}.base .anel{height:56px;transform:translateY(-50%)}
+  .thumbs img{height:90px}.pg .fts img{height:150px}
+}
+@supports not (inset:0){
+  #veil,#carregando{top:0;right:0;bottom:0;left:0}.zoom img,.zoom .ic,.slot .guia,.slot .foto,.holo .scan,.base i,.base .anel i{top:0;right:0;bottom:0;left:0}
+}
 @media print{@page{size:A4;margin:10mm}body{background:#fff}#doc .barra{display:none}.pg{padding:0;max-width:none}}
 </style>
 <script src="supabase-config.js"></script>
@@ -226,7 +234,7 @@ body.imprimindo>*:not(#doc){display:none!important}
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const NS = (() => { const p = location.pathname.replace(/[^/]*$/, "").replace(/\/+$/, ""); return (p === "" || p === "/controle-de-estoque") ? "estoque" : "estoque@" + p; })();
-const K = {sess:NS + ".cv.sessao", fil:NS + ".cv.filial", user:NS + ".cv.login", rasc:NS + ".cv.rascunho", estSess:NS + ".sessao", func:NS + ".cv.funcionario"};
+const K = {diag:NS + ".cv.diag", cam:NS + ".cv.camera", sess:NS + ".cv.sessao", fil:NS + ".cv.filial", user:NS + ".cv.login", rasc:NS + ".cv.rascunho", estSess:NS + ".sessao", func:NS + ".cv.funcionario"};
 const LS = {get:(k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del:k => { try { localStorage.removeItem(k); } catch (e) {} }};
 const S = {view:"inicio", passo:0, f:null, cfg:{}, abertos:[], adm:null};
 const RETENCAO = 120;
@@ -449,7 +457,7 @@ function render(){
   iniciaGiro();
 }
 const nomeCli = c => (c && (c.nome || (c.cpf ? "CPF " + c.cpf : ""))) || "Motorista";
-const rodape = () => `<p class="rod">Os registros ficam guardados por ${RETENCAO} dias.<br>Desenvolvido por Luís Ricardo Menezes · Aldo Porto Franco</p>`;
+const rodape = () => `<p class="rod">Os registros ficam guardados por ${RETENCAO} dias.<br>Desenvolvido por Luís Ricardo Menezes · Aldo Porto Franco<br><button class="btn sm" style="margin-top:8px" onclick="telaDiag()">🔧 Diagnóstico do aparelho (fotos)</button></p>`;
 
 /* ================= novo empréstimo (passo a passo) ================= */
 const PASSOS = ["Motorista", "Veículo", "Vistoria", "Fotos", "Termo", "Assinaturas"];
@@ -554,8 +562,8 @@ function lerTextoCNH(txt){
   const TODO = semAc(txt).replace(/[Oo]/g, m => m);
   for (const m of TODO.matchAll(/(\d{3})[.,\s]?(\d{3})[.,\s]?(\d{3})[\s\-–.,]?(\d{2})(?!\d)/g)) { const c = m[1] + m[2] + m[3] + m[4]; if (cpfOk(c)) { r.cpf = MASK.cpf(c); break; } }
   const cpfD = so(r.cpf);
-  const regs = [...TODO.matchAll(/(?<!\d)(\d{11})(?!\d)/g)].map(m => m[1]).filter(n => n !== cpfD);
-  const iReg = U.findIndex(l => /REGISTRO/.test(l)); if (iReg >= 0) { const n = (U.slice(iReg, iReg + 3).join(" ").match(/(?<!\d)(\d{11})(?!\d)/) || [])[1]; if (n && n !== cpfD) r.cnh = n; }
+  const regs = [...TODO.matchAll(/(^|\D)(\d{11})(?!\d)/g)].map(m => m[2]).filter(n => n !== cpfD);
+  const iReg = U.findIndex(l => /REGISTRO/.test(l)); if (iReg >= 0) { const n = (U.slice(iReg, iReg + 3).join(" ").match(/(^|\D)(\d{11})(?!\d)/) || [])[2]; if (n && n !== cpfD) r.cnh = n; }
   if (!r.cnh && regs.length) r.cnh = regs[0];
   const datas = [...TODO.matchAll(/(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/g)].map(m => `${m[3]}-${m[2]}-${m[1]}`).filter(d => +d.slice(0, 4) > 1920 && +d.slice(0, 4) < 2100 && +d.slice(5, 7) <= 12);
   const iVal = U.findIndex(l => /VALIDADE/.test(l)); if (iVal >= 0) { const m = U.slice(iVal, iVal + 2).join(" ").match(/(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/); if (m) r.cnh_validade = `${m[3]}-${m[2]}-${m[1]}`; }
@@ -740,30 +748,95 @@ function abreArquivo(o = {}){
     i.click();
   });
 }
-async function pegaFoto(rotulo, galeria, placa){
-  const [f] = await abreArquivo({camera:!galeria}); if (!f) return null;
-  carregando(true, "Preparando a foto…");
-  try { return await comprime(f, rotulo, placa != null ? placa : (S.f && S.f.veiculo.placa), galeria); }
-  catch (e) { console.error(e); toast("Não consegui abrir esta foto. Tente de novo ou escolha da galeria (🖼️)."); return null; }
-  finally { carregando(false); }
+/* registro do que aconteceu com as fotos neste aparelho (aparece no 🔧 Diagnóstico) */
+function diag(m){ const L = LS.get(K.diag, []); L.push(new Date().toLocaleTimeString("pt-BR") + " · " + m); LS.set(K.diag, L.slice(-40)); }
+const kb = n => Math.round((n || 0) / 1024) + " KB";
+async function decodifica(file, max){
+  if (window.createImageBitmap) {
+    try { const b = await createImageBitmap(file, {resizeWidth:max, resizeQuality:"medium", imageOrientation:"from-image"}); return {img:b, w:b.width, h:b.height, metodo:"bitmap"}; }
+    catch (e) { diag("bitmap reduzido falhou: " + (e.message || e)); }
+    try { const b = await createImageBitmap(file); return {img:b, w:b.width, h:b.height, metodo:"bitmap inteiro"}; }
+    catch (e) { diag("bitmap inteiro falhou: " + (e.message || e)); }
+  }
+  const url = URL.createObjectURL(file);
+  try { const img = await new Promise((ok, er) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => er(new Error("a imagem não abriu")); i.src = url; }); return {img, w:img.naturalWidth || img.width, h:img.naturalHeight || img.height, metodo:"img", url}; }
+  catch (e) { URL.revokeObjectURL(url); throw e; }
 }
-function comprime(file, rotulo, placa, galeria){
-  return new Promise((res, rej) => {
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => {
-      const max = 1280, s = Math.min(1, max / Math.max(img.width, img.height)), w = Math.round(img.width * s), h = Math.round(img.height * s);
-      const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.drawImage(img, 0, 0, w, h);
+async function comprime(file, rotulo, placa, galeria){
+  diag(`foto recebida: ${file.type || "sem tipo"} ${kb(file.size)}`);
+  let abriu = false;
+  for (const max of [1280, 900, 640]) {
+    let d = null;
+    try {
+      d = await decodifica(file, max); abriu = true;
+      const s = Math.min(1, max / Math.max(d.w, d.h)), w = Math.max(1, Math.round(d.w * s)), h = Math.max(1, Math.round(d.h * s));
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#777"; x.fillRect(0, 0, w, h); x.drawImage(d.img, 0, 0, w, h);
       const tx = `${dhBR(new Date())} · ${placa || ""} · ${rotulo || ""}${galeria ? ` · da galeria (arquivo de ${dhBR(file.lastModified || Date.now())})` : ""}`, fs = Math.max(14, Math.round(w / 48));
       x.font = `bold ${fs}px Arial`; const tw = x.measureText(tx).width; x.fillStyle = "rgba(0,0,0,.6)"; x.fillRect(0, h - fs * 1.9, Math.min(w, tw + fs * 1.4), fs * 1.9); x.fillStyle = "#ffd400"; x.fillText(tx, fs * .7, h - fs * .6);
-      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", .72));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("formato")); }; img.src = url;
-  });
+      const out = c.toDataURL("image/jpeg", .72); c.width = c.height = 1;
+      if (out.length < 2000) throw new Error("a foto saiu em branco");
+      diag(`foto ok: ${d.w}x${d.h} → ${w}x${h} (${d.metodo}, ${kb(out.length * .75)})`);
+      return out;
+    } catch (e) { diag(`falhou em ${max}px: ${e.message || e}`); }
+    finally { if (d) { if (d.img && d.img.close) d.img.close(); if (d.url) URL.revokeObjectURL(d.url); } }
+  }
+  if (abriu && /jpe?g/i.test(file.type) && file.size < 3.5e6) { diag("usando a foto original sem carimbo"); return await new Promise((ok, er) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = er; fr.readAsDataURL(file); }); }
+  throw new Error("não consegui abrir a foto");
+}
+/* câmera: "direta" abre a câmera na hora; "seletor" abre a escolha do Android (Câmera ou Arquivos), que funciona melhor em alguns tablets */
+const modoCamera = () => LS.get(K.cam, "direta");
+async function pegaFoto(rotulo, galeria, placa){
+  const t0 = Date.now(), cam = !galeria && modoCamera() === "direta";
+  const [f] = await abreArquivo({camera:cam});
+  if (!f) {
+    const dt = Date.now() - t0; diag(`nenhuma foto voltou (${galeria ? "galeria" : cam ? "câmera direta" : "seletor"}, ${Math.round(dt / 1000)} s)`);
+    if (!galeria && dt > 2500) { S.avisouCamera = true; avisoCamera(); }
+    return null;
+  }
+  carregando(true, "Preparando a foto…");
+  try { return await comprime(f, rotulo, placa != null ? placa : (S.f && S.f.veiculo.placa), galeria); }
+  catch (e) { console.error(e); diag("erro final: " + (e.message || e)); toast("Não consegui abrir esta foto. Tente de novo, use 🖼️ galeria ou veja 🔧 Diagnóstico no fim da tela."); return null; }
+  finally { carregando(false); }
+}
+function avisoCamera(){
+  const dir = modoCamera() === "direta";
+  openSheet(`<div style="text-align:center"><div style="font-size:48px">📷</div><h2>A foto não voltou da câmera</h2></div>
+    <p class="meta">Isso acontece em alguns tablets: a câmera abre, mas não devolve a foto para o app.</p>
+    ${dir ? `<button class="btn pri full" onclick="LS.set(K.cam,'seletor');closeSheet();toast('Pronto: agora este aparelho abre pelo seletor do Android. Toque na foto de novo e escolha Câmera.')">📂 Usar o seletor do Android (recomendado)</button>` : `<button class="btn pri full" onclick="LS.set(K.cam,'direta');closeSheet();toast('Voltou para a câmera direta.')">📷 Voltar para a câmera direta</button>`}
+    <p class="meta" style="margin-top:10px">Outra saída: tire a foto com o app de câmera do tablet e depois toque em <b>🖼️</b> para escolher da galeria. A foto sai marcada como "da galeria", com a hora do arquivo.</p>
+    <button class="btn full" onclick="closeSheet()">Fechar</button>`);
+}
+
+/* ---------- 🔧 diagnóstico do aparelho (para descobrir por que a foto falha num aparelho) ---------- */
+function infoAparelho(){
+  const ua = navigator.userAgent, ch = (ua.match(/(?:Chrome|CriOS)\/(\d+)/) || [])[1], sam = (ua.match(/SamsungBrowser\/([\d.]+)/) || [])[1], and = (ua.match(/Android ([\d.]+)/) || [])[1], mod = (ua.match(/Android [\d.]+; ([^;)]+)/) || [])[1];
+  return [["Aparelho", mod || "—"], ["Android", and || (/iPad|iPhone/.test(ua) ? "iOS" : "—")], ["Navegador", sam ? "Samsung Internet " + sam : ch ? "Chrome " + ch : "outro"], ["Memória", navigator.deviceMemory ? navigator.deviceMemory + " GB" : "—"], ["Tela", screen.width + "x" + screen.height + " (" + (window.devicePixelRatio || 1) + "x)"], ["App instalado", matchMedia("(display-mode: standalone)").matches ? "sim" : "não"], ["Leitura leve de foto", window.createImageBitmap ? "sim" : "não"], ["Proporção (CSS)", CSS.supports && CSS.supports("aspect-ratio:1/1") ? "sim" : "não"], ["Câmera neste aparelho", modoCamera() === "direta" ? "direta" : "seletor do Android"]];
+}
+function telaDiag(){
+  const L = LS.get(K.diag, []);
+  openSheet(`<h2>🔧 Diagnóstico deste aparelho</h2><p class="meta">Mostra o que acontece com as fotos aqui. Se algo falhar, envie este relatório.</p>
+    <div class="card"><dl class="dl">${infoAparelho().map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
+    <h3>📷 Como abrir a câmera neste aparelho</h3>
+    <div class="opt"><button class="${modoCamera() === "direta" ? "sel-ok" : ""}" onclick="LS.set(K.cam,'direta');telaDiag()">📷 Câmera direta</button><button class="${modoCamera() === "seletor" ? "sel-ok" : ""}" onclick="LS.set(K.cam,'seletor');telaDiag()">📂 Seletor do Android</button></div>
+    <p class="meta" style="margin-top:6px">No tablet, se a foto não voltar com "Câmera direta", use "Seletor do Android" e escolha Câmera.</p>
+    <div class="row" style="margin-top:10px"><button class="btn" onclick="testaFoto(false)">📷 Testar câmera</button><button class="btn" onclick="testaFoto(true)">🖼️ Testar galeria</button></div>
+    <div id="diagRes"></div>
+    <h3>📝 Últimos registros</h3><div class="card" style="font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;max-height:220px;overflow:auto">${L.length ? L.slice().reverse().map(esc).join("\n") : "Nada ainda."}</div>
+    <div class="row"><button class="btn" onclick="copiaDiag()">📋 Copiar relatório</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(textoDiag())}" target="_blank" rel="noopener">💬 Enviar no WhatsApp</a><button class="btn" onclick="LS.set(K.diag,[]);telaDiag()">🧽 Limpar</button></div>`);
+}
+const textoDiag = () => "DIAGNÓSTICO CHECKLIST CARRO\n" + infoAparelho().map(([k, v]) => k + ": " + v).join("\n") + "\n\n" + LS.get(K.diag, []).slice(-15).join("\n") + "\n\n" + navigator.userAgent;
+function copiaDiag(){ const t = textoDiag(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Relatório copiado.")).catch(() => { prompt("Copie o texto:", t); }); }
+async function testaFoto(gal){
+  const el = $("#diagRes"); diag("— teste " + (gal ? "galeria" : "câmera") + " —"); S.avisouCamera = false;
+  const d = await pegaFoto("Teste", gal, "TESTE"); if (S.avisouCamera) return d;
+  if (el) el.innerHTML = d ? `<div class="ban okb" style="display:flex;gap:10px;align-items:center"><img src="${d}" style="width:96px;border-radius:8px">✅ A foto funcionou neste aparelho.</div>` : `<div class="ban crit">❌ A foto não chegou. Veja os registros abaixo.</div>`;
+  setTimeout(telaDiag, d ? 2500 : 300);
+  return d;
 }
 const FT = n => n === "dev" ? S.dev : S.f;
 function fotosHTML(n){
   const A = FT(n), F = A.fotos, q = FOTOS_OBR.filter(x => F[x.k]).length;
-  return `<div class="ban">Tire as <b>5 fotos obrigatórias</b> de longe, pegando a parte inteira do carro. A data, hora e placa ficam gravadas na foto. Se a câmera não abrir, toque em 🖼️ para escolher da galeria. <b>${q}/5</b></div>
+  return `<div class="ban">Tire as <b>5 fotos obrigatórias</b> de longe, pegando a parte inteira do carro. A data, hora e placa ficam gravadas na foto. Se a câmera não abrir ou a foto não voltar, toque em 🖼️ para escolher da galeria. <b>${q}/5</b> <button class="btn sm" style="min-height:30px;padding:3px 10px;margin-left:6px" onclick="telaDiag()">🔧</button></div>
   <div class="fotos">${FOTOS_OBR.map(x => `<div class="slot ${F[x.k] ? "tem" : ""}" onclick="fotoSlot('${n}','${x.k}')">${x.v ? `<img class="guia" src="${VISTAS[x.v].src}" alt="">` : ""}${F[x.k] ? `<img class="foto" src="${F[x.k]}" alt=""><button class="x" onclick="event.stopPropagation();delete FT('${n}').fotos['${x.k}'];redesenha('${n}')">✕</button>` : `<span class="cam">${x.ic || "📷"}</span><span class="ob">obrigatória</span><button class="x gal" onclick="event.stopPropagation();fotoSlot('${n}','${x.k}',true)" title="Escolher da galeria">🖼️</button>`}<span class="lb">${F[x.k] ? "✅ " : "📷 "}${x.n}</span></div>`).join("")}
   ${A.extras.map((d, i) => `<div class="slot tem"><img class="foto" src="${d.d}" alt=""><button class="x" onclick="FT('${n}').extras.splice(${i},1);redesenha('${n}')">✕</button><input class="lbin" value="${esc(d.n)}" onclick="event.stopPropagation()" oninput="FT('${n}').extras[${i}].n=this.value;${n === "dev" ? "rascDev()" : "rascunho()"}" placeholder="O que mostra?"></div>`).join("")}
   ${A.extras.length < 8 ? `<div class="slot" onclick="fotoExtra('${n}')"><span class="cam">➕</span><button class="x gal" onclick="event.stopPropagation();fotoExtra('${n}',true)" title="Escolher da galeria">🖼️</button><span class="lb">Mais um detalhe</span></div>` : ""}</div>`;
@@ -1032,7 +1105,7 @@ async function detalhe(id){
   openSheet(`<h2>${esc(nomeCli(c))}</h2><p class="meta">Registro ${esc(r.id.slice(0, 8).toUpperCase())} · ${dhBR(r.criado_em)} · ${r.status === "aberto" ? "🚗 na rua" : "🏁 devolvido"}</p>
     <button class="btn pri full" onclick="baixarDoc(S.rel.find(x=>x.id==='${r.id}'))">⬇️ BAIXAR DOCUMENTO (PDF)</button>
     <div class="card" style="margin-top:12px"><dl class="dl"><dt>CPF</dt><dd>${esc(c.cpf)}</dd><dt>RG</dt><dd>${esc(c.rg || "—")}</dd><dt>CNH</dt><dd>${esc(c.cnh)}</dd><dt>Celular</dt><dd>${esc(c.celular)} <a href="https://wa.me/55${so(c.celular)}" target="_blank" rel="noopener">WhatsApp</a></dd><dt>Placa caminhão</dt><dd>${esc(c.placa_caminhao || "—")}</dd><dt>Transportadora</dt><dd>${esc(c.transportadora || "—")} ${c.cnpj ? "· " + esc(c.cnpj) : ""}</dd>
-    <dt>Veículo</dt><dd>${esc(v.modelo)} · ${esc(v.placa)}</dd><dt>Saída</dt><dd>${esc(dBR(r.criado_em))} ${esc(v.hora_saida)} · KM ${esc(v.km_saida)}</dd><dt>Limite</dt><dd>${hBR(v.limite)}</dd><dt>Destino</dt><dd>${esc(v.destino)}</dd><dt>Chegada</dt><dd>${dv ? `${esc(dv.hora)} · KM ${esc(dv.km)} (${esc(dv.km_rodados ?? "")} km)${dv.atraso_min ? ` · <b style="color:var(--bad)">${dv.atraso_min} min de atraso</b>` : ""}` : "—"}</dd>
+    <dt>Veículo</dt><dd>${esc(v.modelo)} · ${esc(v.placa)}</dd><dt>Saída</dt><dd>${esc(dBR(r.criado_em))} ${esc(v.hora_saida)} · KM ${esc(v.km_saida)}</dd><dt>Limite</dt><dd>${hBR(v.limite)}</dd><dt>Destino</dt><dd>${esc(v.destino)}</dd><dt>Chegada</dt><dd>${dv ? `${esc(dv.hora)} · KM ${esc(dv.km)} (${esc(dv.km_rodados != null ? dv.km_rodados : "")} km)${dv.atraso_min ? ` · <b style="color:var(--bad)">${dv.atraso_min} min de atraso</b>` : ""}` : "—"}</dd>
     <dt>Vistoria</dt><dd>${resumoVist(vi)}</dd>${(r.avisos || []).length ? `<dt>Aviso de atraso</dt><dd>${avisosHTML(r)}</dd>` : ""}${r.observacao ? `<dt>Observação</dt><dd>${esc(r.observacao)}</dd>` : ""}<dt>Entregou</dt><dd>${esc((r.assinaturas || {}).funcionario_nome)}</dd>${dv ? `<dt>Recebeu</dt><dd>${esc(dv.funcionario_nome)} · ${dv.condicao === "av" ? "⚠️ avaria nova: " + esc(dv.obs) : "✅ mesmas condições"}</dd>` : ""}</dl></div>
     <h3>📷 Fotos (${todas.length})</h3><div class="thumbs" id="thD">${todas.map(f => `<figure><img data-p="${esc(f.path)}" alt=""><figcaption>${esc(f.nome)}</figcaption></figure>`).join("")}</div>
     <h3>✍️ Assinaturas</h3><div class="grid2"><figure style="margin:0"><img src="${(r.assinaturas || {}).motorista || ""}" style="width:100%;background:#fff;border-radius:10px;border:1px solid var(--line)"><figcaption class="meta">Motorista</figcaption></figure><figure style="margin:0"><img src="${(r.assinaturas || {}).funcionario || ""}" style="width:100%;background:#fff;border-radius:10px;border:1px solid var(--line)"><figcaption class="meta">Funcionário</figcaption></figure></div>`);
