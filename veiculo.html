@@ -53,10 +53,11 @@ textarea.inp{min-height:80px;resize:vertical}
 .pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
 .p-ab{background:#fff2cc;color:#8a5a00}.p-atr{background:#ffe0e0;color:#a10e0e}.p-ok{background:#dcfce7;color:#14532d}.p-av{background:#ffe8d6;color:#9a3a00}
 /* hero com carro girando */
-.hero{position:relative;overflow:hidden;border-radius:24px;background:radial-gradient(120% 90% at 50% 0,#3a1712 0,#16110f 60%);color:#fff;padding:18px 16px 16px;margin-bottom:14px;box-shadow:0 18px 40px rgba(40,10,5,.35)}
+.hero{position:relative;overflow:hidden;border-radius:22px;background:radial-gradient(120% 90% at 50% 0,#3a1712 0,#16110f 60%);color:#fff;padding:18px 16px 16px;margin-bottom:14px;box-shadow:0 18px 40px rgba(40,10,5,.35)}
+.heroTit{display:flex;align-items:center;gap:12px}.heroTit img{width:64px;height:64px;border-radius:50%;flex:none;box-shadow:0 0 18px rgba(225,18,27,.5)}
 .hero h2{margin:0;font-size:20px;letter-spacing:.02em}
 .hero p{margin:2px 0 0;color:#f3c9b8;font-size:13px}
-.stage{position:relative;height:250px;margin:8px -6px 0;perspective:900px;touch-action:pan-y;cursor:grab;user-select:none}
+.stage{position:relative;height:200px;margin:8px -6px 0;perspective:900px;touch-action:pan-y;cursor:grab;user-select:none}
 .stage .fr{position:absolute;left:50%;top:46%;width:min(88%,470px);transform:translate(-50%,-50%);opacity:0;transition:opacity .45s;pointer-events:none;backface-visibility:hidden}
 .fr.saiG{animation:saiG .55s ease-in forwards}.fr.vemG{animation:vemG .55s ease-out}.fr.saiGr{animation:saiGr .55s ease-in forwards}.fr.vemGr{animation:vemGr .55s ease-out}
 @keyframes saiG{from{opacity:1;transform:translate(-50%,-50%) perspective(700px) rotateY(0)}to{opacity:0;transform:translate(-80%,-50%) perspective(700px) rotateY(75deg) scaleX(.7)}}
@@ -83,17 +84,23 @@ textarea.inp{min-height:80px;resize:vertical}
 .giro input{flex:1;accent-color:#00e5ff}
 .giro button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;width:38px;height:38px;font-size:16px;cursor:pointer;flex:none}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
-.big button{position:relative;border:0;border-radius:20px;padding:18px 14px;text-align:left;cursor:pointer;min-height:112px;color:#fff;font-weight:800;font-size:16px;box-shadow:0 10px 24px rgba(0,0,0,.14);transition:transform .15s}
+.big button{position:relative;border:0;border-radius:18px;padding:12px 12px;text-align:left;cursor:pointer;min-height:84px;color:#fff;font-weight:800;font-size:16px;box-shadow:0 10px 24px rgba(0,0,0,.14);transition:transform .15s}
 .big button:active{transform:scale(.97)}
-.big button i{display:block;font-style:normal;font-size:30px;margin-bottom:6px}
+.big button i{display:block;font-style:normal;font-size:24px;margin-bottom:2px}
 .big button small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:2px}
-.big .b1{grid-column:1/-1;background:linear-gradient(135deg,#e1121b,#ff5a1f);min-height:96px}
+.big .b1{grid-column:1/-1;background:linear-gradient(135deg,#e1121b,#ff5a1f);min-height:76px}
 .big .b2{background:linear-gradient(135deg,#1f2937,#111827)}
 .big .b3{background:linear-gradient(135deg,#3b1d14,#16110f)}
-.big .b4{grid-column:1/-1;background:linear-gradient(135deg,#0e3a4a,#0b1f2a);min-height:86px}
+.big .b4{grid-column:1/-1;background:linear-gradient(135deg,#0e3a4a,#0b1f2a);min-height:70px}
 .big .cnt{position:absolute;right:12px;top:12px;background:var(--yel);color:#111;border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-size:13px;padding:0 7px}
 /* passos */
 .steps{display:flex;gap:4px;margin:0 0 12px}
+.passos{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:0 0 12px}
+.passos button{border:0;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted)}
+.passos button b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--line);color:var(--ink);font-size:12px}
+.passos button span{font-size:10px;font-weight:800;line-height:1.1;text-align:center}
+.passos button.ok{border-color:#86d9a2}.passos button.ok b{background:var(--ok);color:#fff}
+.passos button.at{border-color:var(--red);background:#fff1ee;color:var(--ink)}.passos button.at b{background:var(--red);color:#fff}
 .steps i{flex:1;height:6px;border-radius:9px;background:var(--line)}
 .steps i.on{background:linear-gradient(90deg,var(--red),#ff7a1f)}
 .stepTit{display:flex;align-items:center;gap:10px;margin-bottom:10px}
@@ -217,6 +224,14 @@ body.imprimindo>*:not(#doc){display:none!important}
 @supports not (inset:0){
   #veil,#carregando{top:0;right:0;bottom:0;left:0}.zoom img,.zoom .ic,.slot .guia,.slot .foto,.holo .scan,.base i,.base .anel i{top:0;right:0;bottom:0;left:0}
 }
+#camApp{position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;background:#000;display:flex;flex-direction:column}
+#camApp video{flex:1;width:100%;height:100%;object-fit:contain;background:#000}
+#camApp .camTopo{position:absolute;top:0;left:0;right:0;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));color:#fff;background:linear-gradient(rgba(0,0,0,.7),transparent);text-align:center}
+#camApp .camTopo span{display:block;font-size:14px;margin-top:6px;color:#ffd400}
+#camApp .camBar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;padding:18px 16px max(22px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.75))}
+#camApp .camBar button{border:0;cursor:pointer;color:#fff;background:rgba(255,255,255,.18);width:56px;height:56px;border-radius:50%;font-size:22px}
+#camApp .camBar .camTira{width:80px;height:80px;background:#fff;border:6px solid rgba(255,255,255,.45);background-clip:padding-box}
+#camApp .camBar .camTira:disabled{opacity:.35}
 @media print{@page{size:A4;margin:10mm}body{background:#fff}#doc .barra{display:none}.pg{padding:0;max-width:none}}
 </style>
 <script src="supabase-config.js"></script>
@@ -382,7 +397,8 @@ async function entrou(){
 async function carregaCfg(){
   const r = await api("GET", "/rest/v1/cv_config?select=dados&filial=eq." + encodeURIComponent(S.filial)).catch(e => { if (/cv_config|relation|schema/i.test(e.message)) S.semSql = true; return []; });
   S.cfg = (r && r[0] && r[0].dados) || {};
-  if (!Array.isArray(S.cfg.veiculos) || !S.cfg.veiculos.length) S.cfg.veiculos = [{modelo:"VW/GOL MPI", placa:"RTK-0J81"}];
+  if (!Array.isArray(S.cfg.veiculos) || !S.cfg.veiculos.length) S.cfg.veiculos = [{modelo:"VW/POLO", placa:"UEG-3D22"}];
+  S.cfg.veiculos = S.cfg.veiculos.map(v => /GOL/i.test(v.modelo || "") && /RTK-?0J81/i.test(v.placa || "") ? {modelo:"VW/POLO", placa:"UEG-3D22"} : v);
   if (!S.cfg.prazo_min) S.cfg.prazo_min = 60;
   if (!S.cfg.cidade) S.cfg.cidade = "Porto Franco - MA";
 }
@@ -396,7 +412,7 @@ const GIRO_PADRAO = [["frente"], ["direita"], ["tras"], ["esquerda"]];
 function quadrosCarro(){ return (S.fotosCarro && S.fotosCarro.length >= 2) ? S.fotosCarro.map(u => ({src:u})) : GIRO_PADRAO.map(([k, e]) => ({src:VISTAS[k].src, esp:e})); }
 function heroCarro(sub){
   const Q = quadrosCarro(), holo = (S.cfg || {}).holograma !== false;
-  return `<span class="tag360" id="grau">↻ 0°</span><h2>🚗 CARRO DO CLIENTE</h2><p>${sub || "Termo de empréstimo com vistoria, fotos e assinaturas"}</p>
+  return `<span class="tag360" id="grau">↻ 0°</span><div class="heroTit"><img src="logo-checklist-carro.webp" alt=""><div><h2>CHECKLIST CARRO CLIENTE</h2><p>${sub || "Conferência · condições · assinaturas"}</p></div></div>
   <div class="stage ${holo ? "holo" : ""} ${Q.length >= 10 ? "rapido" : ""}" id="stage">${holo ? `<div class="feixe"></div>` : ""}<div class="base"><i></i><b class="anel"><i></i></b><i></i></div>${Q.map((q, i) => `<img class="fr ${q.esp ? "esp" : ""} ${i ? "" : "on"}" src="${q.src}" alt="" draggable="false">`).join("")}${holo ? `<div class="tint"></div><div class="scan"></div>` : ""}</div>
   <div class="giro"><button onclick="giroAuto=!giroAuto;this.textContent=giroAuto?'⏸':'▶'">⏸</button><input type="range" id="giroR" min="0" max="${Q.length - 1}" value="0" oninput="giraPara(+this.value,true)" aria-label="Girar o carro"><button onclick="giraPara(giroI+1,true)">↻</button></div>`;
 }
@@ -507,18 +523,26 @@ function cpfOk(c){ c = so(c); if (c.length !== 11 || /^(\d)\1+$/.test(c)) return
 function telaNovo(){
   const p = S.passo, f = S.f;
   const corpo = [passoMotorista, passoVeiculo, passoVistoria, passoFotos, passoTermo, passoAssin][p]();
-  $("#app").innerHTML = `<div class="fade"><div class="steps">${PASSOS.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div>
+  const st = PASSOS.map((_, i) => i === 5 ? (f.sig.m && f.sig.f && String(f.func_nome || "").trim() ? "" : "x") : validaPasso(i, true));
+  $("#app").innerHTML = `<div class="fade"><div class="passos">${PASSOS.map((nm, i) => `<button class="${i === p ? "at" : ""} ${st[i] ? "" : "ok"}" onclick="irPasso(${i})"><b>${st[i] ? i + 1 : "✓"}</b><span>${nm}</span></button>`).join("")}</div>
     <div class="stepTit"><b>${p + 1}</b><div><h2>${PASSOS[p]}</h2><p class="meta" style="margin:0">Passo ${p + 1} de ${PASSOS.length} · ${esc((f.cliente || {}).nome || "novo empréstimo")}</p></div><div style="flex:1"></div><button class="btn sm" onclick="cancelaNovo()">✕ Cancelar</button></div>
     ${corpo}
     <div class="nav">${p ? `<button class="btn" onclick="passo(-1)">◀ Voltar</button>` : ""}${p < PASSOS.length - 1 ? `<button class="btn pri" onclick="passo(1)">Próximo ▶</button>` : `<button class="btn ok" id="btFim" onclick="finalizar()">✅ FINALIZAR E SALVAR</button>`}</div></div>`;
   if (p === 5) montaAssinaturas();
 }
 function passo(d){
-  if (d > 0) { const e = validaPasso(S.passo); if (e) return toast(e); }
-  S.passo = Math.max(0, Math.min(PASSOS.length - 1, S.passo + d)); rascunho(); telaNovo(); scrollTo(0, 0);
+  if (d > 0) { const e = validaPasso(S.passo, true); if (e) toast("Etapa pulada: " + e + " (complete antes de finalizar)"); }
+  irPasso(S.passo + d);
 }
-function marcaErro(g, k){ const el = document.querySelector(`[data-g="${g}"][data-k="${k}"]`); if (el) { el.classList.add("err"); el.focus(); } }
-function validaPasso(p){
+function irPasso(i){ S.passo = Math.max(0, Math.min(PASSOS.length - 1, i)); rascunho(); telaNovo(); scrollTo(0, 0); }
+/* deslizar o dedo para o lado também troca de etapa (fora de assinatura, campos e fotos) */
+(function(){ let x0 = null, y0 = 0;
+  document.addEventListener("touchstart", e => { if (S.view !== "novo" || $("#veil.open") || e.target.closest(".sig,input,textarea,select,.stage,#camApp")) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+  document.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 2) passo(dx < 0 ? 1 : -1); }, {passive:true});
+})();
+function marcaErro(g, k){ if (S.mudo) return; const el = document.querySelector(`[data-g="${g}"][data-k="${k}"]`); if (el) { el.classList.add("err"); el.focus(); } }
+function validaPasso(p, mudo){ S.mudo = !!mudo; try { return validaPasso0(p); } finally { S.mudo = false; } }
+function validaPasso0(p){
   const c = S.f.cliente, v = S.f.veiculo;
   if (p === 0) {
     for (const [k, n] of [["cpf", "o CPF"], ["celular", "o telefone para contato"], ["placa_caminhao", "a placa do caminhão"]]) if (!String(c[k] || "").trim()) { marcaErro("cliente", k); return "Preencha " + n + "."; }
@@ -526,7 +550,7 @@ function validaPasso(p){
     if (!cpfOk(c.cpf)) { marcaErro("cliente", "cpf"); return "CPF inválido. Confira os números."; }
     if (so(c.celular).length < 10) { marcaErro("cliente", "celular"); return "Celular incompleto (DDD + número)."; }
     if (cnhVencida(c.cnh_validade) > 30) { marcaErro("cliente", "cnh_validade"); return "CNH vencida há mais de 30 dias: não pode emprestar."; }
-    const b = bloqueioMotorista(S.f.hist); if (b) { document.getElementById("histBox").scrollIntoView({behavior:"smooth", block:"center"}); return b; }
+    const b = bloqueioMotorista(S.f.hist); if (b) { const hb = document.getElementById("histBox"); if (hb && !S.mudo) hb.scrollIntoView({behavior:"smooth", block:"center"}); return b; }
   }
   if (p === 1) {
     for (const [k, n] of [["modelo", "a marca/modelo"], ["placa", "a placa"], ["km_saida", "o KM de saída"], ["destino", "o destino"]]) if (!String(v[k] || "").trim()) { marcaErro("veiculo", k); return "Preencha " + n + "."; }
@@ -537,8 +561,8 @@ function validaPasso(p){
   return "";
 }
 function passoMotorista(){
-  return `<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn dark" style="flex:1;min-height:64px;font-size:16px" onclick="lerCNH()">🪪 TIRAR FOTO DA CNH <small style="font-weight:600;opacity:.8">&nbsp;· preenche sozinho</small></button><button class="btn" style="min-height:64px" onclick="lerCNH(true)" title="Escolher da galeria">🖼️</button></div>
-    ${S.f.cnhFoto ? `<div class="ban okb" style="display:flex;gap:10px;align-items:center"><img src="${S.f.cnhFoto}" style="width:74px;height:52px;object-fit:cover;border-radius:8px">✅ Foto da CNH guardada no termo.</div>` : ""}
+  return `<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn dark" style="flex:1;min-height:60px;font-size:15px" onclick="fotosDocs()">📸 CNH + DOCUMENTO DO CAVALO <small style="font-weight:600;opacity:.8">&nbsp;· preenche sozinho</small></button><button class="btn" style="min-height:60px" onclick="fotosDocs(true)" title="Escolher as 2 fotos da galeria">🖼️</button></div>
+    ${S.f.cnhFoto || S.f.docFoto ? `<div class="ban okb" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${S.f.cnhFoto ? `<img src="${S.f.cnhFoto}" style="width:74px;height:52px;object-fit:cover;border-radius:8px">` : ""}${S.f.docFoto ? `<img src="${S.f.docFoto}" style="width:74px;height:52px;object-fit:cover;border-radius:8px">` : ""}<span>✅ ${[S.f.cnhFoto ? "CNH" : "", S.f.docFoto ? "documento do cavalo" : ""].filter(Boolean).join(" e ")} no termo.</span></div>` : ""}
     <div class="card"><h3 style="margin-top:0">👤 Dados do cliente motorista</h3>
     ${campo("cliente", "nome", "Nome do cliente")}
     <div class="grid2" style="margin-top:10px">${campo("cliente", "cpf", "CPF", {obr:1, im:"numeric", mask:"cpf", ph:"000.000.000-00"})}${campo("cliente", "rg", "RG", {im:"numeric"})}</div>
@@ -579,35 +603,61 @@ function lerTextoCNH(txt){
   if (r.nome) r.nome = r.nome.replace(/\s+/g, " ").toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + (/^(da|de|do|das|dos|e)$/.test(m.trim()) ? b : b.toUpperCase())).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase());
   return r;
 }
-function lerCNH(galeria){
-  abreArquivo({camera:!galeria}).then(async ([f]) => {
-    if (!f) return;
-    openSheet(`<div style="text-align:center;padding:20px 0"><div style="font-size:54px">🪪</div><h2>Lendo a CNH…</h2><p class="meta">Pode levar alguns segundos. Deixe a CNH bem iluminada, reta e sem reflexo.</p><i class="spin"></i></div>`);
-    try {
-      const img = await new Promise((ok, er) => { const i = new Image(); i.onload = () => ok(i); i.onerror = er; i.src = URL.createObjectURL(f); });
-      const foto = await comprime(f, "CNH do motorista", S.f.veiculo.placa);
-      const T = await carregaTesseract(), w = await T.createWorker("por"); let txt = "";
-      try { txt = (await w.recognize(prepCNH(img))).data.text; const r1 = lerTextoCNH(txt); if (!r1.cpf || !r1.nome) txt += "\n" + (await w.recognize(img)).data.text; } finally { await w.terminate(); }
-      const r = lerTextoCNH(txt); S.cnhLida = {r, foto};
-      mostraCNH();
-    } catch (e) { console.error(e); openSheet(`<h2>🪪 Não consegui ler</h2><div class="ban crit">${esc(e.message || "Erro na leitura")}</div><p class="meta">Tire outra foto mais de perto, ou digite os dados.</p><button class="btn pri full" onclick="closeSheet();lerCNH()">📷 Tentar de novo</button>`); }
-  });
+/* lê a placa no documento do cavalo (CRLV) */
+function lerTextoDoc(txt){
+  const T = semAc(txt).replace(/\s+/g, " "), r = {};
+  const ps = [...T.matchAll(/\b([A-Z]{3})[\s\-]?(\d[A-Z0-9]\d{2})\b/g)].map(m => m[1] + "-" + m[2]);
+  if (ps.length) r.placa = ps[0];
+  const ren = T.match(/RENAVAM\D{0,12}(\d{9,11})/); if (ren) r.renavam = ren[1];
+  return r;
 }
+const ehCRLV = t => /CERTIFICADO DE REGISTRO|RENAVAM|LICENCIAMENTO|CRLV|CHASSI/.test(semAc(t));
+async function lerFoto(T, f){ const img = await new Promise((ok, er) => { const i = new Image(); i.onload = () => ok(i); i.onerror = er; i.src = URL.createObjectURL(f); }); let txt = (await T.recognize(prepCNH(img))).data.text; if (!lerTextoCNH(txt).cpf && !lerTextoDoc(txt).placa) txt += "\n" + (await T.recognize(img)).data.text; return txt; }
+/* um botão só: 1ª foto = CNH, 2ª foto = documento do cavalo (pela câmera, uma depois da outra; ou as duas da galeria) */
+async function fotosDocs(galeria){
+  if (galeria) { const L = (await abreArquivo({varias:true})).slice(0, 2); if (!L.length) return; return lerDocs(L); }
+  const f1 = await arquivoDaCamera("CNH do motorista"); if (!f1) return;
+  S.docsCam = [f1];
+  openSheet(`<div style="text-align:center"><div style="font-size:48px">🚛</div><h2>Agora o documento do cavalo</h2><p class="meta">✅ CNH fotografada. Fotografe o documento (CRLV) do cavalo mecânico.</p></div>
+    <button class="btn pri full" onclick="docCavalo()">📸 FOTOGRAFAR O DOCUMENTO</button><button class="btn full" style="margin-top:8px" onclick="closeSheet();lerDocs(S.docsCam)">Pular: só a CNH</button>`);
+}
+async function docCavalo(){ const f2 = await arquivoDaCamera("Documento do cavalo"); closeSheet(); lerDocs(f2 ? [S.docsCam[0], f2] : S.docsCam); }
+async function lerDocs(files){
+  openSheet(`<div style="text-align:center;padding:20px 0"><div style="font-size:54px">🪪</div><h2>Lendo os documentos…</h2><p class="meta">Pode levar alguns segundos.</p><i class="spin"></i></div>`);
+  const out = {r:{}, cnhFoto:null, docFoto:null};
+  try {
+    const T = await carregaTesseract(), w = await T.createWorker("por");
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const txt = await lerFoto(w, files[i]).catch(() => ""), doc = files.length > 1 ? (ehCRLV(txt) || (i === 1 && !lerTextoCNH(txt).cpf)) : ehCRLV(txt);
+        const foto = await comprime(files[i], doc ? "Documento do cavalo" : "CNH do motorista", S.f.veiculo.placa);
+        if (doc && !out.docFoto) { out.docFoto = foto; const d = lerTextoDoc(txt); if (d.placa) out.r.placa_caminhao = d.placa; }
+        else { out.cnhFoto = out.cnhFoto || foto; Object.assign(out.r, Object.fromEntries(Object.entries(lerTextoCNH(txt)).filter(([, v]) => v))); }
+      }
+    } finally { await w.terminate(); }
+  } catch (e) {
+    console.error(e); diag("leitura dos documentos: " + (e.message || e));
+    for (let i = 0; i < files.length; i++) { const foto = await comprime(files[i], i ? "Documento do cavalo" : "CNH do motorista", S.f.veiculo.placa).catch(() => null); if (i) out.docFoto = foto; else out.cnhFoto = foto; }
+    toast("Não consegui ler o texto (sem internet?). As fotos foram guardadas; digite os dados.");
+  }
+  S.cnhLida = out; mostraCNH();
+}
+function lerCNH(galeria){ return fotosDocs(galeria); }
 function mostraCNH(){
-  const {r, foto} = S.cnhLida, n = ["nome", "cpf", "cnh", "rg", "cnh_validade", "cnh_categoria"].filter(k => r[k]).length;
-  const cp = (k, rot, o = {}) => `<label class="f" style="margin-top:8px">${rot} ${r[k] ? "✅" : "<span style='color:var(--bad)'>não achei</span>"}<input class="inp" ${o.tipo ? `type="${o.tipo}"` : ""} value="${esc(r[k] || "")}" oninput="S.cnhLida.r['${k}']=${o.mask ? `MASK.${o.mask}(this.value)` : "this.value"}"></label>`;
-  openSheet(`<h2>🪪 Dados lidos da CNH</h2><p class="meta">Encontrei ${n} de 6 dados. <b>Confira com a CNH</b> e corrija se precisar.</p>
-    <img src="${foto}" style="width:100%;border-radius:12px;max-height:220px;object-fit:contain;background:#111">
-    ${cp("nome", "Nome")}${cp("cpf", "CPF", {mask:"cpf"})}${cp("cnh", "Nº registro da CNH")}${cp("rg", "RG / Doc. identidade")}${cp("cnh_validade", "Validade", {tipo:"date"})}${cp("cnh_categoria", "Categoria")}
+  const {r, cnhFoto, docFoto} = S.cnhLida, ks = ["nome", "cpf", "cnh", "rg", "cnh_validade", "cnh_categoria", "placa_caminhao"], n = ks.filter(k => r[k]).length;
+  const cp = (k, rot, o = {}) => `<label class="f" style="margin-top:8px">${rot} ${r[k] ? "✅" : "<span style='color:var(--muted)'>—</span>"}<input class="inp" ${o.tipo ? `type="${o.tipo}"` : ""} value="${esc(r[k] || "")}" oninput="S.cnhLida.r['${k}']=${o.mask ? `MASK.${o.mask}(this.value)` : "this.value"}"></label>`;
+  openSheet(`<h2>🪪 Dados lidos dos documentos</h2><p class="meta">Encontrei ${n} de ${ks.length} dados. <b>Confira</b> e corrija se precisar.</p>
+    <div class="grid2">${cnhFoto ? `<figure style="margin:0"><img src="${cnhFoto}" style="width:100%;border-radius:12px;max-height:170px;object-fit:contain;background:#111"><figcaption class="meta">🪪 CNH</figcaption></figure>` : `<div class="ban">Sem foto da CNH</div>`}${docFoto ? `<figure style="margin:0"><img src="${docFoto}" style="width:100%;border-radius:12px;max-height:170px;object-fit:contain;background:#111"><figcaption class="meta">🚛 Documento do cavalo</figcaption></figure>` : `<div class="ban">Sem foto do documento do cavalo</div>`}</div>
+    ${cp("cpf", "CPF", {mask:"cpf"})}${cp("placa_caminhao", "Placa do caminhão (cavalo)", {mask:"placa"})}${cp("nome", "Nome")}${cp("cnh", "Nº registro da CNH")}${cp("rg", "RG / Doc. identidade")}${cp("cnh_validade", "Validade da CNH", {tipo:"date"})}${cp("cnh_categoria", "Categoria")}
     ${r.cpf && !cpfOk(r.cpf) ? `<div class="ban crit">O CPF lido não é válido. Confira.</div>` : ""}
-    <button class="btn pri full" style="margin-top:12px" onclick="usaCNH()">✅ Usar estes dados</button><button class="btn full" style="margin-top:8px" onclick="closeSheet();lerCNH()">📷 Tirar outra foto</button>`);
+    <button class="btn pri full" style="margin-top:12px" onclick="usaCNH()">✅ Usar estes dados</button><button class="btn full" style="margin-top:8px" onclick="closeSheet();fotosDocs()">📸 Tirar as fotos de novo</button>`);
 }
 function usaCNH(){
-  const {r, foto} = S.cnhLida, c = S.f.cliente;
-  for (const k of ["nome", "cpf", "cnh", "rg", "cnh_validade", "cnh_categoria"]) if (String(r[k] || "").trim()) c[k] = k === "cpf" ? MASK.cpf(r[k]) : k === "cnh_categoria" ? String(r[k]).toUpperCase() : r[k];
-  S.f.cnhFoto = foto; S.cnhLida = null; closeSheet(); rascunho(); telaNovo();
+  const {r, cnhFoto, docFoto} = S.cnhLida, c = S.f.cliente;
+  for (const k of ["nome", "cpf", "cnh", "rg", "cnh_validade", "cnh_categoria", "placa_caminhao"]) if (String(r[k] || "").trim()) c[k] = k === "cpf" ? MASK.cpf(r[k]) : k === "placa_caminhao" ? MASK.placa(r[k]) : k === "cnh_categoria" ? String(r[k]).toUpperCase() : r[k];
+  if (cnhFoto) S.f.cnhFoto = cnhFoto; if (docFoto) S.f.docFoto = docFoto; S.cnhLida = null; closeSheet(); rascunho(); telaNovo();
   if (cpfOk(c.cpf)) buscaHistorico(c.cpf);
-  toast("✅ Dados da CNH preenchidos. Confira e complete o celular.");
+  toast("✅ Dados preenchidos. Confira e complete o telefone.");
 }
 
 /* ---------- histórico do motorista pelo CPF ---------- */
@@ -726,7 +776,7 @@ function tudoOk(n){ ITENS.forEach(it => { if (!(VI(n).itens[it.k] || {}).st) VI(
 async function fotoItem(n, k, gal){ const d = await pegaFoto("Avaria: " + ITENS.find(i => i.k === k).n, gal, n === "dev" ? S.dev.r.veiculo.placa : null); if (!d) return; VI(n).itens[k].foto = d; redesenha(n); }
 function faltaVistoria(n, ref){
   const vi = VI(n), falta = ITENS.filter(it => !(vi.itens[it.k] || {}).st);
-  if (falta.length) { const el = document.getElementById(`vi-${n}-${falta[0].k}`); if (el) el.scrollIntoView({behavior:"smooth", block:"center"}); return "Marque " + falta[0].n + " (faltam " + falta.length + ")."; }
+  if (falta.length) { const el = document.getElementById(`vi-${n}-${falta[0].k}`); if (el && !S.mudo) el.scrollIntoView({behavior:"smooth", block:"center"}); return "Marque " + falta[0].n + " (faltam " + falta.length + ")."; }
   const semObs = ITENS.find(it => vi.itens[it.k].st === "av" && !String(vi.itens[it.k].obs || "").trim()); if (semObs) return "Descreva a avaria em: " + semObs.n + ".";
   if (ref) { const semFoto = ITENS.find(it => novaAvaria(vi.itens[it.k], ref[it.k]) && !vi.itens[it.k].foto); if (semFoto) return "Tire a foto da avaria nova em: " + semFoto.n + "."; }
   if (!vi.comb) return "Marque o nível de combustível.";
@@ -783,42 +833,91 @@ async function comprime(file, rotulo, placa, galeria){
   if (abriu && /jpe?g/i.test(file.type) && file.size < 3.5e6) { diag("usando a foto original sem carimbo"); return await new Promise((ok, er) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = er; fr.readAsDataURL(file); }); }
   throw new Error("não consegui abrir a foto");
 }
+/* 📸 câmera do app: abre a câmera dentro da própria página (não passa pelo seletor de arquivos do Android) */
+function camApp(rotulo){
+  return new Promise(async res => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { diag("câmera do app: navegador sem suporte"); toast("Este navegador não abre a câmera dentro do app."); return res(null); }
+    const ov = document.createElement("div"); ov.id = "camApp";
+    ov.innerHTML = `<video playsinline autoplay muted></video><div class="camTopo"><b>${esc(rotulo || "Foto")}</b><span id="camMsg">Abrindo a câmera…</span></div><div class="camBar"><button class="camX" aria-label="Fechar">✕</button><button class="camTira" aria-label="Tirar foto" disabled></button><button class="camVira" aria-label="Trocar câmera">🔄</button></div>`;
+    document.body.appendChild(ov);
+    const v = ov.querySelector("video"); let stream = null, frente = false, acabou = false;
+    const para = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+    const fim = f => { if (acabou) return; acabou = true; para(); if (ov.parentNode) ov.parentNode.removeChild(ov); res(f); };
+    const liga = async () => {
+      para(); ov.querySelector(".camTira").disabled = true;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:frente ? "user" : "environment"}, width:{ideal:1920}, height:{ideal:1440}}});
+        v.srcObject = stream; await v.play().catch(() => {});
+        $("#camMsg").textContent = ""; ov.querySelector(".camTira").disabled = false; diag("câmera do app aberta");
+      } catch (e) {
+        diag("câmera do app: " + (e.name || "") + " " + (e.message || ""));
+        $("#camMsg").innerHTML = e.name === "NotAllowedError" ? (noApp() ? "O app do celular não deixa usar a câmera.<br>Use o site pelo Chrome (veja 🔧 Diagnóstico) ou instale o app pelo Chrome." : "A câmera está bloqueada para este site.<br>Toque no 🔒 ao lado do endereço → Permissões → Câmera → Permitir. Depois toque em 🔄.") : "Não consegui abrir a câmera (" + esc(e.name || e.message || "erro") + "). Toque em 🔄 para tentar de novo.";
+      }
+    };
+    ov.querySelector(".camX").onclick = () => { diag("câmera do app: fechada sem foto"); fim(null); };
+    ov.querySelector(".camVira").onclick = () => { if (stream) frente = !frente; liga(); };
+    ov.querySelector(".camTira").onclick = () => {
+      const w = v.videoWidth, h = v.videoHeight; if (!w || !h) return toast("A câmera ainda está abrindo.");
+      const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(v, 0, 0, w, h);
+      c.toBlob(b => { c.width = c.height = 1; fim(b ? new File([b], "camera.jpg", {type:"image/jpeg", lastModified:Date.now()}) : null); }, "image/jpeg", .9);
+    };
+    liga();
+  });
+}
+/* pega uma foto da câmera no modo escolhido para este aparelho; se o navegador fechar a escolha na hora (bloqueio), usa a câmera do app */
+async function arquivoDaCamera(rotulo){
+  const modo = modoCamera();
+  if (modo === "app") return await camApp(rotulo);
+  const t0 = Date.now(), [f] = await abreArquivo({camera:modo === "direta"});
+  if (f) return f;
+  const dt = Date.now() - t0;
+  diag(`nenhuma foto voltou (${modo === "direta" ? "câmera direta" : "seletor"}, ${Math.round(dt / 1000)} s)`);
+  if (dt < 1500) { diag("o navegador fechou a câmera na hora → usando a câmera do app"); LS.set(K.cam, "app"); toast("Este aparelho vai usar a câmera do app."); return await camApp(rotulo); }
+  if (dt > 2500) { S.avisouCamera = true; avisoCamera(); }
+  return null;
+}
 /* câmera: "direta" abre a câmera na hora; "seletor" abre a escolha do Android (Câmera ou Arquivos), que funciona melhor em alguns tablets */
 const modoCamera = () => LS.get(K.cam, "direta");
 async function pegaFoto(rotulo, galeria, placa){
-  const t0 = Date.now(), cam = !galeria && modoCamera() === "direta";
-  const [f] = await abreArquivo({camera:cam});
-  if (!f) {
-    const dt = Date.now() - t0; diag(`nenhuma foto voltou (${galeria ? "galeria" : cam ? "câmera direta" : "seletor"}, ${Math.round(dt / 1000)} s)`);
-    if (!galeria && dt > 2500) { S.avisouCamera = true; avisoCamera(); }
-    return null;
-  }
+  let f;
+  if (galeria) { const t0 = Date.now(); [f] = await abreArquivo({}); if (!f) { const dt = Date.now() - t0; diag(`nenhuma foto voltou (galeria, ${Math.round(dt / 1000)} s)`); if (dt < 1500) avisoGaleria(); return null; } }
+  else { f = await arquivoDaCamera(rotulo); if (!f) return null; }
   carregando(true, "Preparando a foto…");
   try { return await comprime(f, rotulo, placa != null ? placa : (S.f && S.f.veiculo.placa), galeria); }
   catch (e) { console.error(e); diag("erro final: " + (e.message || e)); toast("Não consegui abrir esta foto. Tente de novo, use 🖼️ galeria ou veja 🔧 Diagnóstico no fim da tela."); return null; }
   finally { carregando(false); }
 }
+function avisoGaleria(){
+  openSheet(`<div style="text-align:center"><div style="font-size:48px">🖼️</div><h2>A galeria não abriu</h2></div>
+    <p class="meta">O navegador deste aparelho fechou a galeria na hora. Normalmente é permissão do Chrome:</p>
+    <div class="card" style="font-size:14px">1. Configurações do tablet → <b>Aplicativos</b> → <b>Chrome</b> → <b>Permissões</b><br>2. <b>Câmera</b>: Permitir · <b>Fotos e vídeos</b>: Permitir<br>3. Na Play Store, <b>atualize o Chrome</b><br>4. Abra o link direto no app <b>Chrome</b> (não por dentro do WhatsApp)</div>
+    <button class="btn pri full" onclick="closeSheet()">Entendi</button><p class="meta" style="margin-top:8px">Para as fotos do carro, use o 📸 (câmera do app), que não depende da galeria.</p>`);
+}
 function avisoCamera(){
   const dir = modoCamera() === "direta";
   openSheet(`<div style="text-align:center"><div style="font-size:48px">📷</div><h2>A foto não voltou da câmera</h2></div>
     <p class="meta">Isso acontece em alguns tablets: a câmera abre, mas não devolve a foto para o app.</p>
-    ${dir ? `<button class="btn pri full" onclick="LS.set(K.cam,'seletor');closeSheet();toast('Pronto: agora este aparelho abre pelo seletor do Android. Toque na foto de novo e escolha Câmera.')">📂 Usar o seletor do Android (recomendado)</button>` : `<button class="btn pri full" onclick="LS.set(K.cam,'direta');closeSheet();toast('Voltou para a câmera direta.')">📷 Voltar para a câmera direta</button>`}
+    <button class="btn pri full" onclick="LS.set(K.cam,'app');closeSheet();toast('Pronto: este aparelho usa a câmera do app. Toque na foto de novo.')">📸 Usar a câmera do app (recomendado)</button>
+    ${dir ? `<button class="btn full" style="margin-top:8px" onclick="LS.set(K.cam,'seletor');closeSheet();toast('Agora este aparelho abre pelo seletor do Android.')">📂 Usar o seletor do Android</button>` : `<button class="btn full" style="margin-top:8px" onclick="LS.set(K.cam,'direta');closeSheet();toast('Voltou para a câmera direta.')">📷 Voltar para a câmera direta</button>`}
     <p class="meta" style="margin-top:10px">Outra saída: tire a foto com o app de câmera do tablet e depois toque em <b>🖼️</b> para escolher da galeria. A foto sai marcada como "da galeria", com a hora do arquivo.</p>
     <button class="btn full" onclick="closeSheet()">Fechar</button>`);
 }
 
 /* ---------- 🔧 diagnóstico do aparelho (para descobrir por que a foto falha num aparelho) ---------- */
+/* aberto dentro do app Android antigo (WebView gerado), e não no Chrome */
+const noApp = () => /; wv\)/.test(navigator.userAgent) || (/Chrome\/120\.0\.0\.0 Mobile/.test(navigator.userAgent) && !matchMedia("(display-mode: standalone)").matches && !/SamsungBrowser/.test(navigator.userAgent) && document.referrer === "" && !window.chrome);
 function infoAparelho(){
   const ua = navigator.userAgent, ch = (ua.match(/(?:Chrome|CriOS)\/(\d+)/) || [])[1], sam = (ua.match(/SamsungBrowser\/([\d.]+)/) || [])[1], and = (ua.match(/Android ([\d.]+)/) || [])[1], mod = (ua.match(/Android [\d.]+; ([^;)]+)/) || [])[1];
-  return [["Aparelho", mod || "—"], ["Android", and || (/iPad|iPhone/.test(ua) ? "iOS" : "—")], ["Navegador", sam ? "Samsung Internet " + sam : ch ? "Chrome " + ch : "outro"], ["Memória", navigator.deviceMemory ? navigator.deviceMemory + " GB" : "—"], ["Tela", screen.width + "x" + screen.height + " (" + (window.devicePixelRatio || 1) + "x)"], ["App instalado", matchMedia("(display-mode: standalone)").matches ? "sim" : "não"], ["Leitura leve de foto", window.createImageBitmap ? "sim" : "não"], ["Proporção (CSS)", CSS.supports && CSS.supports("aspect-ratio:1/1") ? "sim" : "não"], ["Câmera neste aparelho", modoCamera() === "direta" ? "direta" : "seletor do Android"]];
+  return [["Aparelho", mod || "—"], ["Android", and || (/iPad|iPhone/.test(ua) ? "iOS" : "—")], ["Navegador", sam ? "Samsung Internet " + sam : ch ? "Chrome " + ch : "outro"], ["Memória", navigator.deviceMemory ? navigator.deviceMemory + " GB" : "—"], ["Tela", screen.width + "x" + screen.height + " (" + (window.devicePixelRatio || 1) + "x)"], ["App instalado", matchMedia("(display-mode: standalone)").matches ? "sim (pelo Chrome)" : noApp() ? "app Android antigo (WebView)" : "não"], ["Leitura leve de foto", window.createImageBitmap ? "sim" : "não"], ["Proporção (CSS)", CSS.supports && CSS.supports("aspect-ratio:1/1") ? "sim" : "não"], ["Câmera neste aparelho", {direta:"direta", seletor:"seletor do Android", app:"câmera do app"}[modoCamera()] || modoCamera()], ["Câmera dentro do app", navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? "suportada" : "não"]];
 }
 function telaDiag(){
   const L = LS.get(K.diag, []);
   openSheet(`<h2>🔧 Diagnóstico deste aparelho</h2><p class="meta">Mostra o que acontece com as fotos aqui. Se algo falhar, envie este relatório.</p>
     <div class="card"><dl class="dl">${infoAparelho().map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
+    ${noApp() ? `<div class="ban crit">📱 Você está no <b>app Android antigo</b>, que foi gerado sem permissão de câmera e de arquivos. Nele as fotos não funcionam.<br><b>Solução:</b> abra no Chrome e instale por lá (⋮ → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>). O ícone fica igual a um app e a câmera funciona.<div class="row" style="margin-top:8px"><a class="btn sm" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">🌐 Abrir no Chrome</a></div></div>` : ""}
     <h3>📷 Como abrir a câmera neste aparelho</h3>
-    <div class="opt"><button class="${modoCamera() === "direta" ? "sel-ok" : ""}" onclick="LS.set(K.cam,'direta');telaDiag()">📷 Câmera direta</button><button class="${modoCamera() === "seletor" ? "sel-ok" : ""}" onclick="LS.set(K.cam,'seletor');telaDiag()">📂 Seletor do Android</button></div>
-    <p class="meta" style="margin-top:6px">No tablet, se a foto não voltar com "Câmera direta", use "Seletor do Android" e escolha Câmera.</p>
+    <div class="opt" style="grid-template-columns:1fr 1fr 1fr"><button class="${modoCamera() === "app" ? "sel-ok" : ""}" onclick="LS.set(K.cam,'app');telaDiag()">📸 Câmera do app</button><button class="${modoCamera() === "direta" ? "sel-ok" : ""}" onclick="LS.set(K.cam,'direta');telaDiag()">📷 Câmera direta</button><button class="${modoCamera() === "seletor" ? "sel-ok" : ""}" onclick="LS.set(K.cam,'seletor');telaDiag()">📂 Seletor</button></div>
+    <p class="meta" style="margin-top:6px"><b>📸 Câmera do app</b> abre a câmera dentro da página e funciona mesmo quando o Android não devolve a foto. Na 1ª vez o Chrome pede para permitir a câmera: toque em <b>Permitir</b>.</p>
     <div class="row" style="margin-top:10px"><button class="btn" onclick="testaFoto(false)">📷 Testar câmera</button><button class="btn" onclick="testaFoto(true)">🖼️ Testar galeria</button></div>
     <div id="diagRes"></div>
     <h3>📝 Últimos registros</h3><div class="card" style="font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;max-height:220px;overflow:auto">${L.length ? L.slice().reverse().map(esc).join("\n") : "Nada ainda."}</div>
@@ -834,15 +933,17 @@ async function testaFoto(gal){
   return d;
 }
 const FT = n => n === "dev" ? S.dev : S.f;
+const FOTOS_DEV = [{k:"geral", n:"Foto do carro na devolução", v:"frente"}];
+const LISTA_FOTOS = n => n === "dev" ? FOTOS_DEV : FOTOS_OBR;
 function fotosHTML(n){
-  const A = FT(n), F = A.fotos, q = FOTOS_OBR.filter(x => F[x.k]).length;
-  return `<div class="ban">Tire as <b>5 fotos obrigatórias</b> de longe, pegando a parte inteira do carro. A data, hora e placa ficam gravadas na foto. Se a câmera não abrir ou a foto não voltar, toque em 🖼️ para escolher da galeria. <b>${q}/5</b> <button class="btn sm" style="min-height:30px;padding:3px 10px;margin-left:6px" onclick="telaDiag()">🔧</button></div>
-  <div class="fotos">${FOTOS_OBR.map(x => `<div class="slot ${F[x.k] ? "tem" : ""}" onclick="fotoSlot('${n}','${x.k}')">${x.v ? `<img class="guia" src="${VISTAS[x.v].src}" alt="">` : ""}${F[x.k] ? `<img class="foto" src="${F[x.k]}" alt=""><button class="x" onclick="event.stopPropagation();delete FT('${n}').fotos['${x.k}'];redesenha('${n}')">✕</button>` : `<span class="cam">${x.ic || "📷"}</span><span class="ob">obrigatória</span><button class="x gal" onclick="event.stopPropagation();fotoSlot('${n}','${x.k}',true)" title="Escolher da galeria">🖼️</button>`}<span class="lb">${F[x.k] ? "✅ " : "📷 "}${x.n}</span></div>`).join("")}
+  const A = FT(n), F = A.fotos, LF = LISTA_FOTOS(n), q = LF.filter(x => F[x.k]).length;
+  return `<div class="ban">${LF.length > 1 ? `Tire as <b>${LF.length} fotos obrigatórias</b> de longe, pegando a parte inteira do carro.` : `Tire <b>1 foto</b> do carro inteiro.`} A data, hora e placa ficam gravadas na foto. Se a câmera não abrir ou a foto não voltar, toque em 🖼️ para escolher da galeria. <b>${q}/${LF.length}</b> <button class="btn sm" style="min-height:30px;padding:3px 10px;margin-left:6px" onclick="telaDiag()">🔧</button></div>
+  <div class="fotos">${LF.map(x => `<div class="slot ${F[x.k] ? "tem" : ""}" onclick="fotoSlot('${n}','${x.k}')">${x.v ? `<img class="guia" src="${VISTAS[x.v].src}" alt="">` : ""}${F[x.k] ? `<img class="foto" src="${F[x.k]}" alt=""><button class="x" onclick="event.stopPropagation();delete FT('${n}').fotos['${x.k}'];redesenha('${n}')">✕</button>` : `<span class="cam">${x.ic || "📷"}</span><span class="ob">obrigatória</span><button class="x gal" onclick="event.stopPropagation();fotoSlot('${n}','${x.k}',true)" title="Escolher da galeria">🖼️</button>`}<span class="lb">${F[x.k] ? "✅ " : "📷 "}${x.n}</span></div>`).join("")}
   ${A.extras.map((d, i) => `<div class="slot tem"><img class="foto" src="${d.d}" alt=""><button class="x" onclick="FT('${n}').extras.splice(${i},1);redesenha('${n}')">✕</button><input class="lbin" value="${esc(d.n)}" onclick="event.stopPropagation()" oninput="FT('${n}').extras[${i}].n=this.value;${n === "dev" ? "rascDev()" : "rascunho()"}" placeholder="O que mostra?"></div>`).join("")}
   ${A.extras.length < 8 ? `<div class="slot" onclick="fotoExtra('${n}')"><span class="cam">➕</span><button class="x gal" onclick="event.stopPropagation();fotoExtra('${n}',true)" title="Escolher da galeria">🖼️</button><span class="lb">Mais um detalhe</span></div>` : ""}</div>`;
 }
 function passoFotos(){ return fotosHTML("novo"); }
-async function fotoSlot(n, k, gal){ const x = FOTOS_OBR.find(f => f.k === k); const d = await pegaFoto(x.n + (n === "dev" ? " (devolução)" : ""), gal, n === "dev" ? S.dev.r.veiculo.placa : null); if (d) { FT(n).fotos[k] = d; redesenha(n); } }
+async function fotoSlot(n, k, gal){ const x = LISTA_FOTOS(n).find(f => f.k === k); const d = await pegaFoto(x.n + (n === "dev" ? " (devolução)" : ""), gal, n === "dev" ? S.dev.r.veiculo.placa : null); if (d) { FT(n).fotos[k] = d; redesenha(n); } }
 async function fotoExtra(n, gal){ const d = await pegaFoto("Detalhe" + (n === "dev" ? " (devolução)" : ""), gal, n === "dev" ? S.dev.r.veiculo.placa : null); if (d) { FT(n).extras.push({n:"Detalhe " + (FT(n).extras.length + 1), d}); redesenha(n); toast("Escreva embaixo da foto o que ela mostra."); } }
 function passoTermo(){
   return `<div class="card"><h3 style="margin-top:0">📜 Termo de empréstimo · leia com o cliente</h3><div class="termo">${clausulasHTML()}</div>
@@ -885,13 +986,14 @@ async function subirFoto(dataUrl, nome, id){
 }
 async function finalizar(){
   const f = S.f;
+  for (let i = 0; i < 5; i++) { const e = validaPasso(i, true); if (e) { irPasso(i); setTimeout(() => validaPasso(i), 300); return toast(`Falta completar a etapa ${i + 1} (${PASSOS[i]}): ${e}`); } }
   if (!f.sig.m) return toast("Falta a assinatura do motorista.");
   if (!String(f.func_nome || "").trim()) { $("#fNome").classList.add("err"); return toast("Digite o nome do funcionário."); }
   if (!f.sig.f) return toast("Falta a assinatura do funcionário.");
   if (!navigator.onLine) return toast("Sem internet. Conecte e toque em FINALIZAR de novo (nada foi perdido).");
   const b = $("#btFim"); b.disabled = true;
   try {
-    const lista = [...(f.cnhFoto ? [{tipo:"cnh", nome:"CNH do motorista", d:f.cnhFoto}] : []), ...FOTOS_OBR.filter(x => f.fotos[x.k]).map(x => ({tipo:x.k, nome:x.n, d:f.fotos[x.k]})), ...f.extras.map((x, i) => ({tipo:"extra", nome:x.n, d:x.d})), ...ITENS.filter(it => (f.vist.itens[it.k] || {}).foto).map(it => ({tipo:"avaria", item:it.k, nome:"Avaria: " + it.n, d:f.vist.itens[it.k].foto}))];
+    const lista = [...(f.cnhFoto ? [{tipo:"cnh", nome:"CNH do motorista", d:f.cnhFoto}] : []), ...(f.docFoto ? [{tipo:"doc_cavalo", nome:"Documento do cavalo", d:f.docFoto}] : []), ...FOTOS_OBR.filter(x => f.fotos[x.k]).map(x => ({tipo:x.k, nome:x.n, d:f.fotos[x.k]})), ...f.extras.map((x, i) => ({tipo:"extra", nome:x.n, d:x.d})), ...ITENS.filter(it => (f.vist.itens[it.k] || {}).foto).map(it => ({tipo:"avaria", item:it.k, nome:"Avaria: " + it.n, d:f.vist.itens[it.k].foto}))];
     const fotos = [];
     for (let i = 0; i < lista.length; i++) { carregando(true, `Enviando foto ${i + 1} de ${lista.length}…`); const {d, ...resto} = lista[i]; if (!f._paths) f._paths = {}; const ch = resto.tipo + (resto.item || "") + i; f._paths[ch] = f._paths[ch] || await subirFoto(d, resto.tipo + (resto.item ? "-" + resto.item : ""), f.id); fotos.push({...resto, path:f._paths[ch]}); }
     carregando(true, "Salvando o termo…");
@@ -953,14 +1055,14 @@ async function confirmaDev(){
   if (!d.km) { $("#dKm").classList.add("err"); $("#dKm").scrollIntoView({block:"center"}); return toast("Digite o KM de chegada."); }
   if (+d.km < +(r.veiculo.km_saida || 0)) return toast("O KM de chegada é menor que o de saída (" + r.veiculo.km_saida + "). Confira.");
   const ev = faltaVistoria("dev", ref); if (ev) return toast(ev);
-  const ff = FOTOS_OBR.filter(x => !d.fotos[x.k]); if (ff.length) return toast("Falta a foto: " + ff.map(x => x.n).join(", ") + ".");
+  const ff = FOTOS_DEV.filter(x => !d.fotos[x.k]); if (ff.length) return toast("Falta a foto: " + ff.map(x => x.n).join(", ") + ".");
   if (!d.sig.dm) return toast("Falta a assinatura do motorista.");
   if (!String(d.func_nome || "").trim()) return toast("Digite o nome de quem recebeu.");
   if (!d.sig.df) return toast("Falta a assinatura do funcionário.");
   if (!navigator.onLine) return toast("Sem internet. Conecte e toque de novo (nada foi perdido).");
   $("#btDev").disabled = true;
   try {
-    const lista = [...FOTOS_OBR.map(x => ({tipo:"dev-" + x.k, nome:x.n + " (devolução)", d:d.fotos[x.k]})), ...d.extras.map(x => ({tipo:"dev-extra", nome:x.n + " (devolução)", d:x.d})), ...ITENS.filter(it => (d.vist.itens[it.k] || {}).foto).map(it => ({tipo:"dev-avaria", item:it.k, nome:"Avaria na devolução: " + it.n, d:d.vist.itens[it.k].foto}))];
+    const lista = [...FOTOS_DEV.map(x => ({tipo:"dev-" + x.k, nome:x.n, d:d.fotos[x.k]})), ...d.extras.map(x => ({tipo:"dev-extra", nome:x.n + " (devolução)", d:x.d})), ...ITENS.filter(it => (d.vist.itens[it.k] || {}).foto).map(it => ({tipo:"dev-avaria", item:it.k, nome:"Avaria na devolução: " + it.n, d:d.vist.itens[it.k].foto}))];
     const fotos = []; d._paths = d._paths || {};
     for (let i = 0; i < lista.length; i++) { carregando(true, `Enviando foto ${i + 1} de ${lista.length}…`); const {d:dd, ...resto} = lista[i], ch = resto.tipo + (resto.item || "") + i; d._paths[ch] = d._paths[ch] || await subirFoto(dd, resto.tipo + (resto.item ? "-" + resto.item : ""), r.id); fotos.push({...resto, path:d._paths[ch]}); }
     carregando(true, "Salvando…");
@@ -1158,7 +1260,7 @@ function telaCfg(){
 function guardaCfgCampos(){ $$("[data-cv]").forEach(i => { S.cfg.veiculos[+i.dataset.i][i.dataset.cv] = i.value.trim().toUpperCase(); }); const p = $("#cPrazo"), c = $("#cCid"); if (p) S.cfg.prazo_min = Math.max(5, +p.value || 60); if (c) S.cfg.cidade = c.value.trim(); }
 function moveFotoCarro(i, d){ const F = S.cfgF.fotos, j = i + d; if (j < 0 || j >= F.length) return; guardaCfgCampos(); [F[i], F[j]] = [F[j], F[i]]; telaCfg(); }
 function addFotosCarro(galeria){
-  abreArquivo({camera:!galeria, varias:galeria}).then(async lista => {
+  (galeria ? abreArquivo({varias:true}) : arquivoDaCamera("Foto do carro").then(f => f ? [f] : [])).then(async lista => {
     const fs = lista.slice(0, 24 - S.cfgF.fotos.length); if (!fs.length) return; guardaCfgCampos(); carregando(true, "Preparando as fotos…");
     for (const f of fs.sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric:true}))) { try { const d = await reduzFoto(f, 1000, .78); S.cfgF.fotos.push({data:d}); } catch (e) {} }
     carregando(false); telaCfg();
