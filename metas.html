@@ -62,7 +62,7 @@ img{-webkit-user-drag:none;pointer-events:none}
 @media print{body{display:none!important}}
 body.oculto #app,body.oculto .rod{filter:blur(22px);opacity:.15}
 body.oculto::after{content:"🔒 Print bloqueado";position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:22px;font-weight:700;color:var(--crit);z-index:9}
-.parab{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px;font-size:15px;line-height:1.4;box-shadow:0 10px 24px rgba(22,163,74,.3)}.parab b{font-size:17px}</style>
+.parab{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px;font-size:15px;line-height:1.4;box-shadow:0 10px 24px rgba(22,163,74,.3)}.parab b{font-size:17px}.rv{opacity:0;transform:translateY(16px);transition:opacity .5s ease,transform .5s ease}.rv.in{opacity:1;transform:none}@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}</style>
 </head>
 <body oncontextmenu="return false">
 <div class="top"><img src="logo-aldo.png?v=1" alt="Aldo" onerror="this.remove()"><div><h1>Acompanhamento metas</h1><p id="sub">Carregando…</p></div></div>
@@ -167,6 +167,21 @@ body.oculto::after{content:"🔒 Print bloqueado";position:fixed;inset:0;display
   document.addEventListener("touchstart", e => { if (e.touches.length >= 3) esconde(); }, {passive:true});
   document.addEventListener("touchend", e => { if (!e.touches.length) setTimeout(mostra, 600); }, {passive:true});
   abrir();
+})();
+</script>
+<script>
+(function(){
+  const SEL = ".card,.row,.parab";
+  let io = null, t = null;
+  function marca(){
+    const els = [...document.querySelectorAll(SEL)].filter(e => !e.classList.contains("rv"));
+    if (!els.length) return;
+    if (!("IntersectionObserver" in window)) return els.forEach(e => e.classList.add("rv", "in"));
+    io = io || new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }), {threshold:.1});
+    els.forEach(e => { e.classList.add("rv"); io.observe(e); });
+  }
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(marca, 40); }).observe(document.body, {childList:true, subtree:true});
+  marca();
 })();
 </script>
 </body>
