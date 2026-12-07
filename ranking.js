@@ -70,7 +70,8 @@ const medalha = (r, i, lista) => topMc(r, lista) ? "🥇" : "";
 const listaRk = c => FRENT[c.k] ? frentistasDe(c.k) : vendasDoMes(c.k);
 const rankingAtivo = () => !!(S.cfg && S.cfg.ranking);
 /* dono (S.admin) ou administrador de metas (lista rkAdmins em cfg/main, adicionada pelo dono) */
-const rkAdm = () => !!S.admin || !!(S.perfil && ((S.cfg || {}).rkAdmins || []).includes(S.perfil.login));
+const rkLoginIgual = (a, b) => semAcento(String(a || "").trim()) === semAcento(String(b || "").trim());
+const rkAdm = () => !!S.admin || !!(S.perfil && ((S.cfg || {}).rkAdmins || []).some(x => rkLoginIgual(x, S.perfil.login)));
 const rkFotosAtivas = () => !!(S.cfg && S.cfg.rkFotos);
 const moeda = v => num(v).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
 const fmt2 = v => num(v).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
