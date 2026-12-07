@@ -144,6 +144,28 @@ h2::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--c
 .top .hlogo{height:38px;max-width:120px;object-fit:contain;background:#fff;border-radius:8px;padding:4px 8px;flex:0 0 auto}
 @media (max-width:420px){.big{grid-template-columns:1fr}.bigbtn{min-height:120px}}
 @media (prefers-reduced-motion:no-preference){#sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
+.mh-hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;border-radius:22px;background:radial-gradient(120% 90% at 50% 0,#3a1712 0,#16110f 60%);color:#fff;padding:18px 16px;margin:6px 0 16px;box-shadow:0 18px 40px rgba(40,10,5,.35)}
+.mh-ring{flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 0 0 4px rgba(225,18,27,.35),0 0 26px rgba(225,18,27,.55);animation:mhp 2.6s ease-in-out infinite}
+.mh-ring img{width:58px;height:auto}
+@keyframes mhp{50%{box-shadow:0 0 0 7px rgba(225,18,27,.14),0 0 36px rgba(225,18,27,.7)}}
+.mh-k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#fca5a5;font-weight:800}.mh-t{font-size:22px;font-weight:900;line-height:1.15;margin-top:2px}.mh-s{font-size:13px;color:#e7d6cf;margin-top:4px}
+.mh-lab{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--muted);margin:14px 4px 8px}
+.mh-locs{display:grid;gap:10px}
+.mh-loc{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 10px 24px rgba(60,30,10,.07);cursor:pointer;transition:transform .15s}
+.mh-loc::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--red),#fb923c)}
+.mh-loc:active{transform:scale(.98)}
+.mh-ic{flex:none;width:58px;height:58px;border-radius:16px;background:#16110f;display:grid;place-items:center;overflow:hidden;font-size:26px}
+.mh-ic img{width:100%;height:100%;object-fit:contain;padding:6px;background:#fff}
+.mh-tx{flex:1;min-width:0}.mh-tx b{display:block;font-size:17px;font-weight:900}.mh-tx small{color:var(--muted);font-size:13px}
+.mh-go{font-size:28px;color:var(--red);font-weight:900}
+.mh-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mh-tile{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;cursor:pointer;box-shadow:0 6px 16px rgba(60,30,10,.05);min-height:64px;text-align:left}
+.mh-tile:active{transform:scale(.97)}
+.mh-ti{flex:none;width:40px;height:40px;border-radius:12px;background:#16110f;display:grid;place-items:center;font-size:20px}
+.mh-tile b{font-size:14px;font-weight:800}
+.mh-big{display:flex;align-items:center;justify-content:center;width:100%;margin-top:14px;min-height:56px;border:0;border-radius:18px;background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;font-weight:900;font-size:16px;text-decoration:none;box-shadow:0 12px 26px rgba(225,18,27,.3);cursor:pointer}
+.mh-big.dk{background:linear-gradient(135deg,#1c1917,#292524 60%,#431407);box-shadow:0 12px 26px rgba(40,10,5,.3)}
+@media (max-width:420px){.mh-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -512,12 +534,19 @@ function movTxt(m){ const d = new Date(m.t); return `${d.toLocaleDateString("pt-
 /* título do topo: "Posto Aldo" + nome da filial (ex.: Posto Aldo Porto Franco) */
 function tituloPosto(){ const n = String(S.nomeFilial || "").trim().replace(/^posto\s+/i, "").replace(/^aldo\s*/i, ""); return "Posto Aldo" + (n ? " " + n : ""); }
 function vHome(){
-  const ico = ["🏢","🏪"];
-  const b = locaisAtivos().map((l,i) => `<button class="bigbtn ${i ? "alt" : ""}" data-act="abrir" data-l="${l}"><span class="logo">${logoLocal(l) ? `<img src="${logoLocal(l)}" alt="Logo ${esc(nomeLocal(l))}">` : `<span style="font-size:34px">📦</span>`}</span><b>${esc(nomeLocal(l))}</b><small>Toque para retirar materiais</small></button>`).join("");
-  return `<div class="top"><div><h1>${esc(tituloPosto())}</h1><p class="sub">${esc(locaisAtivos().map(nomeLocal).join(" & "))}</p></div></div><div class="pad">
-    <p class="lead">Controle de estoque da unidade</p>
-    <div class="big">${b}</div>
-    <div class="row" style="justify-content:center"><button class="adm" data-act="admin">⚙️ Administração</button><button class="adm" data-act="minhaSenha">🔑 Trocar minha senha</button><button class="adm" data-act="meuEmail">📧 Meu e-mail</button><button class="adm" data-act="sair">🚪 Sair</button></div>${rankingAtivo() ? `<div style="display:flex;justify-content:center;margin-top:26px"><button class="btn brand" style="max-width:340px" data-act="ranking">🏆 ACOMPANHAMENTO METAS</button></div>` : ""}${S.admin ? `<div style="display:flex;justify-content:center;margin-top:10px"><a href="checklist.html" style="position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;max-width:340px;text-decoration:none;text-align:left;background:linear-gradient(135deg,#1c1917 0%,#292524 60%,#431407 100%);color:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 10px 26px rgba(249,115,22,.35),inset 0 0 0 1px rgba(251,146,60,.45)"><span style="flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#f97316,#fb923c,#38bdf8,#f97316);box-shadow:0 0 16px rgba(56,189,248,.55)"><span style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#1c1917;font-size:18px">✅</span></span><span style="flex:1;line-height:1.2"><b style="display:block;font-size:15px;letter-spacing:.02em">CHECKLIST SERVIÇOS GERAIS</b><small style="color:#fdba74;font-size:12px">etapas · escala · assinaturas · relatórios</small></span><span style="font-size:20px;color:#fb923c">›</span></a></div>` : ""}<div style="display:flex;justify-content:center;margin-top:10px"><a href="veiculo.html" style="position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;max-width:340px;text-decoration:none;text-align:left;background:linear-gradient(135deg,#16110f 0%,#3a1712 60%,#e1121b 140%);color:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 10px 26px rgba(225,18,27,.35),inset 0 0 0 1px rgba(255,90,60,.45)"><img src="logo-checklist-carro.webp" alt="" style="flex:none;width:58px;height:58px;border-radius:50%;box-shadow:0 0 16px rgba(225,18,27,.55)"><span style="flex:1;line-height:1.2"><b style="display:block;font-size:15px;letter-spacing:.02em">CHECKLIST CARRO CLIENTE</b><small style="color:#ffb4a3;font-size:12px">conferência · condições · assinaturas</small></span><span style="font-size:20px;color:#ff5a1f">›</span></a></div></div>`;
+  const L = locaisAtivos(), tit = esc(tituloPosto()), sub = esc(L.map(nomeLocal).join(" & "));
+  const cards = L.map(l => `<button class="mh-loc" data-act="abrir" data-l="${l}"><span class="mh-ic">${logoLocal(l) ? `<img src="${logoLocal(l)}" alt="Logo ${esc(nomeLocal(l))}">` : `<span>📦</span>`}</span><span class="mh-tx"><b>${esc(nomeLocal(l))}</b><small>Retirar materiais</small></span><span class="mh-go">›</span></button>`).join("");
+  const tile = (act, ico, t) => `<button class="mh-tile" data-act="${act}"><span class="mh-ti">${ico}</span><b>${t}</b></button>`;
+  return `<div class="top"><div><h1>${tit}</h1><p class="sub">${sub}</p></div></div><div class="pad mh">
+    <div class="mh-hero"><div class="mh-ring"><img src="logo-aldo.png" alt="Aldo" onerror="this.replaceWith(document.createTextNode('ALDO'))"></div>
+      <div><div class="mh-k">Controle de estoque</div><div class="mh-t">Olá, ${esc((S.perfil && (S.perfil.nome || S.perfil.login)) || "")}</div><div class="mh-s">Escolha a unidade para retirar materiais</div></div></div>
+    <div class="mh-lab">UNIDADES</div>
+    <div class="mh-locs">${cards || `<p class="meta">Nenhuma unidade liberada.</p>`}</div>
+    <div class="mh-lab">MENU</div>
+    <div class="mh-grid">${S.admin ? tile("admin", "⚙️", "Administração") : ""}${tile("minhaSenha", "🔑", "Minha senha")}${tile("meuEmail", "📧", "Meu e-mail")}${tile("sair", "🚪", "Sair")}</div>
+    ${rankingAtivo() ? `<button class="mh-big" data-act="ranking">🏆 Acompanhamento de metas</button>` : ""}
+    ${S.admin ? `<a class="mh-big dk" href="checklist.html">✅ Checklist serviços gerais</a>` : ""}
+  </div>`;
 }
 function vLocal(){
   const c = cfg(), cats = ["Todos", ...(Array.isArray(c.categorias) ? c.categorias : [])];

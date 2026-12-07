@@ -64,7 +64,9 @@ function ordenaPodio(k, l){
   sim.sort((a, b) => (num(bt[rkChaveP(a)]) || 9e15) - (num(bt[rkChaveP(b)]) || 9e15));
   return [...sim.map(r => ({...r, podio:true})), ...nao];
 }
-const medalha = (r, i) => i < 3 ? ["🥇", "🥈", "🥉"][i] : "";
+/* medalha só para quem vendeu mais em Venda MC (empate: todos os empatados no topo) */
+const topMc = (r, lista) => { const L = lista || listaRk(rkCat()), m = Math.max(0, ...L.map(x => num(x.mc) || 0)); return !!r && m > 0 && (num(r.mc) || 0) === m; };
+const medalha = (r, i, lista) => topMc(r, lista) ? "🥇" : "";
 const listaRk = c => FRENT[c.k] ? frentistasDe(c.k) : vendasDoMes(c.k);
 const rankingAtivo = () => !!(S.cfg && S.cfg.ranking);
 const rkFotosAtivas = () => !!(S.cfg && S.cfg.rkFotos);
@@ -223,7 +225,7 @@ function vRanking(){
   if (!linhas.length) corpo = `<p class="meta">Nenhum lançamento em ${c.t} · ${nomeMes(S.rkMes)}.${S.admin ? (junta ? " Lance pelas abas Diesel ou Gasolina, com a pessoa cadastrada nesta função (⚙️ → Equipe)." : " Use 📷 (importar da imagem) ou ➕ (lançar à mão).") : ""}</p>`;
   else if (lay === "tabela") corpo = `<div style="overflow-x:auto"><table class="tbl"><tr><th>#</th><th>${c.p}</th><th class="n">Qtd.</th><th class="n">Venda MC</th>${c.lt ? `<th class="n">Litragem</th>` : ""}<th class="n">Meta</th><th class="n">%</th></tr>
       ${linhas.map((r, i) => `<tr><td>${medalha(r, i) || i + 1}</td><td><b data-act="rkPessoa" data-id="${r.id}" style="cursor:pointer">${esc(r.nome)}</b><br><span class="meta" style="font-size:11px">${nomeFuncao(r.funcao)}</span></td><td class="n">${fmt2(r.q)}</td><td class="n">${moeda(r.mc)}</td>${c.lt ? `<td class="n">${fmt2(r.lt)}</td>` : ""}<td class="n">${r.meta ? fmtCampo(r.meta.campo, r.meta.valor) : "—"}</td><td class="n" style="color:${r.st ? r.st.cor : "inherit"};font-weight:700">${r.st ? r.st.pct + "%" : "—"}</td></tr>`).join("")}</table></div>`;
-  else if (lay === "grafico") corpo = linhas.map((r, i) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div style="display:flex;gap:6px;align-items:center;min-width:0"><span style="font-weight:800;min-width:24px">${med[i] || i + 1}</span>${nomeL(r)}</div><b style="white-space:nowrap">${r.meta ? fmtCampo(r.meta.campo, r[r.meta.campo]) : fmtCampo(S.rkOrdem, r[S.rkOrdem])}</b></div>${r.st ? barra(r.st, 14) : `<small class="meta">sem meta</small>`}</div>`).join("");
+  else if (lay === "grafico") corpo = linhas.map((r, i) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div style="display:flex;gap:6px;align-items:center;min-width:0"><span style="font-weight:800;min-width:24px">${topMc(r, lista) ? "🥇" : i + 1}</span>${nomeL(r)}</div><b style="white-space:nowrap">${r.meta ? fmtCampo(r.meta.campo, r[r.meta.campo]) : fmtCampo(S.rkOrdem, r[S.rkOrdem])}</b></div>${r.st ? barra(r.st, 14) : `<small class="meta">sem meta</small>`}</div>`).join("");
   else corpo = linhas.map((r, i) => `<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)">
         <div style="font-size:20px;min-width:28px;text-align:center;font-weight:800">${medalha(r, i) || i + 1}</div>
         <div style="flex:1;min-width:0">${nomeL(r)}
@@ -607,7 +609,7 @@ async function desenhaPessoa(r, c, lista){
     else { const ag = g.createLinearGradient(cx - R, cy - R, cx + R, cy + R); ag.addColorStop(0, "#1e4b85"); ag.addColorStop(1, "#0c2547"); g.fillStyle = ag; g.fillRect(cx - R, cy - R, R * 2, R * 2); g.fillStyle = "#e6eef9"; g.font = "bold 120px Arial"; g.textAlign = "center"; g.fillText(r.nome.split(" ").filter(Boolean).map(x => x[0]).slice(0, 2).join("").toUpperCase(), cx, cy + 42); }
     g.restore();
     g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 16; rr(g, cx - 72, cy + R + 4, 144, 62, 31); g.fillStyle = pos <= 3 ? ["#fbbf24", "#e2e8f0", "#d97706"][pos - 1] : "#22d3ee"; g.fill(); g.restore();
-    g.fillStyle = "#071226"; g.font = "bold 38px Arial"; g.textAlign = "center"; g.fillText((pos <= 3 ? ["🥇", "🥈", "🥉"][pos - 1] + " " : "") + pos + "º", cx, cy + R + 49);
+    g.fillStyle = "#071226"; g.font = "bold 38px Arial"; g.textAlign = "center"; g.fillText((topMc(r, lista) ? "🥇 " : "") + pos + "º", cx, cy + R + 49);
     g.save(); g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 12; g.fillStyle = "#ffffff"; g.font = "bold 56px Arial"; g.fillText(cortaCentro(g, r.nome, W - 120), cx, 712); g.restore();
     g.fillStyle = "rgba(255,255,255,.78)"; g.font = "28px Arial"; g.fillText(cortaCentro(g, nomeFuncao(r.funcao) + " · " + c.t + " · " + pos + "º de " + lista.length, W - 120), cx, 758);
     if (destaque) { rr(g, cx - 300, 784, 600, 60, 30); g.fillStyle = "#fbbf24"; g.fill(); g.fillStyle = "#071226"; g.font = "bold 28px Arial"; g.fillText("⭐ DESTAQUE: 1º A BATER A META", cx, 824); }
@@ -1269,7 +1271,7 @@ function montarConferir(k){
   openSheet(`<h2>Conferir importação · ${c.t}</h2>${escolha}
       <p style="margin:0 0 8px;font-size:12px;color:var(--muted);line-height:1.45">Confira os valores lidos. Linhas em <b style="color:var(--warn)">amarelo</b> tiveram leituras diferentes: confira com a imagem. Desmarque o que não quiser lançar.${novos ? ` <b style="color:var(--warn)">⚠️ ${novos} nome(s) não estão na equipe.</b>` : ""}</p>
       <div style="overflow-x:auto"><table class="tbl"><tr><th></th><th>${c.p}</th><th class="n">Qtd.</th><th class="n">Venda MC</th>${c.lt ? `<th class="n">Litragem</th>` : ""}</tr>
-      ${rows.map((r, i) => `<tr style="${r.conferir ? "background:var(--warn-bg)" : ""}"><td><input type="checkbox" data-imp-ok="${i}" ${r.cad ? "checked" : ""}></td><td><input class="inp" data-imp="${i}" data-k="nome" value="${esc(r.nome)}" style="padding:6px 8px;min-width:150px">${r.cad ? `<br><span style="font-size:11px;color:var(--muted)">✔ ${esc(r.cad)} · ${esc(grupoOpcoes()[grupoKey(pessoasRk()[r.pid])] || "")}</span>` : `<br><span style="font-size:11px;color:var(--warn);font-weight:700">⚠️ Não está na equipe. Marque para adicionar como:</span><br><select class="inp" data-imp-g="${i}" style="padding:4px 6px;font-size:12px">${c.k === "todos" ? `<option value="">— escolha o grupo —</option>` : ""}${Object.entries(grupoOpcoes()).filter(([k]) => k !== "frentista").map(([k, t]) => `<option value="${k}" ${k === grupoDaAba(c.k) ? "selected" : ""}>${t}</option>`).join("")}</select>`}</td><td>${inp(i, "q", r.q, fmt2)}</td><td>${inp(i, "mc", r.mc, moeda)}</td>${c.lt ? `<td>${inp(i, "lt", r.lt, fmt2)}</td>` : ""}</tr>`).join("")}</table></div>
+      ${rows.map((r, i) => `<tr style="${r.conferir ? "background:var(--warn-bg)" : ""}"><td><input type="checkbox" data-imp-ok="${i}" ${r.cad ? "checked" : ""}></td><td><input class="inp" data-imp="${i}" data-k="nome" value="${esc(r.nome)}" style="padding:6px 8px;min-width:150px">${r.cad ? `<br><span style="font-size:11px;color:var(--muted)">✔ ${esc(r.cad)} · ${esc(grupoOpcoes()[grupoKey(pessoasRk()[r.pid])] || "")}</span>` : `<br><span style="font-size:11px;color:var(--warn);font-weight:700">⚠️ Não está na equipe. Marque para adicionar como:</span><br><select class="inp" data-imp-g="${i}" style="padding:4px 6px;font-size:12px">${Object.entries(grupoOpcoes()).filter(([k]) => k !== "frentista").map(([k, t]) => `<option value="${k}" ${k === grupoDaAba(c.k) ? "selected" : ""}>${t}</option>`).join("")}</select>`}</td><td>${inp(i, "q", r.q, fmt2)}</td><td>${inp(i, "mc", r.mc, moeda)}</td>${c.lt ? `<td>${inp(i, "lt", r.lt, fmt2)}</td>` : ""}</tr>`).join("")}</table></div>
       <p style="font-size:12px;color:var(--muted)">Mês: <b>${S.rkMes.split("-").reverse().join("/")}</b>. Uma linha por pessoa: o valor novo substitui o anterior.</p>
       <div class="row"><button class="btn" data-act="fechar">Cancelar</button><button class="btn pri" data-act="confirmarImport">Lançar marcados</button></div>`);
 }
@@ -1283,18 +1285,20 @@ async function aprendeAssinatura(k){
   try { await S.db.doc("cfg/main").update(patch); S.cfg = deepMerge(S.cfg || {}, patch); } catch (e) { console.warn("Aprender relatório:", e); }
 }
 async function confirmarImport(b){
-  const c = RK.find(x => x.k === S.importaAba) || rkCat(), lidos = []; let erro = "";
+  const c = RK.find(x => x.k === S.importaAba) || rkCat(), lidos = [], pulados = []; let erro = "";
   (S.importa || []).forEach((r, i) => {
     if (!(document.querySelector(`[data-imp-ok="${i}"]`) || {}).checked) return;
     const val = k => (document.querySelector(`[data-imp="${i}"][data-k="${k}"]`) || {}).value;
     const nome = String(val("nome") || "").trim(), q = parse(val("q")), mc = c.k === "opcaixa" ? (parse(val("mc")) || 0) : parse(val("mc")), lt = c.lt ? parse(val("lt")) : 0;
     const g = r.pid ? null : (document.querySelector(`[data-imp-g="${i}"]`) || {}).value;
-    if (!nome || !(q >= 0) || !(mc >= 0) || (c.lt && !(lt >= 0))) { erro = erro || "Confira a linha " + (i + 1) + ": nome ou número inválido."; return; }
-    if (!r.pid && !g) { erro = erro || "Escolha o grupo de " + nome + "."; return; }
+    if (!nome || !(q >= 0) || !(mc >= 0) || (c.lt && !(lt >= 0))) { pulados.push(i); return; }   /* sem número: fica de fora e aparece em vermelho, sem travar as outras */
+    if (!r.pid && !g) g = grupoDaAba(c.k);   /* nome novo sem grupo: entra no grupo da aba */
     lidos.push({nome, ocr:r.nome, pid:r.pid, g, q, mc, lt});
   });
+  pulados.forEach(i => { const tr = (document.querySelector(`[data-imp-ok="${i}"]`) || {}).closest?.("tr"); if (tr) tr.style.background = "var(--crit-bg)"; });
   if (erro) return toast(erro);
-  if (!lidos.length) return toast("Nenhuma linha marcada.");
+  if (!lidos.length) return toast(pulados.length ? "Nenhuma linha completa: confira os números nas linhas em vermelho." : "Nenhuma linha marcada.");
+  if (pulados.length) toast("⚠️ " + pulados.length + " linha(s) sem número ficaram de fora (em vermelho). As outras serão lançadas.");
   b.disabled = true;
   const ok = await safe(async () => {
     const P0 = pessoasRk(), novosP = {}, d = (S.vendas || {})[S.rkMes] || {}, patch = {}, agora = Date.now();
@@ -1609,7 +1613,7 @@ async function desenhaLinkCv(d){
     y += 78; };
   d.linhas.forEach((r, i) => {
     const y0 = y; g.fillStyle = "#0e1829"; rr(g, P - 16, y0 + 6, W - 2 * P + 32, RH(r) - 14, 22); g.fill(); g.strokeStyle = "#1f2f4a"; g.lineWidth = 2; g.stroke();
-    g.textAlign = "center"; g.fillStyle = "#e6eef9"; g.font = "bold 40px Arial"; g.fillText(i < 3 ? ["🥇", "🥈", "🥉"][i] : String(i + 1), P + 30, y0 + 76);
+    g.textAlign = "center"; g.fillStyle = "#e6eef9"; g.font = "bold 40px Arial"; g.fillText(topMc(r, d.linhas) ? "🥇" : String(i + 1), P + 30, y0 + 76);
     g.beginPath(); g.arc(P + 100, y0 + 62, 32, 0, 7); g.fillStyle = "#122038"; g.fill(); g.strokeStyle = "#1f2f4a"; g.stroke();
     const fti = FT[i];
     if (fti) { g.save(); g.beginPath(); g.arc(P + 100, y0 + 62, 32, 0, 7); g.clip(); const ld = Math.min(fti.width, fti.height); g.drawImage(fti, (fti.width - ld) / 2, (fti.height - ld) / 2, ld, ld, P + 68, y0 + 30, 64, 64); g.restore(); }
