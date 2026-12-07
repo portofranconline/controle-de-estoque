@@ -65,6 +65,8 @@ textarea.inp{min-height:80px;resize:vertical}
 @keyframes saiGr{from{opacity:1;transform:translate(-50%,-50%) perspective(700px) rotateY(0)}to{opacity:0;transform:translate(-20%,-50%) perspective(700px) rotateY(-75deg) scaleX(.7)}}
 @keyframes vemGr{from{opacity:0;transform:translate(-80%,-50%) perspective(700px) rotateY(75deg) scaleX(.7)}to{opacity:1;transform:translate(-50%,-50%) perspective(700px) rotateY(0)}}
 .stage .fr.on{opacity:1}
+.stage .fr.sp{width:min(84%,290px);height:auto;aspect-ratio:293/216;background:url(carro-giro.webp) 0 0/100% 1800% no-repeat}
+@supports not (aspect-ratio:1){.stage .fr.sp{width:244px;height:180px}}
 .stage.rapido .fr{transition:opacity .12s}
 .holo .fr{filter:drop-shadow(0 0 10px rgba(0,229,255,.6)) drop-shadow(0 0 2px rgba(160,250,255,.9))}
 .holo .tint{position:absolute;left:50%;top:44%;width:min(92%,540px);aspect-ratio:1.45;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(180deg,rgba(0,229,255,.22),rgba(0,140,255,.06) 70%,transparent);mix-blend-mode:screen;pointer-events:none;animation:pisca 3.2s infinite}
@@ -283,13 +285,7 @@ const ITENS = [
   {k:"painel", n:"Painel sem luz de alerta", d:"Nenhuma luz acesa com o motor ligado", ic:"🚨"},
   {k:"documento", n:"Documento do veículo (CRLV)", d:"Documento dentro do carro", ic:"📄"}
 ];
-const FOTOS_OBR = [
-  {k:"frente", n:"Frente", v:"frente"},
-  {k:"traseira", n:"Traseira", v:"tras"},
-  {k:"esquerda", n:"Lateral esquerda", v:"esquerda"},
-  {k:"direita", n:"Lateral direita", v:"direita"},
-  {k:"painel", n:"Painel / KM", ic:"⏱️"}
-];
+const FOTOS_OBR = []; /* 07/12/2026: as 5 fotos obrigatórias saíram a pedido do usuário; ficam só as fotos de detalhe (opcionais) */
 const COMB = [["R", "Reserva", 8], ["1/4", "1/4", 25], ["1/2", "1/2", 50], ["3/4", "3/4", 75], ["C", "Cheio", 100]];
 function zoomHTML(it, h){
   if (!it.v) return `<div class="zoom" style="height:${h || 150}px"><div class="ic">${it.ic || "🚗"}</div></div>`;
@@ -408,12 +404,12 @@ async function carregaAbertos(){
 
 /* ================= carro girando ================= */
 /* holograma 360°: quadros do carro em volta (fotos do admin ou as padrão, com o outro lado espelhado) */
-const GIRO_PADRAO = [["frente"], ["direita"], ["tras"], ["esquerda"]];
-function quadrosCarro(){ return (S.fotosCarro && S.fotosCarro.length >= 2) ? S.fotosCarro.map(u => ({src:u})) : GIRO_PADRAO.map(([k, e]) => ({src:VISTAS[k].src, esp:e})); }
+const GIRO_N = 18; /* carro-giro.webp = 18 quadros (293x216, fundo transparente) um embaixo do outro, tirados do GIF do Polo ALDO */
+function quadrosCarro(){ return (S.fotosCarro && S.fotosCarro.length >= 2) ? S.fotosCarro.map(u => ({src:u})) : Array.from({length:GIRO_N}, (_, i) => ({sp:i})); }
 function heroCarro(sub){
   const Q = quadrosCarro(), holo = (S.cfg || {}).holograma !== false;
   return `<span class="tag360" id="grau">↻ 0°</span><div class="heroTit"><img src="logo-checklist-carro.webp" alt=""><div><h2>CHECKLIST CARRO CLIENTE</h2><p>${sub || "Conferência · condições · assinaturas"}</p></div></div>
-  <div class="stage ${holo ? "holo" : ""} ${Q.length >= 10 ? "rapido" : ""}" id="stage">${holo ? `<div class="feixe"></div>` : ""}<div class="base"><i></i><b class="anel"><i></i></b><i></i></div>${Q.map((q, i) => `<img class="fr ${q.esp ? "esp" : ""} ${i ? "" : "on"}" src="${q.src}" alt="" draggable="false">`).join("")}${holo ? `<div class="tint"></div><div class="scan"></div>` : ""}</div>
+  <div class="stage ${holo ? "holo" : ""} ${Q.length >= 10 ? "rapido" : ""}" id="stage">${holo ? `<div class="feixe"></div>` : ""}<div class="base"><i></i><b class="anel"><i></i></b><i></i></div>${Q.map((q, i) => q.sp != null ? `<div class="fr sp ${i ? "" : "on"}" style="background-position:0 ${(q.sp * 100 / (GIRO_N - 1)).toFixed(3)}%"></div>` : `<img class="fr ${q.esp ? "esp" : ""} ${i ? "" : "on"}" src="${q.src}" alt="" draggable="false">`).join("")}${holo ? `<div class="tint"></div><div class="scan"></div>` : ""}</div>
   <div class="giro"><button onclick="giroAuto=!giroAuto;this.textContent=giroAuto?'⏸':'▶'">⏸</button><input type="range" id="giroR" min="0" max="${Q.length - 1}" value="0" oninput="giraPara(+this.value,true)" aria-label="Girar o carro"><button onclick="giraPara(giroI+1,true)">↻</button></div>`;
 }
 let giroT = null, giroI = 0, giroAuto = true;
@@ -462,7 +458,7 @@ function render(){
   ${S.semSql ? `<div class="ban crit">⚠️ O banco ainda não tem o Checklist Carro do Cliente. O administrador precisa rodar o arquivo <b>08-checklist-veiculo.sql</b> no Supabase.</div>` : ""}
   ${atr ? `<div class="ban crit">🔴 ${atr} carro${atr > 1 ? "s" : ""} com prazo vencido. Cláusula 8ª: multa de R$ 2.000,00 + R$ 25,00 por hora excedida.</div>` : ""}
   <div class="big fade">
-    <button class="b1" onclick="novo()"><i>📝</i>NOVO EMPRÉSTIMO<small>Cadastro do motorista, vistoria, 5 fotos, termo e assinaturas</small></button>
+    <button class="b1" onclick="novo()"><i>📝</i>NOVO EMPRÉSTIMO<small>Cadastro do motorista, vistoria, termo e assinaturas</small></button>
     <button class="b2" onclick="listaDevolucao()"><i>↩️</i>DEVOLUÇÃO<small>Registrar a volta do carro</small>${ab.length ? `<span class="cnt">${ab.length}</span>` : ""}</button>
     <button class="b3" onclick="pedeAdmin()"><i>🔒</i>RELATÓRIO<small>Todos os registros · senha do administrador</small></button>
     <button class="b4" onclick="formFila()"><i>⏳</i>FILA DE ESPERA<small>Colocar o CPF do motorista na fila do carro</small>${(S.fila || []).length ? `<span class="cnt">${S.fila.length}</span>` : ""}</button>
@@ -476,7 +472,7 @@ const nomeCli = c => (c && (c.nome || (c.cpf ? "CPF " + c.cpf : ""))) || "Motori
 const rodape = () => `<p class="rod">Os registros ficam guardados por ${RETENCAO} dias.<br>Desenvolvido por Luís Ricardo Menezes · Aldo Porto Franco<br><button class="btn sm" style="margin-top:8px" onclick="telaDiag()">🔧 Diagnóstico do aparelho (fotos)</button></p>`;
 
 /* ================= novo empréstimo (passo a passo) ================= */
-const PASSOS = ["Motorista", "Veículo", "Vistoria", "Fotos", "Termo", "Assinaturas"];
+const PASSOS = ["Motorista", "Veículo", "Vistoria", "Fotos extras", "Termo", "Assinaturas"];
 /* rascunho completo (com fotos e assinaturas) no próprio aparelho: se o celular recarregar a página ao abrir a câmera, nada se perde */
 const IDB = {
   db:null,
@@ -937,7 +933,7 @@ const FOTOS_DEV = [{k:"geral", n:"Foto do carro na devolução", v:"frente"}];
 const LISTA_FOTOS = n => n === "dev" ? FOTOS_DEV : FOTOS_OBR;
 function fotosHTML(n){
   const A = FT(n), F = A.fotos, LF = LISTA_FOTOS(n), q = LF.filter(x => F[x.k]).length;
-  return `<div class="ban">${LF.length > 1 ? `Tire as <b>${LF.length} fotos obrigatórias</b> de longe, pegando a parte inteira do carro.` : `Tire <b>1 foto</b> do carro inteiro.`} A data, hora e placa ficam gravadas na foto. Se a câmera não abrir ou a foto não voltar, toque em 🖼️ para escolher da galeria. <b>${q}/${LF.length}</b> <button class="btn sm" style="min-height:30px;padding:3px 10px;margin-left:6px" onclick="telaDiag()">🔧</button></div>
+  return `<div class="ban">${!LF.length ? `Fotos <b>opcionais</b>: toque em ➕ só se quiser registrar algum detalhe do carro.` : LF.length > 1 ? `Tire as <b>${LF.length} fotos obrigatórias</b> de longe, pegando a parte inteira do carro.` : `Tire <b>1 foto</b> do carro inteiro.`} A data, hora e placa ficam gravadas na foto. Se a câmera não abrir ou a foto não voltar, toque em 🖼️ para escolher da galeria. ${LF.length ? `<b>${q}/${LF.length}</b>` : ""} <button class="btn sm" style="min-height:30px;padding:3px 10px;margin-left:6px" onclick="telaDiag()">🔧</button></div>
   <div class="fotos">${LF.map(x => `<div class="slot ${F[x.k] ? "tem" : ""}" onclick="fotoSlot('${n}','${x.k}')">${x.v ? `<img class="guia" src="${VISTAS[x.v].src}" alt="">` : ""}${F[x.k] ? `<img class="foto" src="${F[x.k]}" alt=""><button class="x" onclick="event.stopPropagation();delete FT('${n}').fotos['${x.k}'];redesenha('${n}')">✕</button>` : `<span class="cam">${x.ic || "📷"}</span><span class="ob">obrigatória</span><button class="x gal" onclick="event.stopPropagation();fotoSlot('${n}','${x.k}',true)" title="Escolher da galeria">🖼️</button>`}<span class="lb">${F[x.k] ? "✅ " : "📷 "}${x.n}</span></div>`).join("")}
   ${A.extras.map((d, i) => `<div class="slot tem"><img class="foto" src="${d.d}" alt=""><button class="x" onclick="FT('${n}').extras.splice(${i},1);redesenha('${n}')">✕</button><input class="lbin" value="${esc(d.n)}" onclick="event.stopPropagation()" oninput="FT('${n}').extras[${i}].n=this.value;${n === "dev" ? "rascDev()" : "rascunho()"}" placeholder="O que mostra?"></div>`).join("")}
   ${A.extras.length < 8 ? `<div class="slot" onclick="fotoExtra('${n}')"><span class="cam">➕</span><button class="x gal" onclick="event.stopPropagation();fotoExtra('${n}',true)" title="Escolher da galeria">🖼️</button><span class="lb">Mais um detalhe</span></div>` : ""}</div>`;
