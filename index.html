@@ -166,6 +166,12 @@ h2::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--c
 .mh-big{display:flex;align-items:center;justify-content:center;width:100%;margin-top:14px;min-height:56px;border:0;border-radius:18px;background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;font-weight:900;font-size:16px;text-decoration:none;box-shadow:0 12px 26px rgba(225,18,27,.3);cursor:pointer}
 .mh-big.dk{background:linear-gradient(135deg,#1c1917,#292524 60%,#431407);box-shadow:0 12px 26px rgba(40,10,5,.3)}
 @media (max-width:420px){.mh-grid{grid-template-columns:1fr}}
+.mh-holo{flex:none;position:relative;width:52px;height:52px;display:grid;place-items:center;margin-right:12px;perspective:260px;border-radius:14px;background:radial-gradient(circle,rgba(56,189,248,.45),rgba(56,189,248,.06) 72%);box-shadow:0 0 18px rgba(56,189,248,.7),inset 0 0 14px rgba(56,189,248,.45);overflow:hidden}
+.mh-holo .tr{display:inline-block;font-size:30px;transform-style:preserve-3d;animation:mhspin 3.6s linear infinite;filter:drop-shadow(0 0 6px #38bdf8) drop-shadow(0 0 2px #e0f2fe)}
+.mh-holo::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.22) 0 1px,transparent 1px 4px);animation:mhscan 1.6s linear infinite;pointer-events:none}
+@keyframes mhspin{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+@keyframes mhscan{from{background-position:0 0}to{background-position:0 12px}}
+@media (prefers-reduced-motion:reduce){.mh-holo .tr,.mh-holo::after{animation:none}}
 </style>
 </head>
 <body>
@@ -542,11 +548,11 @@ function vHome(){
       <div><div class="mh-k">Controle de estoque</div><div class="mh-t">Olá, ${esc((S.perfil && (S.perfil.nome || S.perfil.login)) || "")}</div><div class="mh-s">Escolha a unidade para retirar materiais</div></div></div>
     <div class="mh-lab">UNIDADES</div>
     <div class="mh-locs">${cards || `<p class="meta">Nenhuma unidade liberada.</p>`}</div>
-    <div class="mh-lab">MENU</div>
-    <div class="mh-grid">${S.admin ? tile("admin", "⚙️", "Administração") : ""}${tile("minhaSenha", "🔑", "Minha senha")}${tile("meuEmail", "📧", "Meu e-mail")}${tile("sair", "🚪", "Sair")}</div>
-    ${rankingAtivo() ? `<button class="mh-big" data-act="ranking">🏆 Acompanhamento de metas</button>` : ""}
+    ${rankingAtivo() ? `<button class="mh-big" data-act="ranking"><span class="mh-holo" aria-hidden="true"><span class="tr">🏆</span></span>Acompanhamento de metas</button>` : ""}
     ${S.admin ? `<a class="mh-big dk" href="checklist.html">✅ Checklist serviços gerais</a>` : ""}
     <a class="mh-big dk" href="veiculo.html"><img src="logo-checklist-carro.webp" alt="" style="width:30px;height:30px;margin-right:8px;border-radius:8px"> CHECKLIST CARRO CLIENTE</a>
+    <div class="mh-lab">MENU</div>
+    <div class="mh-grid">${S.admin ? tile("admin", "⚙️", "Administração") : ""}${tile("minhaSenha", "🔑", "Minha senha")}${tile("meuEmail", "📧", "Meu e-mail")}${tile("sair", "🚪", "Sair")}</div>
   </div>`;
 }
 function vLocal(){

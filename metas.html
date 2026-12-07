@@ -62,7 +62,7 @@ img{-webkit-user-drag:none;pointer-events:none}
 @media print{body{display:none!important}}
 body.oculto #app,body.oculto .rod{filter:blur(22px);opacity:.15}
 body.oculto::after{content:"🔒 Print bloqueado";position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:22px;font-weight:700;color:var(--crit);z-index:9}
-</style>
+.parab{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px;font-size:15px;line-height:1.4;box-shadow:0 10px 24px rgba(22,163,74,.3)}.parab b{font-size:17px}</style>
 </head>
 <body oncontextmenu="return false">
 <div class="top"><img src="logo-aldo.png?v=1" alt="Aldo" onerror="this.remove()"><div><h1>Acompanhamento metas</h1><p id="sub">Carregando…</p></div></div>
@@ -104,7 +104,9 @@ body.oculto::after{content:"🔒 Print bloqueado";position:fixed;inset:0;display
     $("#sub").textContent = [d.ico ? d.ico + " " + d.cat : d.cat, d.mes].filter(Boolean).join(" · ");
     document.title = "Metas · " + (d.cat || "") + " · Aldo";
     const med = i => i < 3 ? ["🥇", "🥈", "🥉"][i] : String(i + 1), ini = n => String(n || "").trim().split(/\s+/).filter(Boolean).map(p => p[0]).slice(0, 2).join("").toUpperCase();
-    app.innerHTML = `<div class="info">${esc(d.filial)}<br>Atualizado em <b>${dh(d.gerado || j.criado_em)}</b> · válido até <b>${dh(j.expira_em)}</b><br>Aberto por <b>${esc(para)}</b> neste aparelho · somente leitura</div>
+    const eu = L.find(r => r.n === para), bateu = !!(eu && eu.p && eu.p.v > 0 && eu.p.r >= eu.p.v);
+    const parabens = bateu ? `<div class="parab">🎉 <b>Parabéns, ${esc(String(para).split(" ")[0])}!</b><br>Você bateu a sua meta. Continue assim, você está indo muito bem!</div>` : "";
+    app.innerHTML = `${parabens}<div class="info">${esc(d.filial)}<br>Atualizado em <b>${dh(d.gerado || j.criado_em)}</b> · válido até <b>${dh(j.expira_em)}</b><br>Aberto por <b>${esc(para)}</b> neste aparelho · somente leitura</div>
       <div class="card">${L.map((r, i) => {
         const pc = r.p ? r.p.c : (d.lt ? "lt" : "mc");
         return `<div class="row"><div class="pos">${med(i)}</div><div class="av">${/^data:image\/(jpeg|png|webp);base64,/.test(r.ft || "") ? `<img src="${r.ft}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(ini(r.n))}</div><div style="min-width:0">

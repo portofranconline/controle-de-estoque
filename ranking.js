@@ -69,6 +69,8 @@ const topMc = (r, lista) => { const L = lista || listaRk(rkCat()), m = Math.max(
 const medalha = (r, i, lista) => topMc(r, lista) ? "🥇" : "";
 const listaRk = c => FRENT[c.k] ? frentistasDe(c.k) : vendasDoMes(c.k);
 const rankingAtivo = () => !!(S.cfg && S.cfg.ranking);
+/* dono (S.admin) ou administrador de metas (lista rkAdmins em cfg/main, adicionada pelo dono) */
+const rkAdm = () => !!S.admin || !!(S.perfil && ((S.cfg || {}).rkAdmins || []).includes(S.perfil.login));
 const rkFotosAtivas = () => !!(S.cfg && S.cfg.rkFotos);
 const moeda = v => num(v).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
 const fmt2 = v => num(v).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -239,7 +241,7 @@ function vRanking(){
     <div style="display:flex;gap:6px;margin-top:6px;align-items:center">
       <select id="rkOrdemSel" class="inp" aria-label="Ordenar" style="flex:1;min-width:0">${ordens.map(([k, t]) => `<option value="${k}" ${k === S.rkOrdem ? "selected" : ""}>↕ ${({q:"Qtd.", mc:"Venda MC", lt:"Litros"})[k] || t}</option>`).join("")}</select>
       ${S.admin ? `<button class="btn" style="width:auto;flex:none;padding:8px 11px;margin:0" data-act="rkCfg" title="Configurar metas" aria-label="Configurar">⚙️</button><label class="btn brand" style="width:auto;flex:none;padding:8px 11px;margin:0;cursor:pointer" title="Importar foto (detecta sozinho qual meta atualizar)" aria-label="Importar foto">📷<input type="file" accept="image/*" data-rk-img="1" hidden></label>${junta ? "" : `<button class="btn" style="width:auto;flex:none;padding:8px 11px;margin:0" data-act="novaVenda" title="Lançar à mão" aria-label="Lançar">➕</button>`}` : ""}<button class="btn" style="width:auto;flex:none;padding:8px 11px;margin:0" data-act="rkBaixar" title="Baixar e enviar" aria-label="Baixar">⬇️</button><button class="btn" style="width:auto;flex:none;padding:8px 11px;margin:0" data-act="rkRecarregar" title="Atualizar página" aria-label="Atualizar">🔄</button></div>
-    ${bannerAlertas()}${c.k === "caixa" && S.admin ? cardOperacoes() : ""}
+    ${bannerAlertas()}${c.k === "caixa" && rkAdm() ? cardOperacoes() : ""}
     ${cardMetaGeral()}
     ${dq ? `<div class="card" style="border:1px solid #fbbf24"><h2>⭐ Destaque do mês · ${c.t}</h2><div style="display:flex;gap:10px;align-items:center;margin-top:6px">${fotoPessoa(dq.r, 46)}<div><b>${esc(dq.r.nome)}</b><br><span class="meta">Primeiro a bater a meta · ${new Date(dq.t).toLocaleDateString("pt-BR")}</span></div></div></div>` : ""}
     ${c.k === "todos" ? "" : `<details class="card"><summary style="cursor:pointer;font-weight:800">🎯 Metas por função · ${c.t}</summary>${resumo || `<p class="meta" style="margin:4px 0">Sem lançamentos neste mês.</p>`}</details>`}
@@ -301,10 +303,11 @@ function vRkCfg(){
   S.rkMes = S.rkMes || rkMesAtual(); S.rkTipo = rkAbas().some(c => c.k === S.rkTipo) ? S.rkTipo : rkAbas()[0].k; S.rkCfgAba = S.rkCfgAba || "metas";
   carregaFotosRk();
   const c = rkCat(), aba = S.rkCfgAba, P = pessoasRk(), lista = vendasDoMes(c.k);
-  const abas = [["metas", "🎯 Metas"], ...(rkAbas().some(x => x.k === "diesel" || x.k === "gasolina") ? [["setores", "⛽ Frentistas"]] : []), ["individual", "👤 Metas individuais"], ["equipe", "👥 Equipe"], ["opcoes", "⚙️ Opções"], ["alertas", "🚨 Alertas" + (S.rkAlertasN ? " (" + S.rkAlertasN + ")" : "")]];
+  const abas = [["metas", "🎯 Metas"], ...(S.admin ? [["admins", "👥 Administradores de metas"]] : []), ...(rkAbas().some(x => x.k === "diesel" || x.k === "gasolina") ? [["setores", "⛽ Frentistas"]] : []), ["individual", "👤 Metas individuais"], ["equipe", "👥 Equipe"], ["opcoes", "⚙️ Opções"], ["alertas", "🚨 Alertas" + (S.rkAlertasN ? " (" + S.rkAlertasN + ")" : "")]];
   let corpo = "";
   const mg = metasGerais();
   if (aba === "metas") corpo = telaMetasSetores(mg);
+  else if (aba === "admins") corpo = telaAdmsMetas();
   else if (aba === "setores") corpo = telaSetores();
   else if (aba === "alertas") corpo = telaAlertas();
   else if (aba === "individual") {
@@ -462,7 +465,7 @@ function shPessoaRk(id){
     ${dq && dq.r.pid === r.pid ? `<div class="note" style="margin-top:8px">⭐ Destaque do mês: primeiro a bater a meta</div>` : ""}
     <div class="meta" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px"><span>Qtd. <b>${fmt2(r.q)}</b></span><span>Venda MC <b>R$ ${moeda(r.mc)}</b></span>${c.lt ? `<span>Litragem <b>${fmt2(r.lt)} L</b></span>` : ""}${meta ? `<span>Meta <b>${fmtCampo(meta.campo, meta.valor)}</b></span>` : ""}</div>${barra(st, 12)}
     <h3 style="margin:16px 0 6px">🏷️ Produtos que mais vende</h3><div id="anexosRk" class="meta">Carregando…</div>
-    ${S.admin && r.pid ? `<label class="btn brand" style="cursor:pointer;margin-top:8px">📎 Anexar foto ou arquivo<input type="file" accept="image/*,.pdf,.xlsx,.xls,.csv,.doc,.docx" data-rk-anexo="${r.pid}" hidden></label>` : ""}
+    ${rkAdm() && r.pid ? `<label class="btn brand" style="cursor:pointer;margin-top:8px">📎 Anexar foto ou arquivo<input type="file" accept="image/*,.pdf,.xlsx,.xls,.csv,.doc,.docx" data-rk-anexo="${r.pid}" hidden></label>` : ""}
     <button class="btn pri" style="margin-top:8px" data-act="cartaoPessoa" data-id="${r.id}">📤 Cartão individual (JPG)</button>
     <button class="btn" data-act="fechar">Fechar</button>`);
   carregaAnexos(r.pid);
@@ -826,7 +829,7 @@ function manualMes(){
   return {lt, mc, n, md};
 }
 function shLancarDia(){
-  if (!S.admin) return toast("Área restrita ao administrador.");
+  if (!rkAdm()) return toast("Área restrita ao administrador.");
   const {md, lt, mc} = manualMes(), nd = diasDoMes(), hoje = S.rkMes === rkMesAtual() ? new Date().getDate() : 0, g = resumoGeral(), temLt = rkAbas().some(c => c.lt);
   const cols = temLt ? "56px 1fr 1fr" : "56px 1fr", v = (k, c) => { const x = num((md[k] || {})[c]); return x > 0 ? fmt2(x) : ""; };
   openSheet(`<h2>✏️ Lançar por dia · ${nomeMes(S.rkMes)}</h2><p style="font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.45">Use quando a imagem importada não trouxer os dados. Todos os dias podem ser alterados. No mês vale o maior entre o importado e a soma dos dias.<br>Importado: ${temLt ? `<b>${fmtCampo("lt", g.litrosImp)}</b> · ` : ""}<b>${fmtCampo("mc", g.totalImp)}</b><br>Soma dos dias: ${temLt ? `<b>${fmtCampo("lt", lt)}</b> · ` : ""}<b>${fmtCampo("mc", mc)}</b></p>
@@ -904,7 +907,7 @@ function shBaixarRanking(){
     <button class="btn" data-act="rkGeralSel">🏪 Cartão das metas gerais (JPG)</button>
     <p style="font-size:11px;color:var(--muted);margin:2px 0 6px">Cada imagem abre uma prévia antes de enviar; lá dá para trocar o fundo por uma foto da galeria.</p>
     <button class="btn" data-act="rkPdfSel">📄 Tabela em PDF (igual ao link)</button>
-    ${S.admin ? `<button class="btn" data-act="rkLink">🔗 Link das metas para o grupo</button>` : ""}
+    ${rkAdm() ? `<button class="btn" data-act="rkLink">🔗 Link das metas para o grupo</button>` : ""}
     <button class="btn" data-act="fechar">Fechar</button>`);
 }
 /* ---------- link das metas para o grupo: um link por categoria, cada colaborador prende o próprio nome no aparelho ----------
@@ -914,7 +917,7 @@ const RK_VALIDADES = [["24", "24 horas"], ["72", "3 dias"], ["168", "7 dias"], [
 const rkDH = t => t ? new Date(t).toLocaleString("pt-BR", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"}) : "—";
 function rkLinkHoras(v){ if (v !== "fim") return Number(v) || 24; const h = new Date(), fim = new Date(h.getFullYear(), h.getMonth() + 1, 1); return Math.max(1, Math.ceil((fim - h) / 3600000)); }
 function shLink(sel){
-  if (!S.admin) return toast("Área restrita ao administrador.");
+  if (!rkAdm()) return toast("Área restrita ao administrador.");
   sel = sel || {}; const cats = catsUnif(), ck = sel.cat || S.rkTipo || cats[0].k, c = cats.find(x => x.k === ck) || cats[0], n = listaRk(c).length;
   openSheet(`<h2>🔗 Link das metas para o grupo</h2><p style="font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.45">Um link por categoria, para mandar no grupo. Na 1ª vez, cada colaborador escolhe o próprio nome e o link fica preso ao aparelho dele. Se alguém repassar, quem abrir fica bloqueado e você recebe um alerta em 🚨 Alertas. ${nomeMes(S.rkMes)}.</p>
     <label class="f" for="lkCat">Categoria<select id="lkCat" class="inp" data-rk-link="1">${cats.map(x => `<option value="${x.k}"${x.k === c.k ? " selected" : ""}>${x.ico} ${esc(x.t)}</option>`).join("")}</select></label>
@@ -969,7 +972,7 @@ async function enviarLink(copiar){
 }
 const SQL05 = `<p class="meta">Falta rodar o arquivo 05-links-metas.sql no Supabase.</p>`;
 async function shLinks(){
-  if (!S.admin) return toast("Área restrita ao administrador.");
+  if (!rkAdm()) return toast("Área restrita ao administrador.");
   openSheet(`<h2>📋 Links gerados</h2><p class="meta">Carregando…</p>`);
   let L = []; try { L = await api("POST", "/rest/v1/rpc/listar_links_metas", {}) || []; } catch (e) { openSheet(`<h2>📋 Links gerados</h2>${SQL05}<button class="btn" data-act="fechar">Fechar</button>`); return; }
   const agora = Date.now();
@@ -988,7 +991,7 @@ async function cancelarLink(b){
 }
 /* alertas de compartilhamento: aba própria em ⚙️ Configurar e aviso no topo do Acompanhamento metas */
 function rkChecaAlertas(){
-  if (!S.admin || (S.rkAlertasT && Date.now() - S.rkAlertasT < 60000)) return; S.rkAlertasT = Date.now();
+  if (!rkAdm() || (S.rkAlertasT && Date.now() - S.rkAlertasT < 60000)) return; S.rkAlertasT = Date.now();
   api("POST", "/rest/v1/rpc/listar_alertas_links", {}).then(L => { const n = (L || []).filter(x => !x.lido).length; if (n !== (S.rkAlertasN || 0)) { S.rkAlertasN = n; if (S.view === "ranking") render(); } }).catch(() => {});
 }
 function bannerAlertas(){
@@ -1076,7 +1079,7 @@ async function cartaoRanking(b){
 
 /* ---------- ações do ranking tratadas aqui (o index.html só repassa) ---------- */
 async function rkAcao(a, b){
-  if (a === "novaOperacao") { if (!S.admin) { toast("Área restrita ao administrador."); return true; } shVenda("opcaixa~"); return true; }
+  if (a === "novaOperacao") { if (!rkAdm()) { toast("Área restrita ao administrador."); return true; } shVenda("opcaixa~"); return true; }
   if (a === "rkRecarregar") { location.reload(); return true; }
   if (a === "aplicarListaEquipe") { if (!S.admin) { toast("Área restrita ao administrador."); return true; } aplicarListaEquipe(b); return true; }
   if (a === "rkGrupo") { if (!S.admin) { toast("Área restrita ao administrador."); return true; } salvarGrupo(b); return true; }
@@ -1098,14 +1101,22 @@ async function rkAcao(a, b){
   if (a === "rkLotePdf") { baixarPdf(b, true); return true; }
   if (a === "rkLancarDia") { shLancarDia(); return true; }
   if (a === "rkLink") { shLink(); return true; }
-  if (a === "rkLinkGerar") { if (!S.admin) { toast("Área restrita ao administrador."); return true; } gerarLink(b); return true; }
+  if (a === "rkLinkGerar") { if (!rkAdm()) { toast("Área restrita ao administrador."); return true; } gerarLink(b); return true; }
   if (a === "rkLinkEnviar") { enviarLink(false); return true; }
   if (a === "rkLinkCopiar") { enviarLink(true); return true; }
   if (a === "rkLinks") { shLinks(); return true; }
-  if (a === "rkLinkCancelar") { if (!S.admin) { toast("Área restrita ao administrador."); return true; } cancelarLink(b); return true; }
-  if (a === "rkAlertas") { if (!S.admin) { toast("Área restrita ao administrador."); return true; } closeSheet(); S.view = "rkcfg"; S.rkCfgAba = "alertas"; render(); return true; }
-  if (a === "rkLiberarNome") { if (!S.admin) { toast("Área restrita ao administrador."); return true; } liberarNome(b); return true; }
-  if (a === "rkLancarDiaSalvar") { if (!S.admin) { toast("Área restrita ao administrador."); return true; } salvarLancarDia(b); return true; }
+  if (a === "rkLinkCancelar") { if (!rkAdm()) { toast("Área restrita ao administrador."); return true; } cancelarLink(b); return true; }
+  if (a === "rkAlertas") { if (!rkAdm()) { toast("Área restrita ao administrador."); return true; } closeSheet(); S.view = "rkcfg"; S.rkCfgAba = "alertas"; render(); return true; }
+  if (a === "rkLiberarNome") { if (!rkAdm()) { toast("Área restrita ao administrador."); return true; } liberarNome(b); return true; }
+  if (a === "rkAdmAdicionar" || a === "rkAdmRemover") {
+    if (!S.admin) { toast("Só o dono do sistema adiciona administradores de metas."); return true; }
+    const L0 = (S.cfg || {}).rkAdmins || [], l = a === "rkAdmAdicionar" ? (($("#rkAdmSel") || {}).value || "") : b.dataset.l;
+    if (!l) return true;
+    const nova = a === "rkAdmAdicionar" ? [...new Set([...L0, l])] : L0.filter(x => x !== l);
+    if (await safe(() => S.db.doc("cfg/main").update({rkAdmins:nova}), a === "rkAdmAdicionar" ? l + " agora é administrador de metas." : l + " saiu dos administradores de metas.")) { S.cfg = {...S.cfg, rkAdmins:nova}; render(); }
+    return true;
+  }
+  if (a === "rkLancarDiaSalvar") { if (!rkAdm()) { toast("Área restrita ao administrador."); return true; } salvarLancarDia(b); return true; }
   if (a === "rkLoteGerar") { gerarLote(b); return true; }
   if (a === "rkLoteEnviar") { enviarLote(b); return true; }
   if (a === "rkLoteVoltar") { previaLote(); return true; }
@@ -1555,7 +1566,7 @@ function opDaPessoa(r){
   return `<div class="meta" style="font-size:11px;margin-top:4px">🧾 Operações: <b>${fmtCampo("q", base.q)}</b>${m ? " · meta " + fmtCampo("q", m.valor) : ""}</div>${st ? barra(st, 6) : ""}`;
 }
 document.addEventListener("change", ev => { const t = ev.target; if (!t || !t.dataset || !t.dataset.rkOp) return;
-  if (!S.admin) return toast("Área restrita ao administrador."); const f = t.files && t.files[0]; t.value = ""; importarImagem(f, "opcaixa"); });
+  if (!rkAdm()) return toast("Área restrita ao administrador."); const f = t.files && t.files[0]; t.value = ""; importarImagem(f, "opcaixa"); });
 
 /* v29: foto recebida pelo Compartilhar do celular (Android). Espera o login e abre a importação já detectando a meta. */
 (function rkPegaCompartilhada(){
@@ -1568,7 +1579,7 @@ document.addEventListener("change", ev => { const t = ev.target; if (!t || !t.da
     try { const c = await caches.open("compartilhado"), k = new URL("foto-compartilhada", location.href).href, res = await c.match(k);
       if (res) { const b = await res.blob(); f = new File([b], "relatorio.jpg", {type:b.type || "image/jpeg"}); await c.delete(k); } } catch (e) { console.warn("Foto compartilhada:", e); }
     if (!f) return toast("Não encontrei a foto compartilhada. Tente de novo.");
-    if (!S.admin) return toast("Só o administrador importa relatórios.");
+    if (!rkAdm()) return toast("Só o administrador importa relatórios.");
     S.view = "ranking"; render(); importarImagem(f);
   }, 600);
 })();
@@ -1643,4 +1654,16 @@ async function apagarAlertas(b){
   if (!confirm("Apagar todos os alertas de compartilhamento desta filial? Os links continuam funcionando.")) return;
   b.disabled = true; const ok = await safe(() => api("POST", "/rest/v1/rpc/apagar_alertas_links", {}), "Alertas apagados."); b.disabled = false;
   if (ok) { S.rkAlertasN = 0; carregaAlertas(); } else toast("Se não apagou, rode o arquivo 06-apagar-alertas.sql no Supabase.");
+}
+
+/* administradores de metas: o dono adiciona/remove. Eles enviam links, lançam e editam metas, abonam, mas NÃO mudam cargos. */
+function telaAdmsMetas(){
+  if (!S.logins && !S.loginsCarregando) { S.loginsCarregando = true; api("GET", "/rest/v1/membros?select=login,papel&order=login.asc").then(l => { S.logins = l || []; S.loginsCarregando = false; render(); }).catch(() => { S.logins = []; S.loginsCarregando = false; }); }
+  const A = (S.cfg || {}).rkAdmins || [], L = (S.logins || []).filter(x => x.login && x.login !== (S.perfil && S.perfil.login) && !A.includes(x.login));
+  return `<div class="card"><h2>👥 Administradores de metas</h2>
+    <p class="meta">Quem está aqui pode <b>enviar todas as metas</b> (links), <b>lançar e editar metas</b> manualmente e <b>abonar</b>. Não pode mudar cargos (grupo, função, equipe) nem as configurações: isso continua só com o dono.</p>
+    ${A.length ? A.map(l => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><b>${esc(l)}</b><button class="btn sm" data-act="rkAdmRemover" data-l="${esc(l)}">Remover</button></div>`).join("") : `<p class="meta">Nenhum administrador de metas ainda.</p>`}
+    <label class="f" style="margin-top:12px">Adicionar um login do sistema</label>
+    ${L.length ? `<div class="row"><select id="rkAdmSel" class="inp">${L.map(x => `<option value="${esc(x.login)}">${esc(x.login)} (${x.papel === "admin" ? "admin" : "operador"})</option>`).join("")}</select><button class="btn pri" data-act="rkAdmAdicionar">Adicionar</button></div>` : `<p class="meta">${S.logins ? "Todos os logins já são administradores de metas, ou ainda não há outros logins. Crie logins em Administração → Usuários." : "Carregando logins…"}</p>`}
+  </div>`;
 }
