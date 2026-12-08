@@ -1098,7 +1098,7 @@ async function rkAcao(a, b){
   if (a === "rkGeralSel") { shCartaoGeral(); return true; }
   if (a === "rkGeralGerar") { const v = [...document.querySelectorAll("[data-gsel]:checked")].map(x => x.value); if (!v.length) { toast("Marque pelo menos um item."); return true; } S.rkGeralSel = new Set(v); closeSheet(); cartaoGeral(b); return true; }
   if (a === "rkAlertasApagar") { apagarAlertas(b); return true; }
-  if (a === "salvarMetasSetores") { if (!S.admin) { toast("Área restrita ao administrador."); return true; } salvarMetasSetores(b); return true; }
+  if (a === "salvarMetasSetores") { if (!rkAdm()) { toast("Área restrita ao administrador."); return true; } salvarMetasSetores(b); return true; }
   if (a === "baixarRkImagem") { cartaoRanking(b); return true; }
   if (a === "rkCartaoTodos") { cartaoTodos(b); return true; }
   if (a === "rkLote") { shLote(); return true; }
