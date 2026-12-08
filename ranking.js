@@ -1162,13 +1162,47 @@ function carregaLeitor(){
   if (!tessP) tessP = new Promise((ok, erro) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; sc.onload = () => ok(window.Tesseract); sc.onerror = () => { tessP = null; erro(new Error("Sem internet para carregar o leitor de imagens.")); }; document.head.appendChild(sc); });
   return tessP;
 }
+/* limiar de Otsu: separa tinta de fundo sozinho, para cada foto */
+function otsu(gray){
+  const h = new Array(256).fill(0); for (const v of gray) h[v]++;
+  const tot = gray.length; let sum = 0; for (let i = 0; i < 256; i++) sum += i * h[i];
+  let sB = 0, wB = 0, best = 0, t = 128;
+  for (let i = 0; i < 256; i++) { wB += h[i]; if (!wB) continue; const wF = tot - wB; if (!wF) break; sB += i * h[i]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) ** 2; if (v > best) { best = v; t = i; } }
+  return t;
+}
 async function prepImagem(img, larg, limiar){
   const k = Math.max(1, larg / img.width), cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
   const g = cv.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, cv.width, cv.height);
-  const d = g.getImageData(0, 0, cv.width, cv.height);
-  for (let i = 0; i < d.data.length; i += 4) { let y = 0.3 * d.data[i] + 0.59 * d.data[i + 1] + 0.11 * d.data[i + 2]; y = y < limiar ? 0 : 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = y; }
+  const d = g.getImageData(0, 0, cv.width, cv.height), n = cv.width * cv.height, gray = new Uint8Array(n);
+  for (let i = 0, j = 0; i < d.data.length; i += 4, j++) gray[j] = Math.round(0.3 * d.data[i] + 0.59 * d.data[i + 1] + 0.11 * d.data[i + 2]);
+  let lo = 255, hi = 0; for (const v of gray) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  const span = Math.max(1, hi - lo), t = limiar === "otsu" || limiar == null ? otsu(gray) : limiar;   /* limiar automático (Otsu) ou fixo */
+  for (let j = 0; j < n; j++) { const v = Math.round((gray[j] - lo) * 255 / span); d.data[j * 4] = d.data[j * 4 + 1] = d.data[j * 4 + 2] = v <= t ? 0 : 255;   /* tinta (escura) até o limiar, fundo claro depois */ }
   g.putImageData(d, 0, 0); return cv;
 }
+
+/* correções de OCR só dentro de números (O→0, l/I→1, S→5, B→8) e validação do formato brasileiro */
+const corrigeNum = t => String(t || "").replace(/[|]/g, "1").split(" ").map(w => { const dig = (w.match(/\d/g) || []).length; if (!dig || dig < w.length / 2) return w; return w.replace(/[Oo]/g, "0").replace(/[lI]/g, "1").replace(/S/g, "5").replace(/B/g, "8"); }).join(" ");
+const numValido = (t, comCentavos) => comCentavos ? /^\d{1,3}(\.\d{3})*,\d{2}$|^\d{1,9},\d{2}$/.test(t) : /^\d{1,9}(,\d{2})?$/.test(t);
+
+/* distância de edição (para achar o nome mesmo com uma letra errada) */
+function distancia(a, b){
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = Array.from({length:n + 1}, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(cur[j - 1] + 1, prev[j] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[n];
+}
+function pessoaMaisParecida(nome){
+  const alvo = semAcento(nome).replace(/[^a-z ]/g, "").replace(/\s+/g, " ").trim(); if (alvo.length < 4) return null;
+  let melhor = null, dm = 99;
+  for (const [id, p] of Object.entries(pessoasRk())) {
+    if (!p || p.x) continue;
+    for (const cand of [p.nome, ...(p.chaves || [])]) { const c = semAcento(cand || "").replace(/[^a-z ]/g, "").replace(/\s+/g, " ").trim(); if (!c) continue;
+      const d = distancia(alvo, c), lim = Math.max(2, Math.round(c.length * .2)); if (d <= lim && d < dm) { dm = d; melhor = {id, nome:p.nome}; } }
+  }
+  return melhor;
+}
+
 /* lê a tabela pela POSIÇÃO das palavras: agrupa por linha (altura) e cada número na sua coluna (números ficam alinhados à direita).
    Valor que faltar fica vazio na coluna certa, sem "andar" para a coluna do lado. */
 function palavrasLeitor(data){
@@ -1183,7 +1217,10 @@ function linhasDasPalavras(words, solto){
   const hs = W.map(w => w.h).sort((a, b) => a - b), hMed = hs[Math.floor(hs.length / 2)];
   /* linhas: palavras com o centro na mesma altura */
   const rows = [];
-  for (const w of W.slice().sort((a, b) => a.yc - b.yc)) { const r = rows.find(r => Math.abs(r.yc - w.yc) < hMed * .6); if (r) { r.w.push(w); r.yc = r.w.reduce((s, o) => s + o.yc, 0) / r.w.length; } else rows.push({yc:w.yc, w:[w]}); }
+  for (const w of W.filter(x => !x.num).sort((a, b) => a.yc - b.yc)) { const r = rows.find(r => Math.abs(r.yc - w.yc) < hMed * .9); if (r) { r.w.push(w); r.yc = r.w.reduce((s, o) => s + o.yc, 0) / r.w.length; } else rows.push({yc:w.yc, w:[w]}); }
+  /* cada número vai para a linha de nome mais próxima (a foto pode deslocar o número uns pixels) */
+  const gaps = rows.slice(1).map((r, i) => r.yc - rows[i].yc).sort((a, b) => a - b), passo = gaps.length ? gaps[Math.floor(gaps.length / 2)] : hMed * 3;
+  for (const w of W.filter(x => x.num)) { let best = null, dm = Infinity; for (const r of rows) { const d = Math.abs(r.yc - w.yc); if (d < dm) { dm = d; best = r; } } if (best && dm < passo * .6) best.w.push(w); }
   /* colunas: borda direita dos números (agrupadas) */
   const nums = W.filter(w => w.num), tol = hMed * 1.6, cols = [];
   for (const n of nums.slice().sort((a, b) => a.x1 - b.x1)) { const c = cols.find(c => Math.abs(c.x - n.x1) < tol); if (c) { c.n++; c.x = (c.x * (c.n - 1) + n.x1) / c.n; } else cols.push({x:n.x1, n:1}); }
@@ -1194,7 +1231,7 @@ function linhasDasPalavras(words, solto){
     const ws = r.w.sort((a, b) => a.x0 - b.x0), ns = ws.filter(w => w.num); if (!ns.length) continue;
     const prim = ns[0].x0, nome = ws.filter(w => !w.num && w.x1 <= prim + hMed).map(w => w.t).join(" ").replace(/R\$|RS\b/gi, " ").replace(/[^A-Za-zÀ-ÿ' .-]/g, " ").replace(/\s+/g, " ").trim();
     if (nome.replace(/[^A-Za-zÀ-ÿ]/g, "").length < 3 || /vendedor|quantidade|venda mc|litragem|total/i.test(nome)) continue;
-    const v = C.map(c => { const n = ns.filter(w => Math.abs(w.x1 - c.x) < tol).sort((a, b) => Math.abs(a.x1 - c.x) - Math.abs(b.x1 - c.x))[0]; return n ? parse(n.t) : undefined; });
+    const v = C.map((c, ci) => { const n = ns.filter(w => Math.abs(w.x1 - c.x) < tol).sort((a, b) => Math.abs(a.x1 - c.x) - Math.abs(b.x1 - c.x))[0]; if (!n) return undefined; const t = corrigeNum(n.t); const com = /,\d{2}$/.test(t) && t.includes("."); return numValido(t, true) || numValido(t, false) ? parse(t) : undefined; });
     out.push({nome, v});
   }
   return out;
@@ -1257,7 +1294,7 @@ async function importarImagem(arq, aba){
     const url = await new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = erro; r.readAsDataURL(arq); });
     const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = url; });
     const w = await T.createWorker("por"), textos = [], palavras = [];
-    try { for (const [larg, lim] of [[1800, 160], [2000, 130], [2400, 170]]) { const {data} = await w.recognize(await prepImagem(img, larg, lim), {}, {text:true, blocks:true}); textos.push(data.text || ""); palavras.push(palavrasLeitor(data)); } }
+    try { for (const [larg, lim, psm] of [[2000, "otsu", "6"], [2400, "otsu", "4"], [2400, 150, "6"], [1800, "otsu", "11"]]) { await w.setParameters({tessedit_pageseg_mode:psm}); const {data} = await w.recognize(await prepImagem(img, larg, lim), {}, {text:true, blocks:true}); textos.push(data.text || ""); palavras.push(palavrasLeitor(data)); } }
     finally { await w.terminate(); }
     const fixo = aba && RK.find(x => x.k === aba);
     S.importaTextos = textos; S.importaPalavras = palavras; S.importaDet = fixo ? {k:aba, conf:"alta", motivo:"botão de operações", fixo:true} : detectaCategoria(textos);
@@ -1280,7 +1317,7 @@ function montarConferir(k, seguindo){
   base.forEach(r => {
     const iguais = leituras.map(L => L.find(x => chave(x) === chave(r))).filter(Boolean);
     const campos = [0, 1, 2].map(k => { const vs = iguais.map(x => x.v[k]).filter(v => v != null && !isNaN(v)); if (!vs.length) return {v:undefined, ok:true}; const cont = {}; vs.forEach(v => cont[v] = (cont[v] || 0) + 1); const [v, n] = Object.entries(cont).sort((a, b) => b[1] - a[1])[0]; return {v:Number(v), ok:n === vs.length}; });
-    const p = acharParecido(r.nome);
+    const p = acharParecido(r.nome) || pessoaMaisParecida(r.nome);
     rows.push({nome:r.nome, cad:p ? p.nome : null, pid:p ? p.id : null, conf:iguais.length, q:campos[0].v, mc:campos[1].v ?? (c.k === "opcaixa" ? 0 : undefined), lt:c.lt ? campos[2].v : undefined, conferir:iguais.length < 2 || !campos.slice(0, c.lt ? 3 : c.k === "opcaixa" ? 1 : 2).every(x => x.ok)});
   });
   S.importa = rows;
