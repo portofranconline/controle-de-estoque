@@ -1075,8 +1075,9 @@ document.addEventListener("click", async ev => {
   if (ev.target.id === "veil") return closeSheet();
   const b = ev.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, pid = b.dataset.p;
-  const METAS_ACTS = ["rkCfg","rkCfgAba","salvarMetas","salvarMetasInd","salvarMetaGeral","tirarAnexo"];   /* metas: o administrador de metas também pode */
-  if (ADMIN_ACTS.has(a) && !S.admin && !(METAS_ACTS.includes(a) && rkAdm())) { toast("Área restrita ao administrador."); closeSheet(); return; }
+  /* metas: o administrador de metas também pode estas ações (nada de cargo, equipe, produtos ou configuração geral) */
+  const METAS_ACTS = ["rkCfg","rkCfgAba","salvarMetas","salvarMetasInd","salvarMetaGeral","tirarAnexo","verAnexo","tirarFotoPessoa","novaVenda","editarVenda","salvarVenda","excluirVenda","confirmarImport"];
+  if (ADMIN_ACTS.has(a) && !S.admin && !(METAS_ACTS.includes(a) && rkAdm())) { toast("Área restrita ao administrador. (ação: " + a + ")"); closeSheet(); return; }
   if (a === "home") go("home");
   else if (a === "admin") { if (S.admin) go("admin"); else toast("Área restrita ao administrador."); }
   else if (a === "sairAdmin") { closeSheet(); go("home"); }
