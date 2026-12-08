@@ -192,6 +192,8 @@ function carregaFotosRk(forcar){
   parar = S.db.collection("rkfoto").onSnapshot(q => { const o = {}; for (const d of q.docs) { const v = d.data(); if (v && typeof v.d === "string") o[d.id] = v.d; } S.rkFotos = o; if (parar) parar(); if (S.view === "ranking" || S.view === "rkcfg") render(); }, () => {});
 }
 async function gravaVendas(patch){
+  const abas = Object.keys(patch).filter(k => RK.some(c => c.k === k));
+  if (abas.length) patch = {...patch, atualizacoes:Object.fromEntries(abas.map(k => [k, new Date().toISOString()]))};   /* última atualização de cada grupo */
   await S.db.doc("vendas/" + S.rkMes).update(patch);
   S.vendas = {...(S.vendas || {}), [S.rkMes]:deepMerge((S.vendas || {})[S.rkMes] || {}, patch)}; S.vendasK = JSON.stringify(S.vendas);
   if (!patch.batidas) await marcarBatidas();
@@ -235,7 +237,9 @@ function vRanking(){
           <div class="meta" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px"><span>Qtd. <b>${fmt2(r.q)}</b></span><span>Venda MC <b>R$ ${moeda(r.mc)}</b></span>${c.lt ? `<span>Litragem <b>${fmt2(r.lt)} L</b></span>` : ""}${r.meta ? `<span>Meta <b>${fmtCampo(r.meta.campo, r.meta.valor)}</b></span>` : ""}</div>
           ${barra(r.st)}${r.mcSt ? `<div class="meta" style="font-size:11px;margin-top:4px">🛒 Venda da loja · meta R$ ${moeda(r.mcMeta.valor)}</div>${barra(r.mcSt, 6)}` : ""}${opDaPessoa(r)}</div>${acoes(r)}</div>`).join("");
   const total = k => lista.reduce((a, r) => a + r[k], 0);
+  const upd = ((S.vendas || {})[S.rkMes] || {}).atualizacoes || {}, quando = iso => iso ? new Date(iso).toLocaleString("pt-BR", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"}) : "ainda não";
   return `<div class="top"><button class="back" data-act="${S.admin ? "admin" : "home"}">Voltar</button><h1>ACOMPANHAMENTO METAS</h1></div><div class="pad">
+    <div class="card" style="padding:10px 12px;margin:0 0 10px;font-size:12px;color:var(--muted);line-height:1.6">🕐 <b>Última atualização</b><br>${rkAbasVer().filter(x => x.k !== "todos").map(x => `${x.ico} ${esc(x.t)}: <b style="color:var(--ink)">${quando(upd[x.k])}</b>`).join(" · ")}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
       <select id="rkTipoSel" class="inp" aria-label="Setor">${rkAbasVer().map(x => `<option value="${x.k}" ${x.k === c.k ? "selected" : ""}>${x.ico} ${x.t}</option>`).join("")}</select>
       <select id="rkMes" class="inp" aria-label="Mês">${meses.map(m => `<option value="${m}" ${m === S.rkMes ? "selected" : ""}>${MESES[Number(m.slice(5)) - 1].slice(0, 3)}/${m.slice(0, 4)}</option>`).join("")}</select></div>
@@ -1109,6 +1113,7 @@ async function rkAcao(a, b){
   if (a === "rkLinkCancelar") { if (!rkAdm()) { toast("Área restrita ao administrador."); return true; } cancelarLink(b); return true; }
   if (a === "rkAlertas") { if (!rkAdm()) { toast("Área restrita ao administrador."); return true; } closeSheet(); S.view = "rkcfg"; S.rkCfgAba = "alertas"; render(); return true; }
   if (a === "rkLiberarNome") { if (!rkAdm()) { toast("Área restrita ao administrador."); return true; } liberarNome(b); return true; }
+  if (a === "importTodas") { const f = gruposDaFoto(), atual = S.importaAba; S.importaFila = f.filter(x => x !== atual); toast("Vou lançar os " + (S.importaFila.length + 1) + " grupos desta imagem, um por vez."); return true; }
   if (a === "rkAdmAdicionar" || a === "rkAdmRemover") {
     if (!S.admin) { toast("Só o dono do sistema adiciona administradores de metas."); return true; }
     const L0 = (S.cfg || {}).rkAdmins || [], l = a === "rkAdmAdicionar" ? (($("#rkAdmSel") || {}).value || "") : b.dataset.l;
@@ -1259,7 +1264,13 @@ async function importarImagem(arq, aba){
     montarConferir(S.importaDet.k);
   } catch (e) { console.error("Importar imagem:", e); openSheet(`<h2>Não foi possível ler</h2><p class="meta">${esc(e.message || "Erro ao ler a imagem.")}</p><button class="btn" data-act="fechar">Fechar</button>`); }
 }
-function montarConferir(k){
+/* grupos que a foto tem dados (com números lidos) */
+function gruposDaFoto(){
+  const textos = S.importaTextos || [], pal = S.importaPalavras || [];
+  return RK.filter(c => rkAbas().some(x => x.k === c.k)).filter(c => textos.some((t, i) => {
+    const pp = linhasDasPalavras(pal[i], c.k === "opcaixa"); return (pp.length ? pp : linhasDoTexto(t, c.k === "opcaixa")).length > 0; })).map(c => c.k);
+}
+function montarConferir(k, seguindo){
   const c = RK.find(x => x.k === k) || rkCat(), textos = S.importaTextos || [], det = S.importaDet || {}; S.importaAba = c.k;
   const leituras = textos.map((t, i) => { const pp = linhasDasPalavras((S.importaPalavras || [])[i], c.k === "opcaixa"); return pp.length ? pp : linhasDoTexto(t, c.k === "opcaixa"); });
   // junta as 3 leituras PELA PESSOA (nunca pela posição da linha): fica o valor que mais se repete; se não concordam, a linha fica marcada para conferir
@@ -1280,7 +1291,9 @@ function montarConferir(k){
   if (!rows.length) { openSheet(`<h2>Nada encontrado</h2>${escolha}<p class="meta">Não achei linhas com nome e números para ${esc(c.t)}. Troque a categoria acima ou use uma foto/print nítido da tabela, sem cortes.</p><button class="btn" data-act="fechar">Fechar</button>`); return; }
   const novos = rows.filter(r => !r.cad).length;
   const inp = (i, k, v, fmtv) => `<input class="inp" data-imp="${i}" data-k="${k}" inputmode="decimal" value="${v == null ? "" : esc(fmtv(v))}" style="padding:6px 8px;min-width:80px">`;
-  openSheet(`<h2>Conferir importação · ${c.t}</h2>${escolha}
+  const grupos = seguindo ? [] : gruposDaFoto().filter(x => x !== c.k);
+  const botaoTodas = !seguindo && grupos.length ? `<button class="btn" style="width:100%;margin:0 0 8px" data-act="importTodas">📚 Ler todas as informações desta imagem (${[c.k, ...grupos].length} grupos)</button>` : "";
+  openSheet(`<h2>Conferir importação · ${c.t}</h2>${botaoTodas}${escolha}
       <p style="margin:0 0 8px;font-size:12px;color:var(--muted);line-height:1.45">Confira os valores lidos. Linhas em <b style="color:var(--warn)">amarelo</b> tiveram leituras diferentes: confira com a imagem. Desmarque o que não quiser lançar.${novos ? ` <b style="color:var(--warn)">⚠️ ${novos} nome(s) não estão na equipe.</b>` : ""}</p>
       <div style="overflow-x:auto"><table class="tbl"><tr><th></th><th>${c.p}</th><th class="n">Qtd.</th><th class="n">Venda MC</th>${c.lt ? `<th class="n">Litragem</th>` : ""}</tr>
       ${rows.map((r, i) => `<tr style="${r.conferir ? "background:var(--warn-bg)" : ""}"><td><input type="checkbox" data-imp-ok="${i}" ${r.cad ? "checked" : ""}></td><td><input class="inp" data-imp="${i}" data-k="nome" value="${esc(r.nome)}" style="padding:6px 8px;min-width:150px">${r.cad ? `<br><span style="font-size:11px;color:var(--muted)">✔ ${esc(r.cad)} · ${esc(grupoOpcoes()[grupoKey(pessoasRk()[r.pid])] || "")}</span>` : `<br><span style="font-size:11px;color:var(--warn);font-weight:700">⚠️ Não está na equipe. Marque para adicionar como:</span><br><select class="inp" data-imp-g="${i}" style="padding:4px 6px;font-size:12px">${Object.entries(grupoOpcoes()).filter(([k]) => k !== "frentista").map(([k, t]) => `<option value="${k}" ${k === grupoDaAba(c.k) ? "selected" : ""}>${t}</option>`).join("")}</select>`}</td><td>${inp(i, "q", r.q, fmt2)}</td><td>${inp(i, "mc", r.mc, moeda)}</td>${c.lt ? `<td>${inp(i, "lt", r.lt, fmt2)}</td>` : ""}</tr>`).join("")}</table></div>
@@ -1333,7 +1346,12 @@ async function confirmarImport(b){
     });
     await gravaVendas(patch);
   }, lidos.length + " lançamento(s) importado(s).");
-  if (ok) { aprendeAssinatura(c.k); S.importa = null; S.importaTextos = null; closeSheet(); } else b.disabled = false;
+  if (ok) {
+    aprendeAssinatura(c.k); S.importa = null; closeSheet();
+    const fila = S.importaFila || []; S.importaFila = null;
+    if (fila.length) { const [prox, ...resto] = fila; S.importaFila = resto; toast("Próximo grupo: " + ((RK.find(x => x.k === prox) || {}).t || prox)); montarConferir(prox, true); }
+    else S.importaTextos = null;
+  } else b.disabled = false;
 }
 
 
