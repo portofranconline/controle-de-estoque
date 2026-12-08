@@ -183,7 +183,7 @@ h2::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--c
 <div id="toast" role="status"></div>
 <input type="file" id="pick" accept="image/*" hidden>
 <script src="imagens.js"></script>
-<script src="ranking.js?v=33"></script>
+<script src="ranking.js?v=34"></script>
 <script>
 /* IMG e LOGO ficam em imagens.js */
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -525,7 +525,7 @@ function render(){
   if (S.state === "login") { app.innerHTML = vLogin(); return; }
   if (S.state === "setup") { app.innerHTML = vSetup(); return; }
   if (S.state !== "ok") { app.innerHTML = `<div class="top"><div><h1>${esc(tituloPosto())}</h1><p class="sub">${esc(locaisAtivos().map(nomeLocal).join(" & "))}</p></div></div><div class="pad">${bootMsg()}</div>`; return; }
-  if (ADMIN_VIEWS.includes(S.view) && !S.admin) S.view = "home";
+  if (ADMIN_VIEWS.includes(S.view) && !S.admin && !(S.view === "rkcfg" && rkAdm())) S.view = "home";
   const V = {local:vLocal, rel:vRel, admin:vAdmin, aprod:vAProd, ausers:vAUsers, acfg:vACfg, filtro:vFiltro, ranking:vRanking, rkcfg:vRkCfg};
   app.innerHTML = (V[S.view] || vHome)();
   if (S.view === "local") { const sel = $("#oper"); console.log("[ESTOQUE] opções finais do select:", sel ? Array.from(sel.options).map(o => o.textContent) : "select #oper não encontrado na tela"); }
@@ -803,8 +803,8 @@ async function fotoLocal(l, arq){
   } catch (e) { console.error("Foto do estoque:", e); toast("Não foi possível usar essa imagem."); }
 }
 document.addEventListener("change", ev => { if (ev.target && ev.target.id === "rkMes") { S.rkMes = ev.target.value; render(); return; }
-  if (ev.target && ev.target.dataset && ev.target.dataset.rkAnexo) { if (!S.admin) return toast("Área restrita ao administrador."); const f = ev.target.files && ev.target.files[0]; const pid = ev.target.dataset.rkAnexo; ev.target.value = ""; anexarArquivo(pid, f); return; }
-  if (ev.target && ev.target.dataset && ev.target.dataset.rkFoto) { if (!S.admin) return toast("Área restrita ao administrador."); const f = ev.target.files && ev.target.files[0]; const id = ev.target.dataset.rkFoto; ev.target.value = ""; fotoPessoaUpload(id, f); return; }
+  if (ev.target && ev.target.dataset && ev.target.dataset.rkAnexo) { if (!rkAdm()) return toast("Área restrita ao administrador."); const f = ev.target.files && ev.target.files[0]; const pid = ev.target.dataset.rkAnexo; ev.target.value = ""; anexarArquivo(pid, f); return; }
+  if (ev.target && ev.target.dataset && ev.target.dataset.rkFoto) { if (!rkAdm()) return toast("Área restrita ao administrador."); const f = ev.target.files && ev.target.files[0]; const id = ev.target.dataset.rkFoto; ev.target.value = ""; fotoPessoaUpload(id, f); return; }
   if (ev.target && ev.target.dataset && ev.target.dataset.rkImg) { if (!rkAdm()) return toast("Área restrita ao administrador."); const f = ev.target.files && ev.target.files[0]; ev.target.value = ""; importarImagem(f); return; }
   const l = ev.target && ev.target.dataset && ev.target.dataset.locFoto; if (l) { if (!S.admin) return toast("Área restrita ao administrador."); fotoLocal(l, ev.target.files && ev.target.files[0]); } });
 function vACfg(){
@@ -1075,7 +1075,8 @@ document.addEventListener("click", async ev => {
   if (ev.target.id === "veil") return closeSheet();
   const b = ev.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, pid = b.dataset.p;
-  if (ADMIN_ACTS.has(a) && !S.admin) { toast("Área restrita ao administrador."); closeSheet(); return; }
+  const METAS_ACTS = ["rkCfg","rkCfgAba","salvarMetas","salvarMetasInd","salvarMetaGeral","tirarAnexo"];   /* metas: o administrador de metas também pode */
+  if (ADMIN_ACTS.has(a) && !S.admin && !(METAS_ACTS.includes(a) && rkAdm())) { toast("Área restrita ao administrador."); closeSheet(); return; }
   if (a === "home") go("home");
   else if (a === "admin") { if (S.admin) go("admin"); else toast("Área restrita ao administrador."); }
   else if (a === "sairAdmin") { closeSheet(); go("home"); }
@@ -1389,7 +1390,7 @@ async function copiarSql(){
   S.state = "login"; render();
 })();
 </script>
-<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js?v=33').catch(()=>{});</script>
+<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js?v=34').catch(()=>{});</script>
 <style>
 .cantinho{position:fixed;right:10px;bottom:10px;z-index:15;display:flex;gap:6px}
 .cantinho button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:700 12px var(--body);line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;opacity:.85;box-shadow:0 2px 6px rgba(0,0,0,.18)}
