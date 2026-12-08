@@ -495,7 +495,13 @@ function createSupabaseDB(){
 async function safe(fn, okMsg){
   if (!S.db) { toast("Banco online indisponível."); return false; }
   try { await fn(); if (okMsg) toast(okMsg); return true; }
-  catch(e){ toast(e && e.code === "quota_exceeded" ? "Armazenamento cheio. Faça um backup e remova fotos antigas." : "Não foi possível gravar. Tente de novo."); return false; }
+  catch(e){
+    const m = String((e && (e.message || e.code)) || "");
+    if (e && e.code === "quota_exceeded") toast("Armazenamento cheio. Faça um backup e remova fotos antigas.");
+    else if (/row-level security|permission denied|403|policy/i.test(m)) toast("Sem permissão para gravar as metas. O dono precisa rodar o arquivo 08-metas-admin.sql no Supabase.");
+    else toast("Não foi possível gravar. Tente de novo." + (m ? " (" + m.slice(0, 90) + ")" : ""));
+    return false;
+  }
 }
 async function addMov(m){
   const d = new Date(m.t), ym = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
