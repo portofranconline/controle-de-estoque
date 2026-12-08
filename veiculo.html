@@ -46,6 +46,11 @@ label.f{display:block;font-size:12px;font-weight:700;color:var(--muted);text-tra
 .inp{display:block;width:100%;margin-top:4px;border:1.5px solid var(--line);background:var(--surface2);border-radius:12px;padding:12px;font-size:16px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);outline:none}
 .inp:focus{border-color:var(--red);background:#fff}
 .inp.err{border-color:var(--bad);background:#fff5f5}
+.cpfBox{border:2px solid var(--red);background:linear-gradient(180deg,#fff,#fff7f3)}.cpfBox h3{margin:0 0 4px}
+.cpfInp{font-size:28px!important;font-weight:800;letter-spacing:.06em;text-align:center;min-height:64px;font-variant-numeric:tabular-nums}
+.aqui{animation:aqui 1s ease 3;outline:3px solid #f59e0b;outline-offset:4px;border-radius:14px}
+@keyframes aqui{0%,100%{outline-color:#f59e0b}50%{outline-color:rgba(245,158,11,.15)}}
+.docsG{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.docsG img{width:84px;height:58px;object-fit:cover;border-radius:8px;border:1px solid rgba(0,0,0,.12)}
 textarea.inp{min-height:80px;resize:vertical}
 .ban{border-radius:12px;padding:10px 12px;font-size:13px;margin:8px 0;background:#fff7e6;border:1px solid #fde3a7;color:#7a4b00}
 .ban.crit{background:#fff1f1;border-color:#ffc9c9;color:#9b1111}
@@ -525,10 +530,29 @@ function telaNovo(){
     ${corpo}
     <div class="nav">${p ? `<button class="btn" onclick="passo(-1)">◀ Voltar</button>` : ""}${p < PASSOS.length - 1 ? `<button class="btn pri" onclick="passo(1)">Próximo ▶</button>` : `<button class="btn ok" id="btFim" onclick="finalizar()">✅ FINALIZAR E SALVAR</button>`}</div></div>`;
   if (p === 5) montaAssinaturas();
+  if (p === 0 && so(f.cliente.cpf).length < 11) { const c = document.querySelector(".cpfInp"); if (c && document.activeElement !== c) c.focus({preventScroll:true}); }
 }
 function passo(d){
-  if (d > 0) { const e = validaPasso(S.passo, true); if (e) toast("Etapa pulada: " + e + " (complete antes de finalizar)"); }
-  irPasso(S.passo + d);
+  if (d > 0) { const e = validaPasso(S.passo, true);
+    if (e) {
+      const ch = S.passo + "|" + e;
+      /* 1º toque: vai até o que falta (rola e pisca). 2º toque com a mesma pendência: pula a etapa */
+      if (S.avisoPasso !== ch) { S.avisoPasso = ch; validaPasso(S.passo); vaiAte(S.passo, e); return toast("👉 " + e + " (toque em Próximo de novo para pular)"); }
+      toast("Etapa pulada: " + e + " (complete antes de finalizar)");
+    }
+  }
+  S.avisoPasso = null; irPasso(S.passo + d);
+}
+/* rola até o campo/item que falta e faz piscar */
+function vaiAte(p, e){
+  let el = document.querySelector(".inp.err");
+  if (!el && p === 2) { const vi = S.f.vist, f1 = ITENS.find(it => !(vi.itens[it.k] || {}).st) || ITENS.find(it => vi.itens[it.k].st === "av" && !String(vi.itens[it.k].obs || "").trim()); el = f1 ? document.getElementById("vi-novo-" + f1.k) : document.getElementById("comb-novo"); }
+  if (!el && p === 4) el = document.querySelector(".aceite");
+  if (!el && p === 0 && /CPF/.test(e)) el = document.getElementById("cpfCard");
+  if (!el && p === 0) el = document.getElementById("histBox");
+  if (!el) return;
+  const alvo = el.closest(".vis,.aceite,.card,label") || el;
+  alvo.scrollIntoView({behavior:"smooth", block:"center"}); alvo.classList.remove("aqui"); void alvo.offsetWidth; alvo.classList.add("aqui"); setTimeout(() => alvo.classList.remove("aqui"), 3200);
 }
 function irPasso(i){ S.passo = Math.max(0, Math.min(PASSOS.length - 1, i)); rascunho(); telaNovo(); scrollTo(0, 0); }
 /* deslizar o dedo para o lado também troca de etapa (fora de assinatura, campos e fotos) */
@@ -556,14 +580,23 @@ function validaPasso0(p){
   if (p === 4 && !S.f.aceite) return "O cliente precisa ler e marcar que concorda com as cláusulas.";
   return "";
 }
+function docsHTML(){
+  const f = S.f; if (!f.cnhFoto && !f.docFoto) return "";
+  const salvo = (f.cnhPath && f.cnhFoto) || (f.docPath && f.docFoto);
+  return `<div class="ban okb docsG">${f.cnhFoto ? `<img src="${f.cnhFoto}" alt="CNH">` : ""}${f.docFoto ? `<img src="${f.docFoto}" alt="Documento do cavalo">` : ""}<span style="flex:1;min-width:150px">✅ ${[f.cnhFoto ? "CNH" : "", f.docFoto ? "documento do cavalo" : ""].filter(Boolean).join(" e ")} no termo.${salvo ? "<br><small>📎 Foto guardada do cadastro: não precisa tirar de novo.</small>" : ""}</span><button class="btn sm" onclick="fotosDocs()">📸 Tirar nova</button></div>`;
+}
 function passoMotorista(){
-  return `<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn dark" style="flex:1;min-height:60px;font-size:15px" onclick="fotosDocs()">📸 CNH + DOCUMENTO DO CAVALO <small style="font-weight:600;opacity:.8">&nbsp;· preenche sozinho</small></button><button class="btn" style="min-height:60px" onclick="fotosDocs(true)" title="Escolher as 2 fotos da galeria">🖼️</button></div>
-    ${S.f.cnhFoto || S.f.docFoto ? `<div class="ban okb" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${S.f.cnhFoto ? `<img src="${S.f.cnhFoto}" style="width:74px;height:52px;object-fit:cover;border-radius:8px">` : ""}${S.f.docFoto ? `<img src="${S.f.docFoto}" style="width:74px;height:52px;object-fit:cover;border-radius:8px">` : ""}<span>✅ ${[S.f.cnhFoto ? "CNH" : "", S.f.docFoto ? "documento do cavalo" : ""].filter(Boolean).join(" e ")} no termo.</span></div>` : ""}
+  const f = S.f, cpf = so(f.cliente.cpf), novoCad = f.hist && !f.hist._erro && f.hist._cpf === cpf && !f.hist.motorista && !(f.hist.emprestimos || []).length;
+  return `<div class="card cpfBox" id="cpfCard"><h3>🔎 Comece pelo CPF do motorista</h3><p class="meta" style="margin:0 0 8px">Se ele já pegou o carro antes, os dados e as fotos dos documentos aparecem sozinhos.</p>
+    <input class="inp cpfInp ${f._cpfErr ? "err" : ""}" data-g="cliente" data-k="cpf" data-mask="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" value="${esc(f.cliente.cpf || "")}" oninput="mudaCampo(this)" ${cpf.length < 11 ? "autofocus" : ""}>
+    <div id="histBox">${histHTML()}</div></div>
+    ${novoCad ? `<div class="ban" style="margin-top:0"><b>🆕 Cadastro novo.</b> Tire a foto da CNH: os dados são preenchidos sozinhos.<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="fotoSoCNH()">🪪 FOTO DA CNH</button><button class="btn" onclick="fotoSoCNH(true)" title="Escolher da galeria">🖼️ Galeria</button></div></div>` : ""}
+    <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn dark" style="flex:1;min-height:56px;font-size:15px" onclick="fotosDocs()">📸 CNH + DOCUMENTO DO CAVALO <small style="font-weight:600;opacity:.8">&nbsp;· preenche sozinho</small></button><button class="btn" style="min-height:56px" onclick="fotosDocs(true)" title="Escolher as 2 fotos da galeria">🖼️</button></div>
+    ${docsHTML()}
     <div class="card"><h3 style="margin-top:0">👤 Dados do cliente motorista</h3>
     ${campo("cliente", "nome", "Nome do cliente")}
-    <div class="grid2" style="margin-top:10px">${campo("cliente", "cpf", "CPF", {obr:1, im:"numeric", mask:"cpf", ph:"000.000.000-00"})}${campo("cliente", "rg", "RG", {im:"numeric"})}</div>
-    <div id="histBox">${histHTML()}</div>
-    <div class="grid2" style="margin-top:10px">${campo("cliente", "cnh", "CNH (nº registro)", {im:"numeric"})}${campo("cliente", "celular", "Celular", {obr:1, im:"tel", mask:"cel", ph:"(99) 99999-9999"})}</div>
+    <div class="grid2" style="margin-top:10px">${campo("cliente", "rg", "RG", {im:"numeric"})}${campo("cliente", "cnh", "CNH (nº registro)", {im:"numeric"})}</div>
+    <div class="grid2" style="margin-top:10px">${campo("cliente", "celular", "Celular", {obr:1, im:"tel", mask:"cel", ph:"(99) 99999-9999"})}</div>
     <div class="grid2" style="margin-top:10px">${campo("cliente", "cnh_validade", "Validade da CNH", {tipo:"date"})}${campo("cliente", "cnh_categoria", "Categoria", {up:1, ph:"AE"})}</div>
     ${cnhVencida(S.f.cliente.cnh_validade) ? `<div class="ban crit">🪪 CNH vencida em ${dBR(S.f.cliente.cnh_validade + "T12:00")}.${cnhVencida(S.f.cliente.cnh_validade) > 30 ? " Vencida há mais de 30 dias: não pode dirigir." : ""}</div>` : ""}
     <div style="margin-top:10px">${campo("cliente", "placa_caminhao", "Placa do caminhão", {obr:1, mask:"placa", ph:"ABC-1D23"})}</div>
@@ -617,15 +650,19 @@ async function fotosDocs(galeria){
   openSheet(`<div style="text-align:center"><div style="font-size:48px">🚛</div><h2>Agora o documento do cavalo</h2><p class="meta">✅ CNH fotografada. Fotografe o documento (CRLV) do cavalo mecânico.</p></div>
     <button class="btn pri full" onclick="docCavalo()">📸 FOTOGRAFAR O DOCUMENTO</button><button class="btn full" style="margin-top:8px" onclick="closeSheet();lerDocs(S.docsCam)">Pular: só a CNH</button>`);
 }
+async function fotoSoCNH(galeria){
+  const L = galeria ? (await abreArquivo({varias:false})).slice(0, 1) : [await arquivoDaCamera("CNH do motorista")].filter(Boolean);
+  if (L.length) lerDocs(L, true);
+}
 async function docCavalo(){ const f2 = await arquivoDaCamera("Documento do cavalo"); closeSheet(); lerDocs(f2 ? [S.docsCam[0], f2] : S.docsCam); }
-async function lerDocs(files){
+async function lerDocs(files, soCNH){
   openSheet(`<div style="text-align:center;padding:20px 0"><div style="font-size:54px">🪪</div><h2>Lendo os documentos…</h2><p class="meta">Pode levar alguns segundos.</p><i class="spin"></i></div>`);
   const out = {r:{}, cnhFoto:null, docFoto:null};
   try {
     const T = await carregaTesseract(), w = await T.createWorker("por");
     try {
       for (let i = 0; i < files.length; i++) {
-        const txt = await lerFoto(w, files[i]).catch(() => ""), doc = files.length > 1 ? (ehCRLV(txt) || (i === 1 && !lerTextoCNH(txt).cpf)) : ehCRLV(txt);
+        const txt = await lerFoto(w, files[i]).catch(() => ""), doc = soCNH ? false : files.length > 1 ? (ehCRLV(txt) || (i === 1 && !lerTextoCNH(txt).cpf)) : ehCRLV(txt);
         const foto = await comprime(files[i], doc ? "Documento do cavalo" : "CNH do motorista", S.f.veiculo.placa);
         if (doc && !out.docFoto) { out.docFoto = foto; const d = lerTextoDoc(txt); if (d.placa) out.r.placa_caminhao = d.placa; }
         else { out.cnhFoto = out.cnhFoto || foto; Object.assign(out.r, Object.fromEntries(Object.entries(lerTextoCNH(txt)).filter(([, v]) => v))); }
@@ -651,7 +688,7 @@ function mostraCNH(){
 function usaCNH(){
   const {r, cnhFoto, docFoto} = S.cnhLida, c = S.f.cliente;
   for (const k of ["nome", "cpf", "cnh", "rg", "cnh_validade", "cnh_categoria", "placa_caminhao"]) if (String(r[k] || "").trim()) c[k] = k === "cpf" ? MASK.cpf(r[k]) : k === "placa_caminhao" ? MASK.placa(r[k]) : k === "cnh_categoria" ? String(r[k]).toUpperCase() : r[k];
-  if (cnhFoto) S.f.cnhFoto = cnhFoto; if (docFoto) S.f.docFoto = docFoto; S.cnhLida = null; closeSheet(); rascunho(); telaNovo();
+  if (cnhFoto) { S.f.cnhFoto = cnhFoto; S.f.cnhPath = null; } if (docFoto) { S.f.docFoto = docFoto; S.f.docPath = null; } S.cnhLida = null; closeSheet(); rascunho(); telaNovo();
   if (cpfOk(c.cpf)) buscaHistorico(c.cpf);
   toast("✅ Dados preenchidos. Confira e complete o telefone.");
 }
@@ -660,7 +697,18 @@ function usaCNH(){
 async function buscaHistorico(cpf){
   const d = so(cpf); if (S.f.hist && S.f.hist._cpf === d) return;
   try { const h = await rpc("cv_historico", {p_cpf:d}); if (!S.f || so(S.f.cliente.cpf) !== d) return; S.f.hist = {...(h || {}), _cpf:d};
-    const m = S.f.hist.motorista, c = S.f.cliente; if (m) { let mud = 0; for (const [k, v] of [["nome", m.nome], ["celular", m.celular], ["transportadora", m.transportadora]]) if (!String(c[k] || "").trim() && v) { c[k] = v; mud = 1; } if (mud) { const y = scrollY; telaNovo(); scrollTo(0, y); return; } }
+    const m = S.f.hist.motorista, c = S.f.cliente;
+    if (m) {
+      const D = {...(m.dados || {}), nome:(m.dados || {}).nome || m.nome, celular:(m.dados || {}).celular || m.celular, transportadora:(m.dados || {}).transportadora || m.transportadora};
+      let mud = 0; for (const [k, v] of Object.entries(D)) if (k !== "cpf" && v && typeof v === "string" && !String(c[k] || "").trim()) { c[k] = v; mud = 1; }
+      const docs = m.docs || {}; S.f.hist._docs = 0;
+      for (const [tipo, kf, kp] of [["cnh", "cnhFoto", "cnhPath"], ["doc_cavalo", "docFoto", "docPath"]]) if (docs[tipo] && docs[tipo].path && !S.f[kf]) {
+        try { S.f[kf] = await urlFoto({}, docs[tipo].path); S.f[kp] = docs[tipo].path; mud = 1; S.f.hist._docs++; } catch (e) { console.warn("foto guardada", tipo, e); }
+      }
+      if (!S.f || so(S.f.cliente.cpf) !== d) return;
+      if (mud) { rascunho(); const y = scrollY; telaNovo(); scrollTo(0, y); toast("✅ Motorista já cadastrado: dados" + (S.f.hist._docs ? " e fotos dos documentos" : "") + " preenchidos. Confira o telefone."); return; }
+    }
+    if (S.view === "novo" && S.passo === 0) { const y = scrollY; telaNovo(); scrollTo(0, y); return; }
     const box = $("#histBox"); if (box) box.innerHTML = histHTML();
   } catch (e) { console.warn("histórico", e); S.f.hist = {_cpf:d, _erro:true}; const box = $("#histBox"); if (box) box.innerHTML = histHTML(); }
 }
@@ -679,7 +727,7 @@ function histHTML(){
   const h = S.f && S.f.hist; if (!h) return "";
   if (h._erro) return `<div class="ban">Não consegui ver o histórico deste CPF agora (sem internet ou banco desatualizado).</div>`;
   const m = h.motorista, E = h.emprestimos || [];
-  if (!m && !E.length) return `<div class="ban okb">🆕 Primeira vez deste motorista no posto.</div>`;
+  if (!m && !E.length) return `<div class="ban okb" style="margin-top:10px">🆕 Primeira vez deste motorista no posto. Preencha o cadastro (uma vez só: na próxima vez aparece sozinho).</div>`;
   const at = m ? m.atrasos : 0, n = m ? m.emprestimos : E.length, media = at ? Math.round(m.atraso_total_min / at) : 0, avisou = m ? (m.historico || []).filter(x => x.avisou).length : 0;
   const ultP = m && (m.penalidades || []).filter(p => p.tipo !== "liberado").slice(-1)[0], bl = bloqueioMotorista(h);
   const cor = bl ? "crit" : at ? "" : "okb";
@@ -764,7 +812,7 @@ function vistoriaHTML(n, ref){
     ${x.st === "av" ? `${nova ? `<div class="ban crit" style="margin:8px 0 0">🆕 AVARIA NOVA: descreva e tire foto (obrigatório).</div>` : ""}<label class="f" style="margin-top:10px">Descreva a avaria<input class="inp" value="${esc(x.obs || "")}" oninput="VI('${n}').itens['${it.k}'].obs=this.value;${n === "dev" ? "rascDev()" : "rascunho()"}" placeholder="Ex.: trinca de 5 cm no canto"></label>
       <div class="row" style="margin-top:8px">${x.foto ? `<img src="${x.foto}" style="width:90px;height:68px;object-fit:cover;border-radius:10px">` : ""}<button class="btn sm" onclick="fotoItem('${n}','${it.k}')">📷 ${x.foto ? "Trocar foto" : "Foto da avaria"}</button><button class="btn sm" onclick="fotoItem('${n}','${it.k}',true)">🖼️</button></div>` : ""}
   </div></div>`; }).join("")}
-  <div class="card"><h3 style="margin-top:0">⛽ Nível de combustível ${n === "dev" ? "na devolução" : "na saída"}</h3>${n === "dev" && ref ? `<p class="meta">Na saída: <b>${(COMB.find(c => c[0] === S.dev.r.vistoria.comb) || [, "—"])[1]}</b></p>` : ""}<div class="comb">${COMB.map(([k, nm, pc]) => `<button class="${vi.comb === k ? "on" : ""}" onclick="VI('${n}').comb='${k}';redesenha('${n}')"><i style="--n:${pc}%"></i>${nm}</button>`).join("")}</div></div>`;
+  <div class="card" id="comb-${n}"><h3 style="margin-top:0">⛽ Nível de combustível ${n === "dev" ? "na devolução" : "na saída"}</h3>${n === "dev" && ref ? `<p class="meta">Na saída: <b>${(COMB.find(c => c[0] === S.dev.r.vistoria.comb) || [, "—"])[1]}</b></p>` : ""}<div class="comb">${COMB.map(([k, nm, pc]) => `<button class="${vi.comb === k ? "on" : ""}" onclick="VI('${n}').comb='${k}';redesenha('${n}')"><i style="--n:${pc}%"></i>${nm}</button>`).join("")}</div></div>`;
 }
 function passoVistoria(){ return vistoriaHTML("novo"); }
 function marcaItem(n, k, st){ const x = VI(n).itens[k] = VI(n).itens[k] || {}; x.st = st; redesenha(n); }
@@ -989,9 +1037,9 @@ async function finalizar(){
   if (!navigator.onLine) return toast("Sem internet. Conecte e toque em FINALIZAR de novo (nada foi perdido).");
   const b = $("#btFim"); b.disabled = true;
   try {
-    const lista = [...(f.cnhFoto ? [{tipo:"cnh", nome:"CNH do motorista", d:f.cnhFoto}] : []), ...(f.docFoto ? [{tipo:"doc_cavalo", nome:"Documento do cavalo", d:f.docFoto}] : []), ...FOTOS_OBR.filter(x => f.fotos[x.k]).map(x => ({tipo:x.k, nome:x.n, d:f.fotos[x.k]})), ...f.extras.map((x, i) => ({tipo:"extra", nome:x.n, d:x.d})), ...ITENS.filter(it => (f.vist.itens[it.k] || {}).foto).map(it => ({tipo:"avaria", item:it.k, nome:"Avaria: " + it.n, d:f.vist.itens[it.k].foto}))];
+    const lista = [...(f.cnhFoto ? [{tipo:"cnh", nome:"CNH do motorista", d:f.cnhFoto, ...(f.cnhPath ? {path:f.cnhPath} : {})}] : []), ...(f.docFoto ? [{tipo:"doc_cavalo", nome:"Documento do cavalo", d:f.docFoto, ...(f.docPath ? {path:f.docPath} : {})}] : []), ...FOTOS_OBR.filter(x => f.fotos[x.k]).map(x => ({tipo:x.k, nome:x.n, d:f.fotos[x.k]})), ...f.extras.map((x, i) => ({tipo:"extra", nome:x.n, d:x.d})), ...ITENS.filter(it => (f.vist.itens[it.k] || {}).foto).map(it => ({tipo:"avaria", item:it.k, nome:"Avaria: " + it.n, d:f.vist.itens[it.k].foto}))];
     const fotos = [];
-    for (let i = 0; i < lista.length; i++) { carregando(true, `Enviando foto ${i + 1} de ${lista.length}…`); const {d, ...resto} = lista[i]; if (!f._paths) f._paths = {}; const ch = resto.tipo + (resto.item || "") + i; f._paths[ch] = f._paths[ch] || await subirFoto(d, resto.tipo + (resto.item ? "-" + resto.item : ""), f.id); fotos.push({...resto, path:f._paths[ch]}); }
+    for (let i = 0; i < lista.length; i++) { carregando(true, `Enviando foto ${i + 1} de ${lista.length}…`); const {d, ...resto} = lista[i]; if (!f._paths) f._paths = {}; const ch = resto.tipo + (resto.item || "") + i; f._paths[ch] = resto.path || f._paths[ch] || await subirFoto(d, resto.tipo + (resto.item ? "-" + resto.item : ""), f.id); fotos.push({...resto, path:f._paths[ch]}); }
     carregando(true, "Salvando o termo…");
     const agora = new Date(), lim = new Date(agora.getTime() + (+f.veiculo.prazo_min || 60) * 60000);
     const itens = Object.fromEntries(Object.entries(f.vist.itens).map(([k, x]) => [k, {st:x.st, obs:x.obs || ""}]));
