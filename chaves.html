@@ -6,8 +6,7 @@
 <meta name="theme-color" content="#f97316">
 <title>Conferência de ferramentas · Posto Aldo</title>
 <link rel="icon" href="logo-aldo.png">
-<!-- CONFERÊNCIA DE FERRAMENTAS (chaves de serviço, macaco, chave de filtros, chave tork...).
-     Entra com o login do Controle de Estoque. Grava só nas tabelas ch_* (SQL 09 + 10).
+<!-- CONFERÊNCIA DE FERRAMENTAS. Entra com o login do Controle de Estoque. Grava só nas tabelas ch_* (SQL 09, 10 e 11).
      Não altera estoque, metas, checklists nem carro do cliente. -->
 <style>
 :root{--ink:#1d2433;--muted:#6b7589;--line:#d9dee8;--bg:#f5f6f9;--card:#fff;--brand:#f97316;--ok:#16a34a;--bad:#dc2626;--okbg:#e7f8ee;--badbg:#fdecec}
@@ -17,11 +16,11 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-
 .top h1{margin:0;font-size:18px}.top p{margin:2px 0 0;font-size:12px;color:#cbd5e1}
 .top .sp{flex:1}
 .top a,.top button{color:#fff;background:#1f2937;border:0;border-radius:8px;padding:8px 11px;font-size:13px;text-decoration:none;cursor:pointer}
-.abas{display:flex;max-width:720px;margin:0 auto;background:#fff;border-bottom:1px solid var(--line)}
-.abas button{flex:1;border:0;background:none;padding:14px 6px;font-weight:700;font-size:15px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+.abas{display:flex;max-width:720px;margin:0 auto;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
+.abas button{flex:1;min-width:110px;border:0;background:none;padding:14px 6px;font-weight:700;font-size:15px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
 .abas button.on{color:var(--ink);border-bottom-color:var(--brand)}
 .wrap{max-width:720px;margin:0 auto;padding:12px 12px 60px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
 .card h2{margin:0 0 10px;font-size:17px}
 .meta{font-size:13px;color:var(--muted)}
 label.f{display:block;font-size:14px;color:var(--muted);margin-top:10px}
@@ -29,21 +28,22 @@ label.f{display:block;font-size:14px;color:var(--muted);margin-top:10px}
 .seg{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .seg button{flex:1;min-width:150px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:14px;font-weight:800;font-size:15px;cursor:pointer;color:var(--ink)}
 .seg button.on{background:var(--brand);border-color:var(--brand);color:#fff}
-.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .item:last-child{border-bottom:0}
-.nome{flex:1;font-size:17px;font-weight:700}
+.nome{flex:1;font-size:17px;font-weight:700;min-width:120px}
 .thumb{width:64px;height:64px;flex:none;border-radius:12px;background:#eef1f6;display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover}
 .thumb.big{width:120px;height:120px;font-size:44px}
-.item button.t{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 10px;font-weight:800;font-size:15px;cursor:pointer;color:var(--ink);min-width:96px}
-.item button.t.p{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
-.item button.t.f{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.t{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 10px;font-weight:800;font-size:15px;cursor:pointer;color:var(--ink);min-width:96px}
+.t.p{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.t.f{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
 .resumo{font-weight:800;margin:12px 0 4px;font-size:16px}
 .btn{display:block;width:100%;border:0;border-radius:12px;padding:16px;font-weight:800;font-size:17px;cursor:pointer;margin-top:10px;color:#fff;background:var(--ok)}
 .btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line);font-size:15px;padding:13px}
 .btn.bad{background:var(--bad)}
 .btn.sm{display:inline-block;width:auto;padding:9px 12px;font-size:14px;margin:0;background:#fff;color:var(--ink);border:1px solid var(--line)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+.sig{width:100%;height:180px;border:2px dashed var(--line);border-radius:12px;background:#fff;touch-action:none;margin-top:6px}
 .reg{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 .reg:last-child{border-bottom:0}
 .tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
@@ -53,8 +53,13 @@ label.f{display:block;font-size:14px;color:var(--muted);margin-top:10px}
 .alerta small{display:block;margin-top:6px;opacity:.9}
 .msg{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:12px;font-size:15px;margin-top:10px;display:none}
 .msg.on{display:block}
-.edit{background:#f8fafc;border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:8px}
+.edit{background:#f8fafc;border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:8px;width:100%}
+.auto{font-size:13px;color:var(--ok);font-weight:700;margin-top:6px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:14px 18px;border-radius:12px;font-weight:700;z-index:9;max-width:92%}
+/* rolagem em animação, igual ao estoque */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .55s cubic-bezier(.2,.8,.2,1),transform .55s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
 </style>
 </head>
 <body>
@@ -62,25 +67,31 @@ label.f{display:block;font-size:14px;color:var(--muted);margin-top:10px}
 <div class="abas" id="abas" style="display:none">
   <button data-aba="conferir" onclick="mudaAba('conferir')">✅ Conferir</button>
   <button data-aba="ferramentas" onclick="mudaAba('ferramentas')">🧰 Ferramentas</button>
-  <button data-aba="registros" onclick="mudaAba('registros')">📋 Registros</button>
+  <button data-aba="equipe" onclick="mudaAba('equipe')">👥 Equipe</button>
+  <button data-aba="relatorio" id="abaRel" onclick="mudaAba('relatorio')">📋 Relatório</button>
 </div>
 <div class="wrap" id="app"><p class="meta" style="padding:20px">Carregando…</p></div>
 <input type="file" id="fFoto" accept="image/*" style="display:none" onchange="fotoNova(this)">
 <input type="file" id="eFoto" accept="image/*" style="display:none" onchange="fotoEdit(this)">
+<datalist id="sugs"></datalist>
 <script src="supabase-config.js"></script>
 <script>
 const C = window.ESTOQUE_SUPABASE || {}, AUTH = {url: String(C.url || "").replace(/\/$/, ""), key: C.anonKey || ""};
 const K = {sess: "estoque.ch.sessao", fil: "estoque.ch.filial", user: "estoque.ch.login", ult: "estoque.ch.ult"};
 const LS = {get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
-const S = {sess: null, perfil: null, filial: "", itens: [], regs: [], sel: {}, msg: "", aba: "conferir", ult: Object.assign({nome: "", momento: null}, LS.get(K.ult, {})), novaFoto: null, editId: null, editFoto: null};
+const hojeISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const S = {sess: null, perfil: null, filial: "", itens: [], equipe: [], catalogo: {}, regs: [], sel: {}, msg: "", aba: "conferir", ult: Object.assign({colab: "", momento: null}, LS.get(K.ult, {})), novaFoto: null, novaAuto: false, editId: null, editFoto: null, assin: null, relDia: hojeISO()};
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const hoje = () => new Date().toLocaleDateString("pt-BR");
 const agora = () => new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 const ativos = () => S.itens.filter(i => i.ativo);
+const equipeAtiva = () => S.equipe.filter(e => e.ativo);
 const MOM = {entrada: "🌅 Ao entrar (manhã)", saida: "🌇 Ao sair (fim da tarde)"};
 const momLabel = m => ({entrada: "ao entrar", saida: "ao sair", antes: "antes do turno", depois: "depois do turno"})[m] || m || "";
 const momAtual = () => S.ult.momento || (new Date().getHours() < 12 ? "entrada" : "saida");
+const isAdmin = () => S.perfil && S.perfil.papel === "admin";
 function toast(t){ const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
 function alertar(){ try { navigator.vibrate && navigator.vibrate([400, 150, 400]); const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(); setTimeout(() => { o.stop(); a.close(); }, 700); } catch (e) {} }
 
@@ -104,6 +115,7 @@ async function api(m, path, body, o = {}){
 }
 const rpc = (fn, b, o) => api("POST", "/rest/v1/rpc/" + fn, b || {}, o);
 function guarda(j){ S.sess = {access: j.access_token, refresh: j.refresh_token, exp: Date.now() + Number(j.expires_in || 3600) * 1000}; LS.set(K.sess, S.sess); }
+function meuId(){ try { return JSON.parse(atob(S.sess.access.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub; } catch (e) { return null; } }
 async function carregaPerfil(){ const p = await rpc("meu_perfil"); if (!p || !p.filial) return false; S.perfil = p; S.filial = p.filial; LS.set(K.fil, p.filial); return true; }
 async function start(){
   if (!AUTH.url || !AUTH.key) return telaLogin("Sem conexão com o banco. Confira o arquivo supabase-config.js.");
@@ -139,19 +151,37 @@ async function entrou(){
   document.getElementById("sub").textContent = "Posto Aldo" + (S.perfil.nome_filial ? " · " + S.perfil.nome_filial : "");
   document.getElementById("acoes").innerHTML = `<a href="index.html">📦 Estoque</a> <button onclick="sair()">🚪</button>`;
   document.getElementById("abas").style.display = "flex";
+  document.getElementById("abaRel").style.display = isAdmin() ? "" : "none";
   await carregaDados(); render();
 }
 async function carregaDados(){
   try {
-    const c = await api("GET", "/rest/v1/ch_config?select=chaves&filial=eq." + encodeURIComponent(S.filial));
-    const raw = (c && c[0] && Array.isArray(c[0].chaves)) ? c[0].chaves : [];
-    S.itens = raw.map(x => typeof x === "string" ? {id: uid(), nome: x, foto: null, ativo: true} : {id: x.id || uid(), nome: x.nome || "", foto: x.foto || null, ativo: x.ativo !== false});
-    S.regs = await api("GET", "/rest/v1/ch_registros?select=*&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.desc&limit=300");
-  } catch (e) { console.error(e); S.msg = /ch_/.test(e.message) || e.status === 404 ? "Falta rodar os SQL 09 e 10 no Supabase." : "Não consegui ler os dados: " + e.message; }
+    const c = await api("GET", "/rest/v1/ch_config?select=chaves,colaboradores&filial=eq." + encodeURIComponent(S.filial));
+    const row = c && c[0] || {};
+    S.itens = (Array.isArray(row.chaves) ? row.chaves : []).map(x => typeof x === "string" ? {id: uid(), nome: x, foto: null, ativo: true} : {id: x.id || uid(), nome: x.nome || "", foto: x.foto || null, ativo: x.ativo !== false});
+    S.equipe = (Array.isArray(row.colaboradores) ? row.colaboradores : []).map(x => ({id: x.id || uid(), nome: x.nome || "", funcao: x.funcao || "", ativo: x.ativo !== false}));
+    const cat = await api("GET", "/rest/v1/ch_catalogo?select=nome_chave,nome,foto");
+    S.catalogo = {}; (cat || []).forEach(c => { S.catalogo[c.nome_chave] = {nome: c.nome, foto: c.foto}; });
+    S.regs = await api("GET", "/rest/v1/ch_registros?select=*&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.desc&limit=500");
+  } catch (e) { console.error(e); S.msg = /ch_/.test(e.message) || e.status === 404 ? "Falta rodar os SQL 09, 10 e 11 no Supabase." : "Não consegui ler os dados: " + e.message; }
 }
 async function persiste(){
-  try { await api("POST", "/rest/v1/ch_config?on_conflict=filial", {filial: S.filial, chaves: S.itens, atualizado_em: new Date().toISOString()}, {prefer: "resolution=merge-duplicates,return=minimal"}); return true; }
+  try { await api("POST", "/rest/v1/ch_config?on_conflict=filial", {filial: S.filial, chaves: S.itens, colaboradores: S.equipe, atualizado_em: new Date().toISOString()}, {prefer: "resolution=merge-duplicates,return=minimal"}); return true; }
   catch (e) { toast("Não foi possível salvar: " + e.message); return false; }
+}
+async function catalogaFoto(nome, foto){
+  if (!foto) return;
+  const k = norm(nome), me = meuId();
+  try {
+    await api("POST", "/rest/v1/ch_catalogo?on_conflict=nome_chave", {nome_chave: k, nome: nome.trim(), foto, atualizado_em: new Date().toISOString(), atualizado_por: me}, {prefer: "resolution=merge-duplicates,return=minimal"});
+    S.catalogo[k] = {nome: nome.trim(), foto};
+  } catch (e) { console.error("catálogo", e); }
+}
+/* foto que aparece sozinha quando o nome bate com uma ferramenta já conhecida */
+function fotoPorNome(nome){
+  const k = norm(nome); if (!k) return null;
+  if (S.catalogo[k] && S.catalogo[k].foto) return S.catalogo[k].foto;
+  const it = S.itens.find(i => norm(i.nome) === k && i.foto); return it ? it.foto : null;
 }
 
 /* ---------- fotos (reduzidas para caber e carregar rápido) ---------- */
@@ -164,7 +194,7 @@ function comprime(file){
 }
 async function fotoNova(input){
   const f = input.files && input.files[0]; if (!f) return;
-  try { S.novaFoto = await comprime(f); document.getElementById("prevNova").innerHTML = `<img src="${S.novaFoto}">`; } catch (e) { toast("Não consegui abrir a foto. Tente de novo."); }
+  try { S.novaFoto = await comprime(f); S.novaAuto = false; document.getElementById("prevNova").innerHTML = `<img src="${S.novaFoto}">`; document.getElementById("autoMsg").textContent = ""; } catch (e) { toast("Não consegui abrir a foto."); }
   input.value = "";
 }
 async function fotoEdit(input){
@@ -172,14 +202,27 @@ async function fotoEdit(input){
   try { S.editFoto = await comprime(f); toast("Foto trocada. Toque em Salvar."); } catch (e) { toast("Não consegui abrir a foto."); }
   input.value = "";
 }
+/* quando digita o nome: puxa a foto que já existe para esse nome */
+function nomeDigitado(el, alvo){
+  const f = fotoPorNome(el.value);
+  if (alvo === "novo") {
+    if (f && (!S.novaFoto || S.novaAuto)) { S.novaFoto = f; S.novaAuto = true; document.getElementById("prevNova").innerHTML = `<img src="${f}">`; document.getElementById("autoMsg").textContent = "📸 Foto puxada sozinha pelo nome."; }
+    else if (!f && S.novaAuto) { S.novaFoto = null; S.novaAuto = false; document.getElementById("prevNova").innerHTML = "📷"; document.getElementById("autoMsg").textContent = ""; }
+  } else if (f && !S.editFoto) { document.getElementById("eMsg").textContent = "📸 Foto encontrada pelo nome (toque em Salvar para usar)."; S.editFoto = f; }
+}
+function sugestoes(){
+  const nomes = new Set([...Object.values(S.catalogo).map(c => c.nome), ...S.itens.map(i => i.nome)]);
+  document.getElementById("sugs").innerHTML = [...nomes].map(n => `<option value="${esc(n)}">`).join("");
+}
 
-/* ---------- ferramentas (cadastro e edição) ---------- */
+/* ---------- ferramentas ---------- */
 async function cadastra(){
   const nome = (document.getElementById("fNome").value || "").trim();
   if (!nome) return toast("Digite o nome da ferramenta.");
-  if (S.itens.some(i => i.nome.toLowerCase() === nome.toLowerCase())) return toast("Já existe uma ferramenta com este nome.");
-  S.itens.push({id: uid(), nome, foto: S.novaFoto, ativo: true});
-  if (await persiste()) { S.novaFoto = null; toast("✅ Ferramenta cadastrada."); render(); }
+  if (S.itens.some(i => norm(i.nome) === norm(nome))) return toast("Já existe uma ferramenta com este nome.");
+  const foto = S.novaFoto || null;
+  S.itens.push({id: uid(), nome, foto, ativo: true});
+  if (await persiste()) { await catalogaFoto(nome, foto); S.novaFoto = null; S.novaAuto = false; toast("✅ Ferramenta cadastrada."); render(); }
   else S.itens.pop();
 }
 function editar(id){ S.editId = S.editId === id ? null : id; S.editFoto = null; render(); }
@@ -189,36 +232,68 @@ async function salvaEdit(id){
   if (!nome) return toast("O nome não pode ficar vazio.");
   const antes = {nome: it.nome, foto: it.foto};
   it.nome = nome; if (S.editFoto) it.foto = S.editFoto;
-  if (await persiste()) { S.editId = null; S.editFoto = null; toast("✅ Salvo."); render(); }
+  if (await persiste()) { await catalogaFoto(nome, it.foto); S.editId = null; S.editFoto = null; toast("✅ Salvo."); render(); }
   else { it.nome = antes.nome; it.foto = antes.foto; }
 }
 async function ativa(id, v){
   const it = S.itens.find(i => i.id === id); if (!it) return;
   it.ativo = v;
-  if (await persiste()) { toast(v ? "Ferramenta voltou para a lista." : "Ferramenta tirada da lista (o histórico fica)."); render(); }
+  if (await persiste()) { toast(v ? "Voltou para a lista." : "Tirada da lista (o histórico fica)."); render(); }
   else it.ativo = !v;
 }
 
+/* ---------- equipe ---------- */
+async function cadastraColab(){
+  const nome = (document.getElementById("cNome").value || "").trim(), funcao = (document.getElementById("cFunc").value || "").trim();
+  if (!nome) return toast("Digite o nome da pessoa.");
+  S.equipe.push({id: uid(), nome, funcao, ativo: true});
+  if (await persiste()) { toast("✅ Colaborador cadastrado."); render(); } else S.equipe.pop();
+}
+async function ativaColab(id, v){
+  const c = S.equipe.find(e => e.id === id); if (!c) return;
+  c.ativo = v; if (await persiste()) render(); else c.ativo = !v;
+}
+async function salvaColab(id){
+  const c = S.equipe.find(e => e.id === id); if (!c) return;
+  const nome = (document.getElementById("ceNome").value || "").trim(); if (!nome) return toast("O nome não pode ficar vazio.");
+  const antes = {nome: c.nome, funcao: c.funcao};
+  c.nome = nome; c.funcao = (document.getElementById("cePlace").value || "").trim();
+  if (await persiste()) { S.editColab = null; toast("✅ Salvo."); render(); } else { c.nome = antes.nome; c.funcao = antes.funcao; }
+}
+
+/* ---------- assinatura de quem conferiu ---------- */
+function iniciaAssin(){
+  const c = document.getElementById("sig"); if (!c) return;
+  const g = c.getContext("2d"); g.lineWidth = 3; g.lineCap = "round"; g.strokeStyle = "#1d2433";
+  if (S.assin) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, c.width, c.height); im.src = S.assin; }
+  let down = false, last = null;
+  const pos = e => { const r = c.getBoundingClientRect(); return {x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height}; };
+  c.onpointerdown = e => { down = true; last = pos(e); c.setPointerCapture(e.pointerId); e.preventDefault(); };
+  c.onpointermove = e => { if (!down) return; const p = pos(e); g.beginPath(); g.moveTo(last.x, last.y); g.lineTo(p.x, p.y); g.stroke(); last = p; e.preventDefault(); };
+  c.onpointerup = () => { if (!down) return; down = false; S.assin = c.toDataURL("image/png"); };
+}
+function limpaAssin(){ S.assin = null; const c = document.getElementById("sig"); if (c) c.getContext("2d").clearRect(0, 0, c.width, c.height); }
+
 /* ---------- conferência ---------- */
-function setNome(v){ S.ult.nome = v; LS.set(K.ult, S.ult); }
+function setColab(v){ S.ult.colab = v; LS.set(K.ult, S.ult); }
 function setMom(m){ S.ult.momento = m; LS.set(K.ult, S.ult); render(); }
 function marca(id, presente){ S.sel[id] = S.sel[id] === presente ? undefined : presente; S.msg = ""; render(); }
 function aviso(t){ S.msg = t; render(); }
 async function dar(ok){
-  const nome = (S.ult.nome || "").trim();
-  const lista = ativos();
+  const lista = ativos(), colab = equipeAtiva().find(e => e.id === S.ult.colab);
   if (!lista.length) return aviso("Cadastre as ferramentas primeiro (aba 🧰 Ferramentas).");
-  if (!nome) return aviso("Digite o seu nome.");
+  if (!colab) return aviso("Escolha quem está conferindo (aba 👥 Equipe para cadastrar).");
   if (lista.some(i => S.sel[i.id] === undefined)) return aviso("Marque Tem ou Falta em todas as ferramentas.");
   const faltas = lista.filter(i => S.sel[i.id] === false).map(i => i.nome);
   if (ok && faltas.length) return aviso("Tem ferramenta faltando. Toque em REGISTRAR FALTA.");
   if (!ok && !faltas.length) return aviso("Nenhuma ferramenta marcada como falta.");
+  if (!S.assin) return aviso("Assine no quadro: quem conferiu precisa assinar.");
   const obs = ((document.getElementById("obs") || {}).value || "").trim();
-  const reg = {id: crypto.randomUUID(), filial: S.filial, nome, momento: momAtual(), status: ok ? "ok" : "pendencia", faltas: ok ? [] : faltas, obs, data_br: hoje(), hora_br: agora()};
+  const reg = {id: crypto.randomUUID(), filial: S.filial, nome: colab.nome, momento: momAtual(), status: ok ? "ok" : "pendencia", faltas: ok ? [] : faltas, obs, assinatura: S.assin, data_br: hoje(), hora_br: agora()};
   try {
     await api("POST", "/rest/v1/ch_registros", reg, {prefer: "return=minimal"});
     S.regs.unshift(Object.assign({criado_em: new Date().toISOString()}, reg));
-    S.sel = {}; S.msg = "";
+    S.sel = {}; S.msg = ""; S.assin = null;
     if (ok) toast("✅ Tudo conferido. OK registrado.");
     else { alertar(); toast("⚠️ Falta registrada. Avise o encarregado."); }
   } catch (e) { S.msg = "Não foi possível gravar: " + e.message; }
@@ -231,9 +306,10 @@ function alertaFaltando(){
     <div>Registrado por ${esc(u.nome)} · ${esc(momLabel(u.momento))} · ${esc(u.data_br)} ${esc(u.hora_br)}</div>
     <small>Confira se já voltou. Este aviso some quando uma conferência completa for dada OK.</small></div>`;
 }
+function diaISO(r){ const d = new Date(r.criado_em); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function resumoHoje(){
-  const h = S.regs.filter(r => r.data_br === hoje());
-  const x = m => { const r = h.find(r => r.momento === m); return r ? (r.status === "ok" ? "✅ tudo presente" : "⚠️ faltou: " + esc((r.faltas || []).join(", "))) : "⏳ ainda não conferido"; };
+  const h = S.regs.filter(r => diaISO(r) === hojeISO());
+  const x = m => { const r = h.find(r => r.momento === m); return r ? (r.status === "ok" ? "✅ tudo presente · " + esc(r.nome) : "⚠️ faltou: " + esc((r.faltas || []).join(", ")) + " · " + esc(r.nome)) : "⏳ ainda não conferido"; };
   return `<div class="reg"><b>🌅 Ao entrar:</b> ${x("entrada")}</div><div class="reg"><b>🌇 Ao sair:</b> ${x("saida")}</div>`;
 }
 function linhaItem(i){
@@ -241,61 +317,105 @@ function linhaItem(i){
     <button class="t ${S.sel[i.id] === true ? "p" : ""}" onclick="marca('${i.id}', true)">✔ Tem</button>
     <button class="t ${S.sel[i.id] === false ? "f" : ""}" onclick="marca('${i.id}', false)">✖ Falta</button></div>`;
 }
-
 function viewConferir(){
-  const lista = ativos(), pres = lista.filter(i => S.sel[i.id] === true).length, faltam = lista.filter(i => S.sel[i.id] === false);
-  const completas = lista.length > 0 && pres === lista.length;
+  const lista = ativos(), eq = equipeAtiva(), pres = lista.filter(i => S.sel[i.id] === true).length, faltam = lista.filter(i => S.sel[i.id] === false);
+  const pronto = lista.length > 0 && pres === lista.length && S.assin && S.ult.colab;
+  if (!S.ult.colab && eq.length) S.ult.colab = eq[0].id;
   return `${alertaFaltando()}
-  <div class="card"><h2>1. Quem é você e quando?</h2>
-    <label class="f">Seu nome<input class="inp" value="${esc(S.ult.nome)}" oninput="setNome(this.value)" placeholder="Digite seu nome"></label>
+  <div class="card"><h2>1. Quem está conferindo e quando</h2>
+    <label class="f">Nome<select class="inp" onchange="setColab(this.value)">${eq.map(e => `<option value="${esc(e.id)}" ${S.ult.colab === e.id ? "selected" : ""}>${esc(e.nome)}${e.funcao ? " · " + esc(e.funcao) : ""}</option>`).join("") || `<option value="">— cadastre a equipe na aba 👥 Equipe —</option>`}</select></label>
     <div class="seg">${["entrada", "saida"].map(m => `<button class="${momAtual() === m ? "on" : ""}" onclick="setMom('${m}')">${MOM[m]}</button>`).join("")}</div>
   </div>
   <div class="card"><h2>2. Confira cada ferramenta</h2>
-    ${lista.map(linhaItem).join("") || `<p class="meta">Nenhuma ferramenta cadastrada. Vá em 🧰 Ferramentas e cadastre.</p>`}
+    ${lista.map(linhaItem).join("") || `<p class="meta">Nenhuma ferramenta cadastrada. Vá em 🧰 Ferramentas.</p>`}
     <div class="resumo">${pres} de ${lista.length} presentes${faltam.length ? ` · <span style="color:var(--bad)">${faltam.length} faltando</span>` : ""}</div>
     ${faltam.length ? `<label class="f">O que aconteceu? (opcional)<input id="obs" class="inp" placeholder="Ex.: ficou com o cliente"></label>` : ""}
-    <button class="btn" ${completas ? "" : "disabled"} onclick="dar(true)">✅ TUDO CONFERIDO — OK</button>
+  </div>
+  <div class="card"><h2>3. Assinatura de quem conferiu</h2>
+    <p class="meta">Assine com o dedo no quadro.</p>
+    <canvas id="sig" class="sig" width="600" height="180"></canvas>
+    <button class="btn sec" onclick="limpaAssin();render()">Limpar assinatura</button>
+    <button class="btn" ${pronto ? "" : "disabled"} onclick="dar(true)">✅ TUDO CONFERIDO — OK</button>
     ${faltam.length ? `<button class="btn bad" onclick="dar(false)">⚠️ REGISTRAR FALTA</button>` : ""}
     <div class="msg ${S.msg ? "on" : ""}">${esc(S.msg)}</div>
   </div>
   <div class="card"><h2>Hoje (${hoje()})</h2>${resumoHoje()}</div>`;
 }
 function viewFerramentas(){
-  const lista = S.itens;
   return `<div class="card"><h2>➕ Cadastrar ferramenta</h2>
     <div class="item" style="border:0;padding:0"><div class="thumb big" id="prevNova">${S.novaFoto ? `<img src="${S.novaFoto}">` : "📷"}</div>
-      <div style="flex:1"><button class="btn sec" onclick="document.getElementById('fFoto').click()">📷 Tirar ou escolher foto</button></div></div>
-    <label class="f">Nome da ferramenta<input id="fNome" class="inp" placeholder="Ex.: Chave tork 1/2"></label>
+      <div style="flex:1"><button class="btn sec" onclick="document.getElementById('fFoto').click()">📷 Tirar ou escolher foto</button><div class="auto" id="autoMsg">${S.novaAuto ? "📸 Foto puxada sozinha pelo nome." : ""}</div></div></div>
+    <label class="f">Nome da ferramenta (ao digitar, a foto aparece sozinha se já existir)<input id="fNome" class="inp" list="sugs" placeholder="Ex.: Chave tork 1/2" oninput="nomeDigitado(this,'novo')"></label>
     <button class="btn" onclick="cadastra()">💾 Salvar ferramenta</button>
   </div>
   <div class="card"><h2>Ferramentas cadastradas (${ativos().length})</h2>
-    ${lista.map(i => `<div class="item"><div class="thumb">${i.foto ? `<img src="${i.foto}" alt="">` : "🔧"}</div>
+    ${S.itens.map(i => `<div class="item"><div class="thumb">${i.foto ? `<img src="${i.foto}" alt="">` : "🔧"}</div>
       <div class="nome" style="${i.ativo ? "" : "color:var(--muted)"}">${esc(i.nome)} ${i.ativo ? "" : '<span class="tag pen">fora da lista</span>'}</div>
-      <button class="btn sm" onclick="editar('${i.id}')">✏️ Editar</button>
-      ${i.ativo ? `<button class="btn sm" onclick="ativa('${i.id}', false)">🗑️ Tirar</button>` : `<button class="btn sm" onclick="ativa('${i.id}', true)">↩️ Voltar</button>`}</div>
-      ${S.editId === i.id ? `<div class="edit"><label class="f">Nome<input id="eNome" class="inp" value="${esc(i.nome)}"></label>
+      <button class="btn sm" onclick="editar('${i.id}')">✏️ Alterar</button>
+      ${i.ativo ? `<button class="btn sm" onclick="ativa('${i.id}', false)">🗑️ Tirar</button>` : `<button class="btn sm" onclick="ativa('${i.id}', true)">↩️ Voltar</button>`}
+      ${S.editId === i.id ? `<div class="edit"><label class="f">Nome<input id="eNome" class="inp" value="${esc(i.nome)}" list="sugs" oninput="nomeDigitado(this,'edit')"></label>
+        <div class="auto" id="eMsg"></div>
         <div class="seg"><button class="btn sec" onclick="document.getElementById('eFoto').click()">📷 Trocar foto</button></div>
-        <button class="btn" onclick="salvaEdit('${i.id}')">💾 Salvar</button><button class="btn sec" onclick="editar('${i.id}')">Cancelar</button></div>` : ""}`).join("") || `<p class="meta">Nenhuma ferramenta ainda.</p>`}
+        <button class="btn" onclick="salvaEdit('${i.id}')">💾 Salvar alteração</button><button class="btn sec" onclick="editar('${i.id}')">Cancelar</button></div>` : ""}</div>`).join("") || `<p class="meta">Nenhuma ferramenta ainda.</p>`}
     <p class="meta">🗑️ Tirar não apaga: a ferramenta sai da conferência e o histórico continua.</p></div>`;
 }
-function viewRegistros(){
-  const linhas = S.regs.slice(0, 200).map(r => `<div class="reg"><span class="tag ${r.status === "ok" ? "ok" : "pen"}">${r.status === "ok" ? "OK" : "Falta"}</span>
-    <b>${esc(r.nome)}</b> · ${esc(momLabel(r.momento))} · ${esc(r.data_br)} ${esc(r.hora_br)}
-    ${(r.faltas || []).length ? `<div class="meta">Faltando: ${esc(r.faltas.join(", "))}</div>` : ""}${r.obs ? `<div class="meta">${esc(r.obs)}</div>` : ""}</div>`).join("");
-  return `<div class="card"><h2>Registros</h2>${linhas || `<p class="meta">Nenhum registro ainda.</p>`}
-    <button class="btn sec" onclick="exporta()">⬇️ Exportar para planilha (Excel)</button></div>`;
+function viewEquipe(){
+  return `<div class="card"><h2>➕ Cadastrar colaborador</h2>
+    <label class="f">Nome<input id="cNome" class="inp" placeholder="Nome completo"></label>
+    <label class="f">Função (opcional)<input id="cFunc" class="inp" placeholder="Ex.: lubrificador"></label>
+    <button class="btn" onclick="cadastraColab()">💾 Salvar colaborador</button></div>
+  <div class="card"><h2>Colaboradores (${equipeAtiva().length})</h2>
+    ${S.equipe.map(c => `<div class="item"><div class="nome" style="${c.ativo ? "" : "color:var(--muted)"}">${esc(c.nome)} ${c.funcao ? `<span class="meta">· ${esc(c.funcao)}</span>` : ""} ${c.ativo ? "" : '<span class="tag pen">fora da lista</span>'}</div>
+      <button class="btn sm" onclick="S.editColab = S.editColab === '${c.id}' ? null : '${c.id}'; render()">✏️ Alterar</button>
+      ${c.ativo ? `<button class="btn sm" onclick="ativaColab('${c.id}', false)">🗑️ Tirar</button>` : `<button class="btn sm" onclick="ativaColab('${c.id}', true)">↩️ Voltar</button>`}
+      ${S.editColab === c.id ? `<div class="edit"><label class="f">Nome<input id="ceNome" class="inp" value="${esc(c.nome)}"></label>
+        <label class="f">Função<input id="cePlace" class="inp" value="${esc(c.funcao)}"></label>
+        <button class="btn" onclick="salvaColab('${c.id}')">💾 Salvar</button></div>` : ""}</div>`).join("") || `<p class="meta">Nenhum colaborador ainda.</p>`}
+  </div>`;
+}
+function viewRelatorio(){
+  if (!isAdmin()) return `<p class="meta">Só o administrador vê o relatório.</p>`;
+  const dia = S.regs.filter(r => diaISO(r) === S.relDia);
+  const ok = dia.filter(r => r.status === "ok").length, falta = dia.length - ok;
+  const entr = dia.find(r => r.momento === "entrada"), sai = dia.find(r => r.momento === "saida");
+  const st = r => !r ? "⏳ não conferido" : r.status === "ok" ? "✅ tudo presente" : "⚠️ faltou: " + esc((r.faltas || []).join(", "));
+  return `<div class="card"><h2>Relatório do dia</h2>
+    <label class="f">Dia<input type="date" class="inp" value="${S.relDia}" onchange="S.relDia=this.value;render()"></label>
+    <div class="reg"><b>🌅 Entrada:</b> ${st(entr)} ${entr ? `· ${esc(entr.nome)} · ${esc(entr.hora_br)}` : ""}</div>
+    <div class="reg"><b>🌇 Saída:</b> ${st(sai)} ${sai ? `· ${esc(sai.nome)} · ${esc(sai.hora_br)}` : ""}</div>
+    <p class="meta">${dia.length} conferências no dia · ${ok} OK · ${falta} com falta</p>
+    <button class="btn sec" onclick="exporta()">⬇️ Baixar planilha do dia</button></div>
+  <div class="card"><h2>Conferências</h2>
+    ${dia.map(r => `<div class="reg"><span class="tag ${r.status === "ok" ? "ok" : "pen"}">${r.status === "ok" ? "OK" : "Falta"}</span>
+      <b>${esc(r.nome)}</b> · ${esc(momLabel(r.momento))} · ${esc(r.data_br)} ${esc(r.hora_br)}
+      ${(r.faltas || []).length ? `<div class="meta">Faltando: ${esc(r.faltas.join(", "))}</div>` : ""}${r.obs ? `<div class="meta">${esc(r.obs)}</div>` : ""}
+      ${r.assinatura ? `<div><img src="${r.assinatura}" alt="assinatura" style="height:60px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:6px"></div>` : `<div class="meta">sem assinatura</div>`}</div>`).join("") || `<p class="meta">Nenhuma conferência neste dia.</p>`}
+  </div>`;
 }
 function exporta(){
-  const L = [["Data", "Hora", "Quem conferiu", "Momento", "Resultado", "Ferramentas faltando", "Observação"]];
-  S.regs.forEach(r => L.push([r.data_br, r.hora_br, r.nome, momLabel(r.momento), r.status === "ok" ? "OK" : "Falta", (r.faltas || []).join(", "), r.obs]));
+  const dia = S.regs.filter(r => diaISO(r) === S.relDia);
+  const L = [["Data", "Hora", "Quem conferiu", "Momento", "Resultado", "Ferramentas faltando", "Observação", "Assinado"]];
+  dia.forEach(r => L.push([r.data_br, r.hora_br, r.nome, momLabel(r.momento), r.status === "ok" ? "OK" : "Falta", (r.faltas || []).join(", "), r.obs, r.assinatura ? "Sim" : "Não"]));
   const csv = "﻿" + L.map(l => l.map(c => '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"').join(";")).join("\r\n");
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = "conferencia-ferramentas.csv"; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = "conferencia-" + S.relDia + ".csv"; a.click();
 }
 function mudaAba(a){ S.aba = a; S.msg = ""; render(); window.scrollTo(0, 0); }
 function render(){
   document.querySelectorAll("#abas button").forEach(b => b.classList.toggle("on", b.dataset.aba === S.aba));
-  const corpo = S.aba === "ferramentas" ? viewFerramentas() : S.aba === "registros" ? viewRegistros() : viewConferir();
+  sugestoes();
+  const corpo = S.aba === "ferramentas" ? viewFerramentas() : S.aba === "equipe" ? viewEquipe() : S.aba === "relatorio" ? viewRelatorio() : viewConferir();
   document.getElementById("app").innerHTML = (S.msg && S.aba !== "conferir" ? `<div class="msg on">${esc(S.msg)}</div>` : "") + corpo;
+  if (S.aba === "conferir") iniciaAssin();
+  animaCartoes();
+}
+/* mesma rolagem em animação do estoque: cartões entram suavemente ao aparecer */
+let ioRv = null;
+function animaCartoes(){
+  const els = [...document.querySelectorAll(".card,.item")].filter(e => !e.classList.contains("rv") && e.offsetParent !== null);
+  if (!els.length) return;
+  if (!("IntersectionObserver" in window)) return els.forEach(e => e.classList.add("rv", "in"));
+  ioRv = ioRv || new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); ioRv.unobserve(en.target); } }), {threshold: .1, rootMargin: "0px 0px -4% 0px"});
+  els.forEach((e, i) => { e.classList.add("rv"); e.style.transitionDelay = (i % 5) * 70 + "ms"; ioRv.observe(e); });
 }
 start();
 </script>
