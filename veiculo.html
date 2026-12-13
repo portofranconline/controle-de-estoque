@@ -811,25 +811,28 @@ function redesenha(n){ const y = scrollY; n === "dev" ? (rascDev(), telaDev()) :
 const novaAvaria = (x, ref) => x && x.st === "av" && !(ref && ref.st === "av");
 function vistoriaHTML(n, ref){
   const vi = VI(n), feitos = ITENS.filter(it => (vi.itens[it.k] || {}).st).length;
-  return `<div class="ban">${n === "dev" ? "Confira cada parte do carro <b>com o motorista</b> e compare com a saída." : "Confira cada parte do carro <b>junto com o cliente</b>."} Se estiver tudo perfeito, toque em <b>✅ O CARRO ESTÁ TUDO OK</b>. Só toque em ⚠️ nas partes com avaria. <b>${feitos}/${ITENS.length}</b> conferidos.</div>
-  <button class="btn ok full" style="margin-bottom:12px;min-height:56px;font-size:16px" onclick="tudoOk('${n}')">✅ O CARRO ESTÁ TUDO OK</button>
+  return `<div class="ban">${n === "dev" ? "Confira cada parte do carro <b>com o motorista</b> e compare com a saída." : "Confira cada parte do carro <b>junto com o cliente</b>."} Se estiver tudo perfeito, toque em <b>✅ O CARRO ESTÁ OK — ESTOU CIENTE</b>. Se houver avaria, abra <b>Ver item por item</b> e marque só as partes com avaria. <b>${feitos}/${ITENS.length}</b> conferidos.</div>
+  ${vi.ciente ? `<div class="ban okb" style="margin-bottom:12px">✅ Confirmado: carro OK e o colaborador está ciente.</div>` : `<button class="btn ok full" style="margin-bottom:12px;min-height:56px;font-size:16px" onclick="tudoOk('${n}')">✅ O CARRO ESTÁ OK — ESTOU CIENTE</button>`}
+  <details class="vdet" ${ITENS.some(it => (vi.itens[it.k] || {}).st === "av") ? "open" : ""}><summary style="cursor:pointer;padding:12px 4px;font-weight:700">🔎 Ver item por item (só se precisar)</summary>
   ${ITENS.map(it => { const x = vi.itens[it.k] || {}, rf = ref && (ref[it.k] || {}), nova = n === "dev" && novaAvaria(x, rf); return `<div class="vis ${x.st || ""}" id="vi-${n}-${it.k}">${zoomHTML(it)}<div class="visb"><b>${esc(it.n)}</b><p class="meta">${esc(it.d)}</p>
     ${rf ? `<div class="ban ${rf.st === "av" ? "" : "okb"}" style="margin:0 0 8px;padding:6px 10px">Na saída: ${rf.st === "av" ? `⚠️ avaria${rf.obs ? " — " + esc(rf.obs) : ""}` : rf.st === "ok" ? "✅ OK" : "—"}</div>` : ""}
     <div class="opt"><button class="${x.st === "av" ? "sel-av" : ""}" onclick="marcaItem('${n}','${it.k}','av')">⚠️ Tem avaria</button></div>
     ${x.st === "av" ? `${nova ? `<div class="ban crit" style="margin:8px 0 0">🆕 AVARIA NOVA: descreva e tire foto (obrigatório).</div>` : ""}<label class="f" style="margin-top:10px">Descreva a avaria<input class="inp" value="${esc(x.obs || "")}" oninput="VI('${n}').itens['${it.k}'].obs=this.value;${n === "dev" ? "rascDev()" : "rascunho()"}" placeholder="Ex.: trinca de 5 cm no canto"></label>
       <div class="row" style="margin-top:8px">${x.foto ? `<img src="${x.foto}" style="width:90px;height:68px;object-fit:cover;border-radius:10px">` : ""}<button class="btn sm" onclick="fotoItem('${n}','${it.k}')">📷 ${x.foto ? "Trocar foto" : "Foto da avaria"}</button><button class="btn sm" onclick="fotoItem('${n}','${it.k}',true)">🖼️</button></div>` : ""}
   </div></div>`; }).join("")}
+  </details>
   <div class="card" id="comb-${n}"><h3 style="margin-top:0">⛽ Nível de combustível ${n === "dev" ? "na devolução" : "na saída"}</h3>${n === "dev" && ref ? `<p class="meta">Na saída: <b>${(COMB.find(c => c[0] === S.dev.r.vistoria.comb) || [, "—"])[1]}</b></p>` : ""}<div class="comb">${COMB.map(([k, nm, pc]) => `<button class="${vi.comb === k ? "on" : ""}" onclick="VI('${n}').comb='${k}';redesenha('${n}')"><i style="--n:${pc}%"></i>${nm}</button>`).join("")}</div></div>`;
 }
 function passoVistoria(){ return vistoriaHTML("novo"); }
-function marcaItem(n, k, st){ const x = VI(n).itens[k] = VI(n).itens[k] || {}; x.st = st; redesenha(n); }
-function tudoOk(n){ ITENS.forEach(it => { if (!(VI(n).itens[it.k] || {}).st) VI(n).itens[it.k] = {st:"ok"}; }); redesenha(n); }
+function marcaItem(n, k, st){ const x = VI(n).itens[k] = VI(n).itens[k] || {}; x.st = st; VI(n).ciente = false; redesenha(n); }
+function tudoOk(n){ ITENS.forEach(it => { if (!(VI(n).itens[it.k] || {}).st) VI(n).itens[it.k] = {st:"ok"}; }); VI(n).ciente = true; redesenha(n); }
 async function fotoItem(n, k, gal){ const d = await pegaFoto("Avaria: " + ITENS.find(i => i.k === k).n, gal, n === "dev" ? S.dev.r.veiculo.placa : null); if (!d) return; VI(n).itens[k].foto = d; redesenha(n); }
 function faltaVistoria(n, ref){
   const vi = VI(n), falta = ITENS.filter(it => !(vi.itens[it.k] || {}).st);
   if (falta.length) { const el = document.getElementById(`vi-${n}-${falta[0].k}`); if (el && !S.mudo) el.scrollIntoView({behavior:"smooth", block:"center"}); return "Marque " + falta[0].n + " (faltam " + falta.length + ")."; }
   const semObs = ITENS.find(it => vi.itens[it.k].st === "av" && !String(vi.itens[it.k].obs || "").trim()); if (semObs) return "Descreva a avaria em: " + semObs.n + ".";
   if (ref) { const semFoto = ITENS.find(it => novaAvaria(vi.itens[it.k], ref[it.k]) && !vi.itens[it.k].foto); if (semFoto) return "Tire a foto da avaria nova em: " + semFoto.n + "."; }
+  if (!vi.ciente && !ITENS.some(it => vi.itens[it.k].st === "av")) return "Confirme: carro OK e colaborador ciente.";
   if (!vi.comb) return "Marque o nível de combustível.";
   return "";
 }
@@ -1052,7 +1055,7 @@ async function finalizar(){
     const itens = Object.fromEntries(Object.entries(f.vist.itens).map(([k, x]) => [k, {st:x.st, obs:x.obs || ""}]));
     const row = {id:f.id, filial:S.filial, status:"aberto", cliente:f.cliente,
       veiculo:{...f.veiculo, data:agora.toISOString().slice(0, 10), hora_saida:hBR(agora), limite:lim.toISOString()},
-      observacao:f.obs || null, vistoria:{itens, comb:f.vist.comb}, fotos, aceite:true,
+      observacao:f.obs || null, vistoria:{itens, comb:f.vist.comb, ciente:!!f.vist.ciente}, fotos, aceite:true,
       assinaturas:{motorista:f.sig.m, funcionario:f.sig.f, funcionario_nome:f.func_nome.trim(), funcionario_login:S.perfil.login},
       local_data:`${f.local || ""}, ${dBR(agora)}`};
     await api("POST", "/rest/v1/cv_emprestimos", row, {prefer:"return=minimal"});
