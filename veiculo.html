@@ -256,7 +256,7 @@ body.imprimindo>*:not(#doc){display:none!important}
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const NS = (() => { const p = location.pathname.replace(/[^/]*$/, "").replace(/\/+$/, ""); return (p === "" || p === "/controle-de-estoque") ? "estoque" : "estoque@" + p; })();
-const K = {diag:NS + ".cv.diag", cam:NS + ".cv.camera", sess:NS + ".cv.sessao", fil:NS + ".cv.filial", user:NS + ".cv.login", rasc:NS + ".cv.rascunho", estSess:NS + ".sessao", func:NS + ".cv.funcionario"};
+const K = {km:NS + ".cv.km", diag:NS + ".cv.diag", cam:NS + ".cv.camera", sess:NS + ".cv.sessao", fil:NS + ".cv.filial", user:NS + ".cv.login", rasc:NS + ".cv.rascunho", estSess:NS + ".sessao", func:NS + ".cv.funcionario"};
 const LS = {get:(k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del:k => { try { localStorage.removeItem(k); } catch (e) {} }};
 const S = {view:"inicio", passo:0, f:null, cfg:{}, abertos:[], adm:null};
 const RETENCAO = 120;
@@ -520,6 +520,7 @@ function mudaCampo(el){
   (S.f[el.dataset.g] = S.f[el.dataset.g] || {})[el.dataset.k] = v; el.classList.remove("err"); rascunho();
   if (el.dataset.k === "cpf") { if (cpfOk(v)) buscaHistorico(v); else if (S.f.hist) { S.f.hist = null; const h = $("#histBox"); if (h) h.innerHTML = ""; } }
   if (el.dataset.k === "cnh_validade") { const y = scrollY; telaNovo(); scrollTo(0, y); }
+  if (el.dataset.g === "veiculo" && el.dataset.k === "placa" && PLACA_OK.test(v)) kmDaPlaca(v, true);
 }
 function cpfOk(c){ c = so(c); if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false; let s = 0; for (let i = 0; i < 9; i++) s += +c[i] * (10 - i); let d = (s * 10) % 11 % 10; if (d !== +c[9]) return false; s = 0; for (let i = 0; i < 10; i++) s += +c[i] * (11 - i); d = (s * 10) % 11 % 10; return d === +c[10]; }
 function telaNovo(){
@@ -594,8 +595,8 @@ function passoMotorista(){
   return `<div class="card cpfBox" id="cpfCard"><h3>🔎 Comece pelo CPF do motorista</h3><p class="meta" style="margin:0 0 8px">Se ele já pegou o carro antes, os dados e as fotos dos documentos aparecem sozinhos.</p>
     <input class="inp cpfInp ${f._cpfErr ? "err" : ""}" data-g="cliente" data-k="cpf" data-mask="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" value="${esc(f.cliente.cpf || "")}" oninput="mudaCampo(this)" ${cpf.length < 11 ? "autofocus" : ""}>
     <div id="histBox">${histHTML()}</div></div>
-    ${novoCad ? `<div class="ban" style="margin-top:0"><b>🆕 Cadastro novo.</b> Tire a foto da CNH: os dados são preenchidos sozinhos.<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="fotoSoCNH()">🪪 FOTO DA CNH</button><button class="btn" onclick="fotoSoCNH(true)" title="Escolher da galeria">🖼️ Galeria</button></div></div>` : ""}
-    <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn dark" style="flex:1;min-height:56px;font-size:15px" onclick="fotosDocs()">📸 CNH + DOCUMENTO DO CAVALO <small style="font-weight:600;opacity:.8">&nbsp;· preenche sozinho</small></button><button class="btn" style="min-height:56px" onclick="fotosDocs(true)" title="Escolher as 2 fotos da galeria">🖼️</button></div>
+    ${novoCad ? `<div class="ban" style="margin-top:0"><b>🆕 Cadastro novo.</b> Tire a foto da CNH e digite os dados.<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="fotoSoCNH()">🪪 FOTO DA CNH</button><button class="btn" onclick="fotoSoCNH(true)" title="Escolher da galeria">🖼️ Galeria</button></div></div>` : ""}
+    <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn dark" style="flex:1;min-height:56px;font-size:15px" onclick="fotosDocs()">📸 CNH + DOCUMENTO DO CAVALO <small style="font-weight:600;opacity:.8">&nbsp;· 2 fotos</small></button><button class="btn" style="min-height:56px" onclick="fotosDocs(true)" title="Escolher as 2 fotos da galeria">🖼️</button></div>
     ${docsHTML()}
     <div class="card"><h3 style="margin-top:0">👤 Dados do cliente motorista</h3>
     ${campo("cliente", "nome", "Nome do cliente")}
@@ -609,97 +610,35 @@ function passoMotorista(){
 }
 const cnhVencida = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return 0; const d = Math.floor((Date.now() - new Date(v + "T23:59:59")) / 86400000); return d >= 0 ? d + 1 : 0; };
 
-/* ---------- leitura da CNH pela foto (Tesseract, igual ao checklist) ---------- */
-let tessP = null;
-function carregaTesseract(){ if (window.Tesseract) return Promise.resolve(window.Tesseract); if (!tessP) tessP = new Promise((ok, er) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; sc.onload = () => ok(window.Tesseract); sc.onerror = () => { tessP = null; er(new Error("Sem internet para o leitor de foto.")); }; document.head.appendChild(sc); }); return tessP; }
-const semAc = v => String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
-function prepCNH(img){ const k = Math.min(3, 1800 / img.width), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height); const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) { let y = .3 * a[i] + .59 * a[i + 1] + .11 * a[i + 2]; y = Math.max(0, Math.min(255, (y - 128) * 1.6 + 128)); a[i] = a[i + 1] = a[i + 2] = y; } g.putImageData(d, 0, 0); return c; }
-function lerTextoCNH(txt){
-  const linhas = String(txt).split(/\n/).map(l => l.trim()).filter(Boolean), U = linhas.map(semAc), r = {};
-  const TODO = semAc(txt).replace(/[Oo]/g, m => m);
-  for (const m of TODO.matchAll(/(\d{3})[.,\s]?(\d{3})[.,\s]?(\d{3})[\s\-–.,]?(\d{2})(?!\d)/g)) { const c = m[1] + m[2] + m[3] + m[4]; if (cpfOk(c)) { r.cpf = MASK.cpf(c); break; } }
-  const cpfD = so(r.cpf);
-  const regs = [...TODO.matchAll(/(^|\D)(\d{11})(?!\d)/g)].map(m => m[2]).filter(n => n !== cpfD);
-  const iReg = U.findIndex(l => /REGISTRO/.test(l)); if (iReg >= 0) { const n = (U.slice(iReg, iReg + 3).join(" ").match(/(^|\D)(\d{11})(?!\d)/) || [])[2]; if (n && n !== cpfD) r.cnh = n; }
-  if (!r.cnh && regs.length) r.cnh = regs[0];
-  const datas = [...TODO.matchAll(/(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/g)].map(m => `${m[3]}-${m[2]}-${m[1]}`).filter(d => +d.slice(0, 4) > 1920 && +d.slice(0, 4) < 2100 && +d.slice(5, 7) <= 12);
-  const iVal = U.findIndex(l => /VALIDADE/.test(l)); if (iVal >= 0) { const m = U.slice(iVal, iVal + 2).join(" ").match(/(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/); if (m) r.cnh_validade = `${m[3]}-${m[2]}-${m[1]}`; }
-  if (!r.cnh_validade && datas.length) r.cnh_validade = datas.slice().sort().pop();
-  const iNasc = U.findIndex(l => /NASCIMENTO/.test(l)); if (iNasc >= 0) { const m = U.slice(iNasc, iNasc + 2).join(" ").match(/(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/); if (m) r.nascimento = `${m[3]}-${m[2]}-${m[1]}`; }
-  const cat = semAc(txt).match(/CAT\.?\s*HAB\.?\s*[:\-]?\s*\n?\s*([ABCDE]{1,2})\b/); if (cat) r.cnh_categoria = cat[1];
-  const iRg = U.findIndex(l => /IDENTIDADE/.test(l)); if (iRg >= 0) { const m = U.slice(iRg, iRg + 3).join(" ").replace(/IDENTIDADE|DOC\.?|ORG\.?|EMISSOR|UF/g, " ").match(/(\d[\d.\-]{4,14}[\dX])/); if (m && so(m[1]) !== cpfD && so(m[1]) !== r.cnh) r.rg = m[1]; }
-  const RUIM = /REPUBLICA|FEDERATIVA|BRASIL|MINISTERIO|DEPARTAMENTO|NACIONAL|TRANSITO|CARTEIRA|HABILITACAO|DRIVER|LICENSE|PERMISO|CONDUCCION|IDENTIDADE|FILIACAO|VALIDADE|ASSINATURA|PORTADOR|OBSERVA|LOCAL|NASCIMENTO|REGISTRO|CATEGORIA|EMISSAO|PRIMEIRA|SOBRENOME|NOME|DENATRAN|SENATRAN|DETRAN|CPF|DATA|ACC|ESTADO/;
-  const okNome = l => /^[A-Z ]{6,}$/.test(l) && l.trim().split(/\s+/).length >= 2 && !RUIM.test(l);
-  const iNome = U.findIndex(l => /NOME/.test(l));
-  if (iNome >= 0) for (let j = iNome; j < Math.min(U.length, iNome + 4); j++) { const l = U[j].replace(/^.*NOME( E SOBRENOME)?\s*/, "").replace(/[^A-Z ]/g, "").trim(); if (okNome(l)) { r.nome = l; break; } }
-  if (!r.nome) { const c = U.map(l => l.replace(/[^A-Z ]/g, "").trim()).filter(okNome).sort((a, b) => b.length - a.length); if (c[0]) r.nome = c[0]; }
-  if (r.nome) r.nome = r.nome.replace(/\s+/g, " ").toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + (/^(da|de|do|das|dos|e)$/.test(m.trim()) ? b : b.toUpperCase())).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase());
-  return r;
-}
-/* lê a placa no documento do cavalo (CRLV) */
-function lerTextoDoc(txt){
-  const T = semAc(txt).replace(/\s+/g, " "), r = {};
-  const ps = [...T.matchAll(/\b([A-Z]{3})[\s\-]?(\d[A-Z0-9]\d{2})\b/g)].map(m => m[1] + "-" + m[2]);
-  if (ps.length) r.placa = ps[0];
-  const ren = T.match(/RENAVAM\D{0,12}(\d{9,11})/); if (ren) r.renavam = ren[1];
-  return r;
-}
-const ehCRLV = t => /CERTIFICADO DE REGISTRO|RENAVAM|LICENCIAMENTO|CRLV|CHASSI/.test(semAc(t));
-async function lerFoto(T, f){ const img = await new Promise((ok, er) => { const i = new Image(); i.onload = () => ok(i); i.onerror = er; i.src = URL.createObjectURL(f); }); let txt = (await T.recognize(prepCNH(img))).data.text; if (!lerTextoCNH(txt).cpf && !lerTextoDoc(txt).placa) txt += "\n" + (await T.recognize(img)).data.text; return txt; }
-/* um botão só: 1ª foto = CNH, 2ª foto = documento do cavalo (pela câmera, uma depois da outra; ou as duas da galeria) */
+/* ---------- fotos dos documentos (só foto; sem leitura automática, era lenta) ---------- */
 async function fotosDocs(galeria){
-  if (galeria) { const L = (await abreArquivo({varias:true})).slice(0, 2); if (!L.length) return; return lerDocs(L); }
+  if (galeria) { const L = (await abreArquivo({varias:true})).slice(0, 2); if (!L.length) return; return guardaFotos(L); }
   const f1 = await arquivoDaCamera("CNH do motorista"); if (!f1) return;
   S.docsCam = [f1];
   openSheet(`<div style="text-align:center"><div style="font-size:48px">🚛</div><h2>Agora o documento do cavalo</h2><p class="meta">✅ CNH fotografada. Fotografe o documento (CRLV) do cavalo mecânico.</p></div>
-    <button class="btn pri full" onclick="docCavalo()">📸 FOTOGRAFAR O DOCUMENTO</button><button class="btn full" style="margin-top:8px" onclick="closeSheet();lerDocs(S.docsCam)">Pular: só a CNH</button>`);
+    <button class="btn pri full" onclick="docCavalo()">📸 FOTOGRAFAR O DOCUMENTO</button><button class="btn full" style="margin-top:8px" onclick="closeSheet();guardaFotos(S.docsCam)">Pular: só a CNH</button>`);
 }
 /* uma foto só: tipo "cnh" ou "doc" (documento do cavalo). Galeria ou câmera. */
 async function fotoSoDoc(tipo, galeria){
   const nome = tipo === "cnh" ? "CNH do motorista" : "Documento do cavalo";
   const L = galeria ? (await abreArquivo({varias:false})).slice(0, 1) : [await arquivoDaCamera(nome)].filter(Boolean);
-  if (L.length) lerDocs(L, tipo === "cnh" ? "cnh" : "doc");
+  if (L.length) guardaFotos(L, tipo === "cnh" ? "cnh" : "doc");
 }
 const fotoSoCNH = galeria => fotoSoDoc("cnh", galeria);
-async function docCavalo(){ const f2 = await arquivoDaCamera("Documento do cavalo"); closeSheet(); lerDocs(f2 ? [S.docsCam[0], f2] : S.docsCam); }
-async function lerDocs(files, modo){
-  openSheet(`<div style="text-align:center;padding:20px 0"><div style="font-size:54px">🪪</div><h2>Lendo os documentos…</h2><p class="meta">Pode levar alguns segundos.</p><i class="spin"></i></div>`);
-  const out = {r:{}, cnhFoto:null, docFoto:null};
+async function docCavalo(){ const f2 = await arquivoDaCamera("Documento do cavalo"); closeSheet(); guardaFotos(f2 ? [S.docsCam[0], f2] : S.docsCam); }
+/* guarda as fotos no empréstimo; os dados o motorista digita */
+async function guardaFotos(files, modo){
+  openSheet(`<div style="text-align:center;padding:20px 0"><div style="font-size:54px">📷</div><h2>Guardando a foto…</h2><i class="spin"></i></div>`);
   try {
-    const T = await carregaTesseract(), w = await T.createWorker("por");
-    try {
-      for (let i = 0; i < files.length; i++) {
-        const txt = await lerFoto(w, files[i]).catch(() => ""), doc = modo === "doc" ? true : modo ? false : files.length > 1 ? (ehCRLV(txt) || (i === 1 && !lerTextoCNH(txt).cpf)) : ehCRLV(txt);
-        const foto = await comprime(files[i], doc ? "Documento do cavalo" : "CNH do motorista", S.f.veiculo.placa);
-        if (doc && !out.docFoto) { out.docFoto = foto; const d = lerTextoDoc(txt); if (d.placa) out.r.placa_caminhao = d.placa; }
-        else { out.cnhFoto = out.cnhFoto || foto; Object.assign(out.r, Object.fromEntries(Object.entries(lerTextoCNH(txt)).filter(([, v]) => v))); }
-      }
-    } finally { await w.terminate(); }
-  } catch (e) {
-    console.error(e); diag("leitura dos documentos: " + (e.message || e));
-    for (let i = 0; i < files.length; i++) { const foto = await comprime(files[i], i ? "Documento do cavalo" : "CNH do motorista", S.f.veiculo.placa).catch(() => null); if (i) out.docFoto = foto; else out.cnhFoto = foto; }
-    toast("Não consegui ler o texto (sem internet?). As fotos foram guardadas; digite os dados.");
-  }
-  S.cnhLida = out; mostraCNH();
+    for (let i = 0; i < files.length; i++) {
+      const doc = modo === "doc" ? true : modo ? false : files.length > 1 && i === 1;
+      const foto = await comprime(files[i], doc ? "Documento do cavalo" : "CNH do motorista", S.f.veiculo.placa);
+      if (!foto) throw new Error("foto não gerada");
+      if (doc) { S.f.docFoto = foto; S.f.docPath = null; } else { S.f.cnhFoto = foto; S.f.cnhPath = null; }
+    }
+    closeSheet(); rascunho(); telaNovo(); toast("📷 Foto guardada. Digite os dados do motorista.");
+  } catch (e) { closeSheet(); diag("foto dos documentos: " + (e.message || e)); toast("Não consegui guardar a foto. Tente de novo."); }
 }
-function lerCNH(galeria){ return fotosDocs(galeria); }
-function mostraCNH(){
-  const {r, cnhFoto, docFoto} = S.cnhLida, ks = ["nome", "cpf", "cnh", "rg", "cnh_validade", "cnh_categoria", "placa_caminhao"], n = ks.filter(k => r[k]).length;
-  const cp = (k, rot, o = {}) => `<label class="f" style="margin-top:8px">${rot} ${r[k] ? "✅" : "<span style='color:var(--muted)'>—</span>"}<input class="inp" ${o.tipo ? `type="${o.tipo}"` : ""} value="${esc(r[k] || "")}" oninput="S.cnhLida.r['${k}']=${o.mask ? `MASK.${o.mask}(this.value)` : "this.value"}"></label>`;
-  openSheet(`<h2>🪪 Dados lidos dos documentos</h2><p class="meta">Encontrei ${n} de ${ks.length} dados. <b>Confira</b> e corrija se precisar.</p>
-    <div class="grid2">${cnhFoto ? `<figure style="margin:0"><img src="${cnhFoto}" style="width:100%;border-radius:12px;max-height:170px;object-fit:contain;background:#111"><figcaption class="meta">🪪 CNH</figcaption></figure>` : `<div class="ban">Sem foto da CNH</div>`}${docFoto ? `<figure style="margin:0"><img src="${docFoto}" style="width:100%;border-radius:12px;max-height:170px;object-fit:contain;background:#111"><figcaption class="meta">🚛 Documento do cavalo</figcaption></figure>` : `<div class="ban">Sem foto do documento do cavalo</div>`}</div>
-    ${cp("cpf", "CPF", {mask:"cpf"})}${cp("placa_caminhao", "Placa do caminhão (cavalo)", {mask:"placa"})}${cp("nome", "Nome")}${cp("cnh", "Nº registro da CNH")}${cp("rg", "RG / Doc. identidade")}${cp("cnh_validade", "Validade da CNH", {tipo:"date"})}${cp("cnh_categoria", "Categoria")}
-    ${r.cpf && !cpfOk(r.cpf) ? `<div class="ban crit">O CPF lido não é válido. Confira.</div>` : ""}
-    <button class="btn pri full" style="margin-top:12px" onclick="usaCNH()">✅ Usar estes dados</button><button class="btn full" style="margin-top:8px" onclick="closeSheet();fotosDocs()">📸 Tirar as fotos de novo</button>`);
-}
-function usaCNH(){
-  const {r, cnhFoto, docFoto} = S.cnhLida, c = S.f.cliente;
-  for (const k of ["nome", "cpf", "cnh", "rg", "cnh_validade", "cnh_categoria", "placa_caminhao"]) if (String(r[k] || "").trim()) c[k] = k === "cpf" ? MASK.cpf(r[k]) : k === "placa_caminhao" ? MASK.placa(r[k]) : k === "cnh_categoria" ? String(r[k]).toUpperCase() : r[k];
-  if (cnhFoto) { S.f.cnhFoto = cnhFoto; S.f.cnhPath = null; } if (docFoto) { S.f.docFoto = docFoto; S.f.docPath = null; } S.cnhLida = null; closeSheet(); rascunho(); telaNovo();
-  if (cpfOk(c.cpf)) buscaHistorico(c.cpf);
-  toast("✅ Dados preenchidos. Confira e complete o telefone.");
-}
-
 /* ---------- histórico do motorista pelo CPF ---------- */
 async function buscaHistorico(cpf){
   const d = so(cpf); if (S.f.hist && S.f.hist._cpf === d) return;
@@ -812,6 +751,7 @@ async function salvaAviso(){
 
 function passoVeiculo(){
   const v = S.f.veiculo, saida = new Date(), lim = new Date(saida.getTime() + (+v.prazo_min || 60) * 60000);
+  if (!String(v.km_saida || "").trim() && PLACA_OK.test(String(v.placa || "")) && S.kmPl !== v.placa) { S.kmPl = v.placa; setTimeout(() => kmDaPlaca(v.placa), 0); }
   return `<div class="card"><h3 style="margin-top:0">🚗 Veículo emprestado</h3>
     ${S.cfg.veiculos.length > 1 ? `<div class="row" style="margin-bottom:10px">${S.cfg.veiculos.map((x, i) => `<button class="btn sm" style="${v.placa === x.placa ? "border-color:var(--red);background:#fff1ee" : ""}" onclick="escolheCarro(${i})">🚗 ${esc(x.modelo)} · ${esc(x.placa)}</button>`).join("")}</div>` : ""}
     <div class="grid2">${campo("veiculo", "modelo", "Marca/modelo do carro", {obr:1, up:1})}${campo("veiculo", "placa", "Placa", {obr:1, mask:"placa"})}</div>
@@ -819,7 +759,29 @@ function passoVeiculo(){
     <div class="ban okb" style="margin-top:12px">📅 Data: <b>${dBR(saida)}</b> · 🕐 Saída: <b>${hBR(saida)}</b> (marcada ao finalizar)<br>⏳ Prazo limite: <b>${+v.prazo_min || 60} minutos</b> → devolver até <b>${hBR(lim)}</b>, sem tolerância.</div>
     <label class="f" style="margin-top:10px">Observação sobre a utilização<textarea class="inp" oninput="S.f.obs=this.value;rascunho()" placeholder="Ex.: vai até a oficina buscar peça">${esc(S.f.obs)}</textarea></label></div>`;
 }
-function escolheCarro(i){ const x = S.cfg.veiculos[i]; S.f.veiculo.modelo = x.modelo; S.f.veiculo.placa = x.placa; rascunho(); telaNovo(); }
+function escolheCarro(i){ const x = S.cfg.veiculos[i]; S.f.veiculo.modelo = x.modelo; S.f.veiculo.placa = x.placa; rascunho(); telaNovo(); kmDaPlaca(x.placa, true); }
+/* último KM registrado do carro (saída ou devolução). Preenche o KM de saída sozinho. */
+const PLACA_OK = /^[A-Z]{3}-\d[A-Z0-9]\d{2}$/;
+function guardaKm(placa, km){ if (!placa || !km) return; const m = LS.get(K.km, {}); m[String(placa).toUpperCase()] = String(km); LS.set(K.km, m); }
+async function kmDaPlaca(placa, forca){
+  const p = String(placa || "").toUpperCase(); if (!PLACA_OK.test(p)) return;
+  let km = null;
+  try {
+    const L = await api("GET", "/rest/v1/cv_emprestimos?select=status,veiculo,devolucao,criado_em&filial=eq." + encodeURIComponent(S.filial) + "&veiculo->>placa=eq." + encodeURIComponent(p) + "&order=criado_em.desc&limit=5");
+    for (const r of Array.isArray(L) ? L : []) {
+      if (r.status === "devolvido" && r.devolucao && r.devolucao.km) { km = r.devolucao.km; break; }
+      if (r.status === "aberto" && r.veiculo && r.veiculo.km_saida) { km = r.veiculo.km_saida; break; }
+    }
+  } catch (e) { km = null; }
+  if (km == null) km = LS.get(K.km, {})[p] || null;
+  if (km == null || !S.f || !S.f.veiculo || String(S.f.veiculo.placa || "").toUpperCase() !== p) return;
+  const inp = document.querySelector('[data-g="veiculo"][data-k="km_saida"]');
+  if (!String(S.f.veiculo.km_saida || "").trim() || forca) {
+    S.f.veiculo.km_saida = String(km); rascunho();
+    if (inp) inp.value = String(km);
+    toast("KM de saída preenchido com o último registro (" + km + "). Confira.");
+  }
+}
 const VI = n => n === "dev" ? S.dev.vist : S.f.vist;
 function redesenha(n){ const y = scrollY; n === "dev" ? (rascDev(), telaDev()) : (rascunho(), telaNovo()); scrollTo(0, y); }
 const novaAvaria = (x, ref) => x && x.st === "av" && !(ref && ref.st === "av");
@@ -1073,6 +1035,7 @@ async function finalizar(){
       assinaturas:{motorista:f.sig.m, funcionario:f.sig.f, funcionario_nome:f.func_nome.trim(), funcionario_login:S.perfil.login},
       local_data:`${f.local || ""}, ${dBR(agora)}`};
     await api("POST", "/rest/v1/cv_emprestimos", row, {prefer:"return=minimal"});
+    guardaKm(row.veiculo.placa, row.veiculo.km_saida);
     /* v7: se este carro estava com outro motorista atrasado, esse empréstimo é encerrado (o atraso fica no histórico) */
     await rpc("cv_encerrar_substituido", {p_placa:row.veiculo.placa, p_novo:row.id}).catch(e => console.warn("encerrar atrasado", e));
     IDB.del("novo"); if (f.filaId) await fimFila(f.filaId, "atendido", f.id); carregando(false);
@@ -1141,6 +1104,7 @@ async function confirmaDev(){
     const dados = {km:d.km, hora:hBR(new Date()), condicao:cond, novas:novas.map(it => it.k), obs:d.obs, vistoria, fotos, funcionario_nome:d.func_nome.trim(), funcionario_login:S.perfil.login, assinatura:d.sig.df, assinatura_motorista:d.sig.dm, km_rodados:+d.km - +(r.veiculo.km_saida || 0)};
     let atr = Math.max(0, Math.round((Date.now() - limiteDe(r)) / 60000));
     const atrB = await rpc("cv_devolver", {p_id:r.id, p_dados:dados}); if (typeof atrB === "number") atr = atrB;
+    guardaKm(r.veiculo.placa, d.km);
     IDB.del("dev-" + r.id);
     let hist = null; try { hist = await rpc("cv_historico", {p_cpf:so(r.cliente.cpf)}); } catch (e) {}
     const mot = hist && hist.motorista;
