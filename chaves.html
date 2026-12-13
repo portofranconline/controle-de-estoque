@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f97316">
+<title>Conferência de chaves · Posto Aldo</title>
+<link rel="icon" href="logo-aldo.png">
+<!-- CONFERÊNCIA DE CHAVES — página simples, sem login. Guarda tudo neste aparelho (localStorage "estoque.chaves.v1").
+     Não lê nem grava nenhuma tabela do estoque, das metas, do checklist ou do carro do cliente. -->
+<style>
+:root{--ink:#1d2433;--muted:#6b7589;--line:#d9dee8;--bg:#f5f6f9;--card:#fff;--brand:#f97316;--ok:#16a34a;--bad:#dc2626;--okbg:#e7f8ee;--badbg:#fdecec}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.top{background:#111827;color:#fff;padding:14px 16px;border-bottom:3px solid var(--brand)}
+.top h1{margin:0;font-size:18px}.top p{margin:2px 0 0;font-size:12px;color:#cbd5e1}
+.wrap{max-width:720px;margin:0 auto;padding:12px 12px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:16px}
+.meta{font-size:12px;color:var(--muted)}
+label.f{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+.inp{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:16px;margin-top:4px;background:#fff;color:var(--ink)}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.seg button{flex:1;min-width:120px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink)}
+.seg button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .nome{flex:1;font-size:16px;font-weight:600}
+.item button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink);min-width:104px}
+.item button.p{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.item button.f{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.resumo{font-weight:700;margin:10px 0 6px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font-weight:800;font-size:16px;cursor:pointer;margin-top:10px;color:#fff;background:var(--ok)}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line);font-size:14px;font-weight:700;padding:12px}
+.btn.bad{background:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.reg{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.reg:last-child{border-bottom:0}
+.tag{display:inline-block;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:700}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.pen{background:var(--badbg);color:var(--bad)}
+.msg{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px;font-size:14px;margin-top:10px;display:none}
+.msg.on{display:block}
+</style>
+</head>
+<body>
+<div class="top"><h1>🔑 Conferência de chaves</h1><p>Posto Aldo · conferir antes e depois de cada turno</p></div>
+<div class="wrap" id="app"></div>
+<script>
+const KEY = "estoque.chaves.v1";
+const PADRAO = ["Chave do portão", "Chave do escritório", "Chave do cofre", "Chave do depósito", "Chave do banheiro", "Chave da bomba"];
+const TURNOS = ["Manhã", "Tarde", "Noite"];
+const MOMENTOS = [["antes", "Antes do turno"], ["depois", "Depois do turno"]];
+let D = carrega();
+let sel = {};            // chave -> true (presente) | false (falta)
+let msg = "", editando = false;
+
+function carrega(){
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { d = {}; }
+  return { chaves: d.chaves || PADRAO.slice(), registros: d.registros || [], ult: Object.assign({nome: "", turno: "Manhã", momento: "antes"}, d.ult || {}) };
+}
+function salva(){ localStorage.setItem(KEY, JSON.stringify(D)); }
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hoje = () => new Date().toLocaleDateString("pt-BR");
+const agora = () => new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+
+function setNome(v){ D.ult.nome = v; salva(); }
+function setTurno(t){ D.ult.turno = t; salva(); render(); }
+function setMomento(m){ D.ult.momento = m; salva(); render(); }
+function marca(i, presente){ sel[i] = sel[i] === presente ? undefined : presente; msg = ""; render(); }
+
+function dar(ok){
+  const nome = (D.ult.nome || "").trim();
+  if (!nome) return aviso("Digite o nome do frentista.");
+  const faltas = D.chaves.filter((k, i) => sel[i] === false);
+  const naoMarcadas = D.chaves.filter((k, i) => sel[i] === undefined);
+  if (ok) {
+    if (faltas.length || naoMarcadas.length) return aviso("Marque todas as chaves: Presente ou Falta.");
+    registra("ok", [], "");
+  } else {
+    const obs = (document.getElementById("obs") || {}).value || "";
+    if (!faltas.length) return aviso("Marque a chave que está faltando.");
+    if (!obs.trim()) return aviso("Escreva o que aconteceu com a chave (ex.: ficou com o cliente).");
+    registra("pendencia", faltas, obs.trim());
+  }
+}
+function registra(status, faltas, obs){
+  D.registros.unshift({ id: Date.now(), data: hoje(), hora: agora(), nome: D.ult.nome.trim(), turno: D.ult.turno, momento: D.ult.momento, status, faltas, obs });
+  salva(); sel = {}; msg = ""; render();
+  toast(status === "ok" ? "✅ OK registrado." : "⚠️ Pendência registrada.");
+}
+function aviso(t){ msg = t; render(); }
+function toast(t){ const el = document.createElement("div"); el.textContent = t; el.style.cssText = "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 16px;border-radius:10px;font-weight:700;z-index:9"; document.body.appendChild(el); setTimeout(() => el.remove(), 2200); }
+
+function editar(){ editando = !editando; render(); }
+function salvaChaves(){
+  const t = (document.getElementById("listaChaves").value || "").split("\n").map(s => s.trim()).filter(Boolean);
+  if (!t.length) return aviso("A lista não pode ficar vazia.");
+  D.chaves = [...new Set(t)]; sel = {}; editando = false; salva(); msg = ""; render(); toast("Lista de chaves salva.");
+}
+function exporta(){
+  const L = [["Data", "Hora", "Frentista", "Turno", "Momento", "Resultado", "Chaves faltando", "Observação"]];
+  D.registros.forEach(r => L.push([r.data, r.hora, r.nome, r.turno, r.momento === "antes" ? "Antes" : "Depois", r.status === "ok" ? "OK" : "Pendência", r.faltas.join(", "), r.obs]));
+  const csv = "﻿" + L.map(l => l.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = "conferencia-chaves.csv"; a.click();
+}
+
+function resumoHoje(){
+  const h = D.registros.filter(r => r.data === hoje());
+  return TURNOS.map(t => {
+    const x = (m) => { const r = h.find(r => r.turno === t && r.momento === m); return r ? (r.status === "ok" ? "✅" : "⚠️") : "⏳"; };
+    return `<div class="reg"><b>${t}</b> · antes ${x("antes")} · depois ${x("depois")}</div>`;
+  }).join("");
+}
+
+function render(){
+  const i = D.chaves, pres = i.filter((k, n) => sel[n] === true).length, falt = i.filter((k, n) => sel[n] === false).length;
+  const completas = i.length > 0 && pres === i.length;
+  const lista = i.map((k, n) => `<div class="item"><div class="nome">${esc(k)}</div>
+      <button class="${sel[n] === true ? "p" : ""}" onclick="marca(${n}, true)">✔ Presente</button>
+      <button class="${sel[n] === false ? "f" : ""}" onclick="marca(${n}, false)">✖ Falta</button></div>`).join("");
+  const regs = D.registros.slice(0, 40).map(r => `<div class="reg"><span class="tag ${r.status === "ok" ? "ok" : "pen"}">${r.status === "ok" ? "OK" : "Pendência"}</span>
+      <b>${esc(r.nome)}</b> · ${esc(r.turno)} · ${r.momento === "antes" ? "antes" : "depois"} · ${esc(r.data)} ${esc(r.hora)}
+      ${r.faltas.length ? `<div class="meta">Faltando: ${esc(r.faltas.join(", "))}</div>` : ""}${r.obs ? `<div class="meta">${esc(r.obs)}</div>` : ""}</div>`).join("") || `<p class="meta">Nenhum registro ainda.</p>`;
+  document.getElementById("app").innerHTML = `
+  <div class="card"><h2>1. Quem está conferindo</h2>
+    <label class="f">Nome do frentista<input class="inp" value="${esc(D.ult.nome)}" oninput="setNome(this.value)" placeholder="Digite o nome"></label>
+    <label class="f">Turno</label><div class="seg">${TURNOS.map(t => `<button class="${D.ult.turno === t ? "on" : ""}" onclick="setTurno('${t}')">${t}</button>`).join("")}</div>
+    <label class="f">Momento</label><div class="seg">${MOMENTOS.map(([v, t]) => `<button class="${D.ult.momento === v ? "on" : ""}" onclick="setMomento('${v}')">${t}</button>`).join("")}</div>
+  </div>
+  <div class="card"><h2>2. Conferir as chaves</h2>${lista}
+    <div class="resumo">${pres} de ${i.length} presentes${falt ? ` · <span style="color:var(--bad)">${falt} faltando</span>` : ""}</div>
+    ${completas ? "" : `<label class="f">Se faltar chave, escreva o que aconteceu</label><textarea id="obs" class="inp" rows="2" placeholder="Ex.: chave do cofre está com o gerente">${""}</textarea>`}
+    <button class="btn" ${completas ? "" : "disabled"} onclick="dar(true)">✅ DAR OK — CHAVES COMPLETAS</button>
+    ${completas ? "" : `<button class="btn bad" onclick="dar(false)">⚠️ Registrar falta de chave</button>`}
+    <div class="msg ${msg ? "on" : ""}">${esc(msg)}</div>
+  </div>
+  <div class="card"><h2>Hoje (${hoje()})</h2>${resumoHoje()}</div>
+  <div class="card"><h2>Registros</h2>${regs}
+    <button class="btn sec" onclick="exporta()">⬇️ Exportar para planilha (Excel)</button></div>
+  <div class="card"><h2>Lista de chaves</h2>
+    ${editando ? `<textarea id="listaChaves" class="inp" rows="8">${esc(D.chaves.join("\n"))}</textarea><button class="btn" onclick="salvaChaves()">Salvar lista</button>` : `<p class="meta">${D.chaves.length} chaves cadastradas. O histórico não muda ao editar a lista.</p>`}
+    <button class="btn sec" onclick="editar()">${editando ? "Cancelar" : "✏️ Editar lista de chaves"}</button></div>`;
+}
+render();
+</script>
+</body>
+</html>
