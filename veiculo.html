@@ -295,7 +295,7 @@ const COMB = [["R", "Reserva", 8], ["1/4", "1/4", 25], ["1/2", "1/2", 50], ["3/4
 function zoomHTML(it, h){
   if (!it.v) return `<div class="zoom" style="height:${h || 150}px"><div class="ic">${it.ic || "🚗"}</div></div>`;
   const V = VISTAS[it.v];
-  return `<div class="zoom" style="aspect-ratio:${V.ar}"><img src="${V.src}" alt="" style="transform-origin:${it.x}% ${it.y}%;transform:scale(${it.z || 1.5})" loading="lazy"><span class="alvo" style="left:${it.x}%;top:${it.y}%"></span></div>`;
+  return `<div class="zoom" style="aspect-ratio:${V.ar}"><img src="${V.src}" alt="" loading="lazy"></div>`;
 }
 
 /* ================= cláusulas do termo (texto do documento oficial) ================= */
@@ -462,15 +462,16 @@ function render(){
   $("#app").innerHTML = `<div class="hero fade">${heroCarro()}</div>
   ${S.semSql ? `<div class="ban crit">⚠️ O banco ainda não tem o Checklist Carro do Cliente. O administrador precisa rodar o arquivo <b>08-checklist-veiculo.sql</b> no Supabase.</div>` : ""}
   ${atr ? `<div class="ban crit">🔴 ${atr} carro${atr > 1 ? "s" : ""} com prazo vencido. Cláusula 8ª: multa de R$ 2.000,00 + R$ 25,00 por hora excedida.</div>` : ""}
+  <div class="card fade"><h2>🚘 Com quem está o carro agora</h2><p class="meta">Prazo de ${S.cfg.prazo_min || 60} minutos a partir da saída.</p>
+  ${ab.length ? ab.map(r => `<div class="item" onclick="devolver('${r.id}')"><div class="av">🚗</div><div class="tx"><b>${esc(nomeCli(r.cliente))}</b><small>${esc((r.cliente || {}).transportadora || "sem transportadora")}${(r.cliente || {}).celular ? " · " + esc((r.cliente || {}).celular) : ""}</small><small>${esc((r.veiculo || {}).modelo)} · ${esc((r.veiculo || {}).placa)} · saiu ${hBR(r.criado_em)}${(r.veiculo || {}).destino ? " · " + esc((r.veiculo || {}).destino) : ""}</small><div data-lim="${limiteDe(r).toISOString()}">${cronoTx(limiteDe(r))}</div></div><div style="display:flex;flex-direction:column;gap:6px"><span class="btn sm">↩️</span><button class="btn sm" onclick="event.stopPropagation();formAviso('${r.id}')" title="Motorista avisou que vai atrasar">📞</button></div></div>${(r.avisos || []).length ? `<div style="margin:-4px 0 8px">${avisosHTML(r)}</div>` : ""}`).join("") : `<p class="meta" style="margin:0">Nenhum carro emprestado no momento. ✅</p>`}
+  </div>
   <div class="big fade">
     <button class="b1" onclick="novo()"><i>📝</i>NOVO EMPRÉSTIMO<small>Cadastro do motorista, vistoria, termo e assinaturas</small></button>
     <button class="b2" onclick="listaDevolucao()"><i>↩️</i>DEVOLUÇÃO<small>Registrar a volta do carro</small>${ab.length ? `<span class="cnt">${ab.length}</span>` : ""}</button>
     <button class="b3" onclick="pedeAdmin()"><i>🔒</i>RELATÓRIO<small>Todos os registros · senha do administrador</small></button>
     <button class="b4" onclick="formFila()"><i>⏳</i>FILA DE ESPERA<small>Colocar o CPF do motorista na fila do carro</small>${(S.fila || []).length ? `<span class="cnt">${S.fila.length}</span>` : ""}</button>
   </div>
-  <div class="card fade"><h2>🚘 Carros emprestados agora</h2><p class="meta">Prazo de ${S.cfg.prazo_min || 60} minutos a partir da saída.</p>
-  ${ab.length ? ab.map(r => `<div class="item" onclick="devolver('${r.id}')"><div class="av">🚗</div><div class="tx"><b>${esc(nomeCli(r.cliente))}</b><small>${esc((r.veiculo || {}).modelo)} · ${esc((r.veiculo || {}).placa)} · saiu ${hBR(r.criado_em)} · ${esc((r.veiculo || {}).destino || "")}</small><div data-lim="${limiteDe(r).toISOString()}">${cronoTx(limiteDe(r))}</div></div><div style="display:flex;flex-direction:column;gap:6px"><span class="btn sm">↩️</span><button class="btn sm" onclick="event.stopPropagation();formAviso('${r.id}')" title="Motorista avisou que vai atrasar">📞</button></div></div>${(r.avisos || []).length ? `<div style="margin:-4px 0 8px">${avisosHTML(r)}</div>` : ""}`).join("") : `<p class="meta" style="margin:0">Nenhum carro emprestado no momento. ✅</p>`}
-  </div>${filaHTML()}${rodape()}`;
+${filaHTML()}${rodape()}`;
   iniciaGiro();
 }
 const nomeCli = c => (c && (c.nome || (c.cpf ? "CPF " + c.cpf : ""))) || "Motorista";
@@ -581,9 +582,12 @@ function validaPasso0(p){
   return "";
 }
 function docsHTML(){
-  const f = S.f; if (!f.cnhFoto && !f.docFoto) return "";
-  const salvo = (f.cnhPath && f.cnhFoto) || (f.docPath && f.docFoto);
-  return `<div class="ban okb docsG">${f.cnhFoto ? `<img src="${f.cnhFoto}" alt="CNH">` : ""}${f.docFoto ? `<img src="${f.docFoto}" alt="Documento do cavalo">` : ""}<span style="flex:1;min-width:150px">✅ ${[f.cnhFoto ? "CNH" : "", f.docFoto ? "documento do cavalo" : ""].filter(Boolean).join(" e ")} no termo.${salvo ? "<br><small>📎 Foto guardada do cadastro: não precisa tirar de novo.</small>" : ""}</span><button class="btn sm" onclick="fotosDocs()">📸 Tirar nova</button></div>`;
+  const f = S.f, salvo = (f.cnhPath && f.cnhFoto) || (f.docPath && f.docFoto);
+  const miniatura = (src, rot) => src ? `<figure style="margin:0;text-align:center"><img src="${src}" alt="${rot}" style="width:120px;height:78px;object-fit:cover;border-radius:8px"><figcaption class="meta">✅ ${rot}</figcaption></figure>` : `<div class="meta" style="font-size:12px;align-self:center">❌ ${rot}: falta foto</div>`;
+  return `<div class="card" style="margin-bottom:12px"><h3 style="margin-top:0">📷 Fotos dos documentos</h3>
+    <div class="grid2" style="gap:8px"><button class="btn pri" style="min-height:56px" onclick="fotoSoDoc('cnh')">🪪 Foto da CNH</button><button class="btn pri" style="min-height:56px" onclick="fotoSoDoc('doc')">🚛 Foto do doc. do cavalo</button></div>
+    <div class="docsG" style="margin-top:10px">${miniatura(f.cnhFoto, "CNH")}${miniatura(f.docFoto, "Doc. do cavalo")}</div>
+    ${salvo ? `<p class="meta" style="margin:8px 0 0">📎 Foto guardada do cadastro: não precisa tirar de novo.</p>` : ""}</div>`;
 }
 function passoMotorista(){
   const f = S.f, cpf = so(f.cliente.cpf), novoCad = f.hist && !f.hist._erro && f.hist._cpf === cpf && !f.hist.motorista && !(f.hist.emprestimos || []).length;
@@ -650,19 +654,22 @@ async function fotosDocs(galeria){
   openSheet(`<div style="text-align:center"><div style="font-size:48px">🚛</div><h2>Agora o documento do cavalo</h2><p class="meta">✅ CNH fotografada. Fotografe o documento (CRLV) do cavalo mecânico.</p></div>
     <button class="btn pri full" onclick="docCavalo()">📸 FOTOGRAFAR O DOCUMENTO</button><button class="btn full" style="margin-top:8px" onclick="closeSheet();lerDocs(S.docsCam)">Pular: só a CNH</button>`);
 }
-async function fotoSoCNH(galeria){
-  const L = galeria ? (await abreArquivo({varias:false})).slice(0, 1) : [await arquivoDaCamera("CNH do motorista")].filter(Boolean);
-  if (L.length) lerDocs(L, true);
+/* uma foto só: tipo "cnh" ou "doc" (documento do cavalo). Galeria ou câmera. */
+async function fotoSoDoc(tipo, galeria){
+  const nome = tipo === "cnh" ? "CNH do motorista" : "Documento do cavalo";
+  const L = galeria ? (await abreArquivo({varias:false})).slice(0, 1) : [await arquivoDaCamera(nome)].filter(Boolean);
+  if (L.length) lerDocs(L, tipo === "cnh" ? "cnh" : "doc");
 }
+const fotoSoCNH = galeria => fotoSoDoc("cnh", galeria);
 async function docCavalo(){ const f2 = await arquivoDaCamera("Documento do cavalo"); closeSheet(); lerDocs(f2 ? [S.docsCam[0], f2] : S.docsCam); }
-async function lerDocs(files, soCNH){
+async function lerDocs(files, modo){
   openSheet(`<div style="text-align:center;padding:20px 0"><div style="font-size:54px">🪪</div><h2>Lendo os documentos…</h2><p class="meta">Pode levar alguns segundos.</p><i class="spin"></i></div>`);
   const out = {r:{}, cnhFoto:null, docFoto:null};
   try {
     const T = await carregaTesseract(), w = await T.createWorker("por");
     try {
       for (let i = 0; i < files.length; i++) {
-        const txt = await lerFoto(w, files[i]).catch(() => ""), doc = soCNH ? false : files.length > 1 ? (ehCRLV(txt) || (i === 1 && !lerTextoCNH(txt).cpf)) : ehCRLV(txt);
+        const txt = await lerFoto(w, files[i]).catch(() => ""), doc = modo === "doc" ? true : modo ? false : files.length > 1 ? (ehCRLV(txt) || (i === 1 && !lerTextoCNH(txt).cpf)) : ehCRLV(txt);
         const foto = await comprime(files[i], doc ? "Documento do cavalo" : "CNH do motorista", S.f.veiculo.placa);
         if (doc && !out.docFoto) { out.docFoto = foto; const d = lerTextoDoc(txt); if (d.placa) out.r.placa_caminhao = d.placa; }
         else { out.cnhFoto = out.cnhFoto || foto; Object.assign(out.r, Object.fromEntries(Object.entries(lerTextoCNH(txt)).filter(([, v]) => v))); }
@@ -804,11 +811,11 @@ function redesenha(n){ const y = scrollY; n === "dev" ? (rascDev(), telaDev()) :
 const novaAvaria = (x, ref) => x && x.st === "av" && !(ref && ref.st === "av");
 function vistoriaHTML(n, ref){
   const vi = VI(n), feitos = ITENS.filter(it => (vi.itens[it.k] || {}).st).length;
-  return `<div class="ban">${n === "dev" ? "Confira cada parte do carro <b>com o motorista</b> e compare com a saída." : "Confira cada parte do carro <b>junto com o cliente</b>."} Toque em ✅ se está perfeito ou ⚠️ se tem avaria. <b>${feitos}/${ITENS.length}</b> conferidos.</div>
-  <div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="tudoOk('${n}')">✅ Marcar os que faltam como OK</button></div>
+  return `<div class="ban">${n === "dev" ? "Confira cada parte do carro <b>com o motorista</b> e compare com a saída." : "Confira cada parte do carro <b>junto com o cliente</b>."} Se estiver tudo perfeito, toque em <b>✅ O CARRO ESTÁ TUDO OK</b>. Só toque em ⚠️ nas partes com avaria. <b>${feitos}/${ITENS.length}</b> conferidos.</div>
+  <button class="btn ok full" style="margin-bottom:12px;min-height:56px;font-size:16px" onclick="tudoOk('${n}')">✅ O CARRO ESTÁ TUDO OK</button>
   ${ITENS.map(it => { const x = vi.itens[it.k] || {}, rf = ref && (ref[it.k] || {}), nova = n === "dev" && novaAvaria(x, rf); return `<div class="vis ${x.st || ""}" id="vi-${n}-${it.k}">${zoomHTML(it)}<div class="visb"><b>${esc(it.n)}</b><p class="meta">${esc(it.d)}</p>
     ${rf ? `<div class="ban ${rf.st === "av" ? "" : "okb"}" style="margin:0 0 8px;padding:6px 10px">Na saída: ${rf.st === "av" ? `⚠️ avaria${rf.obs ? " — " + esc(rf.obs) : ""}` : rf.st === "ok" ? "✅ OK" : "—"}</div>` : ""}
-    <div class="opt"><button class="${x.st === "ok" ? "sel-ok" : ""}" onclick="marcaItem('${n}','${it.k}','ok')">✅ Intacto / OK</button><button class="${x.st === "av" ? "sel-av" : ""}" onclick="marcaItem('${n}','${it.k}','av')">⚠️ Tem avaria</button></div>
+    <div class="opt"><button class="${x.st === "av" ? "sel-av" : ""}" onclick="marcaItem('${n}','${it.k}','av')">⚠️ Tem avaria</button></div>
     ${x.st === "av" ? `${nova ? `<div class="ban crit" style="margin:8px 0 0">🆕 AVARIA NOVA: descreva e tire foto (obrigatório).</div>` : ""}<label class="f" style="margin-top:10px">Descreva a avaria<input class="inp" value="${esc(x.obs || "")}" oninput="VI('${n}').itens['${it.k}'].obs=this.value;${n === "dev" ? "rascDev()" : "rascunho()"}" placeholder="Ex.: trinca de 5 cm no canto"></label>
       <div class="row" style="margin-top:8px">${x.foto ? `<img src="${x.foto}" style="width:90px;height:68px;object-fit:cover;border-radius:10px">` : ""}<button class="btn sm" onclick="fotoItem('${n}','${it.k}')">📷 ${x.foto ? "Trocar foto" : "Foto da avaria"}</button><button class="btn sm" onclick="fotoItem('${n}','${it.k}',true)">🖼️</button></div>` : ""}
   </div></div>`; }).join("")}
@@ -1049,6 +1056,8 @@ async function finalizar(){
       assinaturas:{motorista:f.sig.m, funcionario:f.sig.f, funcionario_nome:f.func_nome.trim(), funcionario_login:S.perfil.login},
       local_data:`${f.local || ""}, ${dBR(agora)}`};
     await api("POST", "/rest/v1/cv_emprestimos", row, {prefer:"return=minimal"});
+    /* v7: se este carro estava com outro motorista atrasado, esse empréstimo é encerrado (o atraso fica no histórico) */
+    await rpc("cv_encerrar_substituido", {p_placa:row.veiculo.placa, p_novo:row.id}).catch(e => console.warn("encerrar atrasado", e));
     IDB.del("novo"); if (f.filaId) await fimFila(f.filaId, "atendido", f.id); carregando(false);
     const salvo = {...row, criado_em:agora.toISOString(), _local:{fotos:Object.fromEntries(lista.map((x, i) => [fotos[i].path, x.d]))}};
     S.f = null; S.view = "inicio"; await carregaAbertos(); render();
