@@ -463,7 +463,7 @@ function render(){
   ${S.semSql ? `<div class="ban crit">⚠️ O banco ainda não tem o Checklist Carro do Cliente. O administrador precisa rodar o arquivo <b>08-checklist-veiculo.sql</b> no Supabase.</div>` : ""}
   ${atr ? `<div class="ban crit">🔴 ${atr} carro${atr > 1 ? "s" : ""} com prazo vencido. Cláusula 8ª: multa de R$ 2.000,00 + R$ 25,00 por hora excedida.</div>` : ""}
   <div class="card fade"><h2>🚘 Com quem está o carro agora</h2><p class="meta">Prazo de ${S.cfg.prazo_min || 60} minutos a partir da saída.</p>
-  ${ab.length ? ab.map(r => `<div class="item" onclick="devolver('${r.id}')"><div class="av">🚗</div><div class="tx"><b>${esc(nomeCli(r.cliente))}</b><small>${esc((r.cliente || {}).transportadora || "sem transportadora")}${(r.cliente || {}).celular ? " · " + esc((r.cliente || {}).celular) : ""}</small><small>${esc((r.veiculo || {}).modelo)} · ${esc((r.veiculo || {}).placa)} · saiu ${hBR(r.criado_em)}${(r.veiculo || {}).destino ? " · " + esc((r.veiculo || {}).destino) : ""}</small><div data-lim="${limiteDe(r).toISOString()}">${cronoTx(limiteDe(r))}</div></div><div style="display:flex;flex-direction:column;gap:6px"><span class="btn sm">↩️</span><button class="btn sm" onclick="event.stopPropagation();formAviso('${r.id}')" title="Motorista avisou que vai atrasar">📞</button></div></div>${(r.avisos || []).length ? `<div style="margin:-4px 0 8px">${avisosHTML(r)}</div>` : ""}`).join("") : `<p class="meta" style="margin:0">Nenhum carro emprestado no momento. ✅</p>`}
+  ${ab.length ? ab.map(r => `<div class="item" onclick="devolver('${r.id}')"><div class="av">🚗</div><div class="tx"><b>${esc(nomeCli(r.cliente))}</b><small>${esc((r.cliente || {}).transportadora || "sem transportadora")}${(r.cliente || {}).celular ? " · " + esc((r.cliente || {}).celular) : ""}</small><small>${esc((r.veiculo || {}).modelo)} · ${esc((r.veiculo || {}).placa)} · saiu ${hBR(r.criado_em)}${(r.veiculo || {}).destino ? " · " + esc((r.veiculo || {}).destino) : ""}</small><div data-lim="${limiteDe(r).toISOString()}">${cronoTx(limiteDe(r))}</div></div><div style="display:flex;flex-direction:column;gap:6px"><span class="btn sm">↩️</span><button class="btn sm" onclick="event.stopPropagation();formAviso('${r.id}')" title="Motorista avisou que vai atrasar">📞</button>${limiteDe(r) < Date.now() ? `<button class="btn sm" style="color:var(--bad)" onclick="event.stopPropagation();formCancela('${r.id}')" title="Cancelar: atrasado e não finalizado">✕</button>` : ""}</div></div>${(r.avisos || []).length ? `<div style="margin:-4px 0 8px">${avisosHTML(r)}</div>` : ""}`).join("") : `<p class="meta" style="margin:0">Nenhum carro emprestado no momento. ✅</p>`}
   </div>
   <div class="big fade">
     <button class="b1" onclick="novo()"><i>📝</i>NOVO EMPRÉSTIMO<small>Cadastro do motorista, vistoria, termo e assinaturas</small></button>
@@ -776,6 +776,20 @@ function formAviso(id){
   const r = (S.abertos || []).find(x => x.id === id); if (!r) return;
   S.av = {id, r, quem:nomeCli(r.cliente), meio:"📞 Ligação", prev:"", motivo:"", rec:LS.get(K.func, "")};
   telaAviso();
+}
+/* v9: cancela registro atrasado que não foi finalizado (fica no banco como cancelado, com motivo) */
+function formCancela(id){
+  const r = (S.abertos || []).find(x => x.id === id); if (!r) return;
+  S.canc = {id, motivo:""};
+  openSheet(`<h2>✕ Cancelar registro atrasado</h2><p class="meta">${esc(nomeCli(r.cliente))} · ${esc(r.veiculo.placa)} · limite ${hBR(limiteDe(r))}</p>
+    <div class="ban">O registro sai da lista de carros na rua e fica guardado como <b>cancelado</b>. Nada é apagado, e o atraso não entra no histórico do motorista.</div>
+    <label class="f">Motivo do cancelamento <span style="color:var(--red)">*</span><input class="inp" oninput="S.canc.motivo=this.value" placeholder="Ex.: carro devolvido sem registro"></label>
+    <button class="btn pri full" style="margin-top:12px" onclick="confirmaCancela()">Confirmar cancelamento</button>`);
+}
+async function confirmaCancela(){
+  const m = String(S.canc.motivo || "").trim(); if (!m) return toast("Escreva o motivo do cancelamento.");
+  try { await rpc("cv_cancelar_atrasado", {p_id:S.canc.id, p_motivo:m}); closeSheet(); toast("Registro cancelado."); await carregaAbertos(); render(); }
+  catch (e) { toast(/cv_cancelar_atrasado/.test(e.message) ? "Rode de novo o SQL 08 no Supabase (função nova)." : e.message); }
 }
 function telaAviso(){
   const A = S.av, r = A.r;
@@ -1248,7 +1262,7 @@ function telaRel(){
   <div class="tabs">${[[7, "7 dias"], [30, "30 dias"], [60, "60 dias"], [120, "120 dias"]].map(([n, t]) => `<button class="${F.per === n ? "on" : ""}" onclick="S.relF.per=${n};telaRel()">${t}</button>`).join("")}</div>
   <div class="tabs">${[["todos", "Todos"], ["aberto", "🚗 Na rua"], ["atraso", "🔴 Atraso"], ["avaria", "⚠️ Avaria"]].map(([k, t]) => `<button class="${F.st === k ? "on" : ""}" onclick="S.relF.st='${k}';telaRel()">${t}</button>`).join("")}</div>
   <input class="inp" placeholder="🔎 Buscar nome, CPF, placa, transportadora…" value="${esc(F.q)}" oninput="S.relF.q=this.value;clearTimeout(S.qT);S.qT=setTimeout(()=>{telaRel();const i=document.querySelector('#app input.inp');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)"></div>
-  ${L.length ? L.map(r => `<div class="item" onclick="detalhe('${r.id}')"><div class="av" style="background:${r.status === "aberto" ? "#b45309" : "var(--dark)"}">${r.status === "aberto" ? "🚗" : "🏁"}</div><div class="tx"><b>${esc(nomeCli(r.cliente))}</b><small>${dhBR(r.criado_em)} · ${esc(r.veiculo.placa)} · ${esc(r.cliente.transportadora || "sem transportadora")}</small><div>${r.status === "aberto" ? `<span class="pill p-ab">Na rua</span>` : `<span class="pill p-ok">Devolvido ${r.devolvido_em ? hBR(r.devolvido_em) : ""}</span>`} ${atrasou(r) ? `<span class="pill p-atr">Atraso</span>` : ""} ${temAvaria(r) ? `<span class="pill p-av">Avaria</span>` : ""}</div></div><span>›</span></div>`).join("") : `<div class="card"><p class="meta" style="margin:0">Nenhum registro com esses filtros.</p></div>`}${rodape()}</div>`;
+  ${L.length ? L.map(r => `<div class="item" onclick="detalhe('${r.id}')"><div class="av" style="background:${r.status === "aberto" ? "#b45309" : "var(--dark)"}">${r.status === "aberto" ? "🚗" : "🏁"}</div><div class="tx"><b>${esc(nomeCli(r.cliente))}</b><small>${dhBR(r.criado_em)} · ${esc(r.veiculo.placa)} · ${esc(r.cliente.transportadora || "sem transportadora")}</small><div>${r.status === "aberto" ? `<span class="pill p-ab">Na rua</span>` : `${r.status === "cancelado" ? `<span class="pill p-atr">Cancelado</span>` : `<span class="pill p-ok">Devolvido ${r.devolvido_em ? hBR(r.devolvido_em) : ""}</span>`}`} ${atrasou(r) ? `<span class="pill p-atr">Atraso</span>` : ""} ${temAvaria(r) ? `<span class="pill p-av">Avaria</span>` : ""}</div></div><span>›</span></div>`).join("") : `<div class="card"><p class="meta" style="margin:0">Nenhum registro com esses filtros.</p></div>`}${rodape()}</div>`;
 }
 async function urlFoto(r, path){
   if (r._local && r._local.fotos && r._local.fotos[path]) return r._local.fotos[path];
