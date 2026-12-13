@@ -4,62 +4,85 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f97316">
-<title>Conferência de chaves · Posto Aldo</title>
+<title>Conferência de ferramentas · Posto Aldo</title>
 <link rel="icon" href="logo-aldo.png">
-<!-- CONFERÊNCIA DE CHAVES — entra com o mesmo código da filial, login e senha do Controle de Estoque.
-     Grava só nas tabelas ch_* (SQL 09-chaves.sql). Não altera estoque, metas, checklists nem carro do cliente. -->
+<!-- CONFERÊNCIA DE FERRAMENTAS (chaves de serviço, macaco, chave de filtros, chave tork...).
+     Entra com o login do Controle de Estoque. Grava só nas tabelas ch_* (SQL 09 + 10).
+     Não altera estoque, metas, checklists nem carro do cliente. -->
 <style>
 :root{--ink:#1d2433;--muted:#6b7589;--line:#d9dee8;--bg:#f5f6f9;--card:#fff;--brand:#f97316;--ok:#16a34a;--bad:#dc2626;--okbg:#e7f8ee;--badbg:#fdecec}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:16px}
 .top{background:#111827;color:#fff;padding:14px 16px;border-bottom:3px solid var(--brand);display:flex;align-items:center;gap:10px}
-.top h1{margin:0;font-size:18px;flex:1}.top p{margin:2px 0 0;font-size:12px;color:#cbd5e1}
-.top a,.top button{color:#fff;background:#1f2937;border:0;border-radius:8px;padding:7px 10px;font-size:13px;text-decoration:none;cursor:pointer}
+.top h1{margin:0;font-size:18px}.top p{margin:2px 0 0;font-size:12px;color:#cbd5e1}
+.top .sp{flex:1}
+.top a,.top button{color:#fff;background:#1f2937;border:0;border-radius:8px;padding:8px 11px;font-size:13px;text-decoration:none;cursor:pointer}
+.abas{display:flex;max-width:720px;margin:0 auto;background:#fff;border-bottom:1px solid var(--line)}
+.abas button{flex:1;border:0;background:none;padding:14px 6px;font-weight:700;font-size:15px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+.abas button.on{color:var(--ink);border-bottom-color:var(--brand)}
 .wrap{max-width:720px;margin:0 auto;padding:12px 12px 60px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-.card h2{margin:0 0 10px;font-size:16px}
-.meta{font-size:12px;color:var(--muted)}
-label.f{display:block;font-size:13px;color:var(--muted);margin-top:8px}
-.inp{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:16px;margin-top:4px;background:#fff;color:var(--ink)}
-.seg{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-.seg button{flex:1;min-width:120px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink)}
+.card h2{margin:0 0 10px;font-size:17px}
+.meta{font-size:13px;color:var(--muted)}
+label.f{display:block;font-size:14px;color:var(--muted);margin-top:10px}
+.inp{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:17px;margin-top:4px;background:#fff;color:var(--ink)}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.seg button{flex:1;min-width:150px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:14px;font-weight:800;font-size:15px;cursor:pointer;color:var(--ink)}
 .seg button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
-.item .nome{flex:1;font-size:16px;font-weight:600}
-.item button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink);min-width:104px}
-.item button.p{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
-.item button.f{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
-.resumo{font-weight:700;margin:10px 0 6px}
-.btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font-weight:800;font-size:16px;cursor:pointer;margin-top:10px;color:#fff;background:var(--ok)}
-.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line);font-size:14px;font-weight:700;padding:12px}
+.nome{flex:1;font-size:17px;font-weight:700}
+.thumb{width:64px;height:64px;flex:none;border-radius:12px;background:#eef1f6;display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb.big{width:120px;height:120px;font-size:44px}
+.item button.t{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 10px;font-weight:800;font-size:15px;cursor:pointer;color:var(--ink);min-width:96px}
+.item button.t.p{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.item button.t.f{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.resumo{font-weight:800;margin:12px 0 4px;font-size:16px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:16px;font-weight:800;font-size:17px;cursor:pointer;margin-top:10px;color:#fff;background:var(--ok)}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line);font-size:15px;padding:13px}
 .btn.bad{background:var(--bad)}
+.btn.sm{display:inline-block;width:auto;padding:9px 12px;font-size:14px;margin:0;background:#fff;color:var(--ink);border:1px solid var(--line)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.reg{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.reg{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 .reg:last-child{border-bottom:0}
-.tag{display:inline-block;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:700}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
 .tag.ok{background:var(--okbg);color:var(--ok)}.tag.pen{background:var(--badbg);color:var(--bad)}
-.msg{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px;font-size:14px;margin-top:10px;display:none}
+.alerta{background:var(--bad);color:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px rgba(220,38,38,.25)}
+.alerta b{font-size:18px}
+.alerta small{display:block;margin-top:6px;opacity:.9}
+.msg{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:12px;font-size:15px;margin-top:10px;display:none}
 .msg.on{display:block}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 16px;border-radius:10px;font-weight:700;z-index:9}
+.edit{background:#f8fafc;border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:14px 18px;border-radius:12px;font-weight:700;z-index:9;max-width:92%}
 </style>
 </head>
 <body>
-<div class="top"><div style="flex:1"><h1>🔑 Conferência de chaves</h1><p id="sub">Posto Aldo · antes e depois de cada turno</p></div><span id="acoes"></span></div>
+<div class="top"><div><h1>🔧 Conferência de ferramentas</h1><p id="sub">Posto Aldo</p></div><span class="sp"></span><span id="acoes"></span></div>
+<div class="abas" id="abas" style="display:none">
+  <button data-aba="conferir" onclick="mudaAba('conferir')">✅ Conferir</button>
+  <button data-aba="ferramentas" onclick="mudaAba('ferramentas')">🧰 Ferramentas</button>
+  <button data-aba="registros" onclick="mudaAba('registros')">📋 Registros</button>
+</div>
 <div class="wrap" id="app"><p class="meta" style="padding:20px">Carregando…</p></div>
+<input type="file" id="fFoto" accept="image/*" style="display:none" onchange="fotoNova(this)">
+<input type="file" id="eFoto" accept="image/*" style="display:none" onchange="fotoEdit(this)">
 <script src="supabase-config.js"></script>
 <script>
-const PADRAO = ["Chave do portão", "Chave do escritório", "Chave do cofre", "Chave do depósito", "Chave do banheiro", "Chave da bomba"];
-const TURNOS = ["Manhã", "Tarde", "Noite"];
-const MOMENTOS = [["antes", "Antes do turno"], ["depois", "Depois do turno"]];
 const C = window.ESTOQUE_SUPABASE || {}, AUTH = {url: String(C.url || "").replace(/\/$/, ""), key: C.anonKey || ""};
 const K = {sess: "estoque.ch.sessao", fil: "estoque.ch.filial", user: "estoque.ch.login", ult: "estoque.ch.ult"};
 const LS = {get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
-const S = {sess: null, perfil: null, filial: "", chaves: PADRAO.slice(), regs: [], sel: {}, msg: "", editando: false, ult: Object.assign({nome: "", turno: "Manhã", momento: "antes"}, LS.get(K.ult, {}))};
+const S = {sess: null, perfil: null, filial: "", itens: [], regs: [], sel: {}, msg: "", aba: "conferir", ult: Object.assign({nome: "", momento: null}, LS.get(K.ult, {})), novaFoto: null, editId: null, editFoto: null};
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const hoje = () => new Date().toLocaleDateString("pt-BR");
 const agora = () => new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
-function toast(t){ const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2400); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const ativos = () => S.itens.filter(i => i.ativo);
+const MOM = {entrada: "🌅 Ao entrar (manhã)", saida: "🌇 Ao sair (fim da tarde)"};
+const momLabel = m => ({entrada: "ao entrar", saida: "ao sair", antes: "antes do turno", depois: "depois do turno"})[m] || m || "";
+const momAtual = () => S.ult.momento || (new Date().getHours() < 12 ? "entrada" : "saida");
+function toast(t){ const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+function alertar(){ try { navigator.vibrate && navigator.vibrate([400, 150, 400]); const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(); setTimeout(() => { o.stop(); a.close(); }, 700); } catch (e) {} }
 
 /* ---------- conexão com o banco (igual aos outros sites) ---------- */
 async function token(){
@@ -82,7 +105,6 @@ async function api(m, path, body, o = {}){
 const rpc = (fn, b, o) => api("POST", "/rest/v1/rpc/" + fn, b || {}, o);
 function guarda(j){ S.sess = {access: j.access_token, refresh: j.refresh_token, exp: Date.now() + Number(j.expires_in || 3600) * 1000}; LS.set(K.sess, S.sess); }
 async function carregaPerfil(){ const p = await rpc("meu_perfil"); if (!p || !p.filial) return false; S.perfil = p; S.filial = p.filial; LS.set(K.fil, p.filial); return true; }
-
 async function start(){
   if (!AUTH.url || !AUTH.key) return telaLogin("Sem conexão com o banco. Confira o arquivo supabase-config.js.");
   S.sess = LS.get(K.sess, null);
@@ -90,7 +112,7 @@ async function start(){
   S.sess = null; telaLogin();
 }
 function telaLogin(erro){
-  document.getElementById("acoes").innerHTML = ""; document.getElementById("sub").textContent = "Posto Aldo · entrar";
+  document.getElementById("acoes").innerHTML = ""; document.getElementById("sub").textContent = "Posto Aldo · entrar"; document.getElementById("abas").style.display = "none";
   document.getElementById("app").innerHTML = `<div class="card" style="max-width:440px;margin:12px auto"><h2>Entrar</h2><p class="meta">Use o mesmo código da filial, login e senha do Controle de Estoque.</p>
     <label class="f">Código da filial<input id="lFil" class="inp" inputmode="numeric" value="${esc(LS.get(K.fil, ""))}"></label>
     <label class="f">Login<input id="lUser" class="inp" autocapitalize="none" autocomplete="username" value="${esc(LS.get(K.user, ""))}"></label>
@@ -114,95 +136,166 @@ async function entrar(){
 function sair(){ S.sess = null; LS.del(K.sess); location.reload(); }
 
 async function entrou(){
-  document.getElementById("sub").textContent = "Posto Aldo" + (S.perfil.nome_filial ? " · " + S.perfil.nome_filial : "") + " · " + (S.perfil.login || "");
+  document.getElementById("sub").textContent = "Posto Aldo" + (S.perfil.nome_filial ? " · " + S.perfil.nome_filial : "");
   document.getElementById("acoes").innerHTML = `<a href="index.html">📦 Estoque</a> <button onclick="sair()">🚪</button>`;
+  document.getElementById("abas").style.display = "flex";
   await carregaDados(); render();
 }
 async function carregaDados(){
   try {
     const c = await api("GET", "/rest/v1/ch_config?select=chaves&filial=eq." + encodeURIComponent(S.filial));
-    S.chaves = (c && c[0] && Array.isArray(c[0].chaves) && c[0].chaves.length) ? c[0].chaves : PADRAO.slice();
+    const raw = (c && c[0] && Array.isArray(c[0].chaves)) ? c[0].chaves : [];
+    S.itens = raw.map(x => typeof x === "string" ? {id: uid(), nome: x, foto: null, ativo: true} : {id: x.id || uid(), nome: x.nome || "", foto: x.foto || null, ativo: x.ativo !== false});
     S.regs = await api("GET", "/rest/v1/ch_registros?select=*&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.desc&limit=300");
-  } catch (e) { console.error(e); S.msg = /ch_/.test(e.message) || e.status === 404 ? "Falta rodar o SQL 09 (09-chaves.sql) no Supabase." : "Não consegui ler os dados: " + e.message; }
+  } catch (e) { console.error(e); S.msg = /ch_/.test(e.message) || e.status === 404 ? "Falta rodar os SQL 09 e 10 no Supabase." : "Não consegui ler os dados: " + e.message; }
+}
+async function persiste(){
+  try { await api("POST", "/rest/v1/ch_config?on_conflict=filial", {filial: S.filial, chaves: S.itens, atualizado_em: new Date().toISOString()}, {prefer: "resolution=merge-duplicates,return=minimal"}); return true; }
+  catch (e) { toast("Não foi possível salvar: " + e.message); return false; }
+}
+
+/* ---------- fotos (reduzidas para caber e carregar rápido) ---------- */
+function comprime(file){
+  return new Promise((ok, er) => {
+    const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 320 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.72)); }; im.onerror = er; im.src = r.result; };
+    r.onerror = er; r.readAsDataURL(file);
+  });
+}
+async function fotoNova(input){
+  const f = input.files && input.files[0]; if (!f) return;
+  try { S.novaFoto = await comprime(f); document.getElementById("prevNova").innerHTML = `<img src="${S.novaFoto}">`; } catch (e) { toast("Não consegui abrir a foto. Tente de novo."); }
+  input.value = "";
+}
+async function fotoEdit(input){
+  const f = input.files && input.files[0]; if (!f) return;
+  try { S.editFoto = await comprime(f); toast("Foto trocada. Toque em Salvar."); } catch (e) { toast("Não consegui abrir a foto."); }
+  input.value = "";
+}
+
+/* ---------- ferramentas (cadastro e edição) ---------- */
+async function cadastra(){
+  const nome = (document.getElementById("fNome").value || "").trim();
+  if (!nome) return toast("Digite o nome da ferramenta.");
+  if (S.itens.some(i => i.nome.toLowerCase() === nome.toLowerCase())) return toast("Já existe uma ferramenta com este nome.");
+  S.itens.push({id: uid(), nome, foto: S.novaFoto, ativo: true});
+  if (await persiste()) { S.novaFoto = null; toast("✅ Ferramenta cadastrada."); render(); }
+  else S.itens.pop();
+}
+function editar(id){ S.editId = S.editId === id ? null : id; S.editFoto = null; render(); }
+async function salvaEdit(id){
+  const it = S.itens.find(i => i.id === id); if (!it) return;
+  const nome = (document.getElementById("eNome").value || "").trim();
+  if (!nome) return toast("O nome não pode ficar vazio.");
+  const antes = {nome: it.nome, foto: it.foto};
+  it.nome = nome; if (S.editFoto) it.foto = S.editFoto;
+  if (await persiste()) { S.editId = null; S.editFoto = null; toast("✅ Salvo."); render(); }
+  else { it.nome = antes.nome; it.foto = antes.foto; }
+}
+async function ativa(id, v){
+  const it = S.itens.find(i => i.id === id); if (!it) return;
+  it.ativo = v;
+  if (await persiste()) { toast(v ? "Ferramenta voltou para a lista." : "Ferramenta tirada da lista (o histórico fica)."); render(); }
+  else it.ativo = !v;
 }
 
 /* ---------- conferência ---------- */
 function setNome(v){ S.ult.nome = v; LS.set(K.ult, S.ult); }
-function setTurno(t){ S.ult.turno = t; LS.set(K.ult, S.ult); render(); }
-function setMomento(m){ S.ult.momento = m; LS.set(K.ult, S.ult); render(); }
-function marca(i, presente){ S.sel[i] = S.sel[i] === presente ? undefined : presente; S.msg = ""; render(); }
+function setMom(m){ S.ult.momento = m; LS.set(K.ult, S.ult); render(); }
+function marca(id, presente){ S.sel[id] = S.sel[id] === presente ? undefined : presente; S.msg = ""; render(); }
 function aviso(t){ S.msg = t; render(); }
 async function dar(ok){
   const nome = (S.ult.nome || "").trim();
-  if (!nome) return aviso("Digite o nome do frentista.");
-  const faltas = S.chaves.filter((k, i) => S.sel[i] === false);
-  const naoMarcadas = S.chaves.filter((k, i) => S.sel[i] === undefined);
-  let obs = "";
-  if (ok) {
-    if (faltas.length || naoMarcadas.length) return aviso("Marque todas as chaves: Presente ou Falta.");
-  } else {
-    obs = ((document.getElementById("obs") || {}).value || "").trim();
-    if (!faltas.length) return aviso("Marque a chave que está faltando.");
-    if (!obs) return aviso("Escreva o que aconteceu com a chave (ex.: ficou com o cliente).");
-  }
-  const reg = {id: crypto.randomUUID(), filial: S.filial, nome, turno: S.ult.turno, momento: S.ult.momento, status: ok ? "ok" : "pendencia", faltas: ok ? [] : faltas, obs, data_br: hoje(), hora_br: agora()};
-  const b = document.querySelectorAll(".btn"); b.forEach(x => x.disabled = true);
+  const lista = ativos();
+  if (!lista.length) return aviso("Cadastre as ferramentas primeiro (aba 🧰 Ferramentas).");
+  if (!nome) return aviso("Digite o seu nome.");
+  if (lista.some(i => S.sel[i.id] === undefined)) return aviso("Marque Tem ou Falta em todas as ferramentas.");
+  const faltas = lista.filter(i => S.sel[i.id] === false).map(i => i.nome);
+  if (ok && faltas.length) return aviso("Tem ferramenta faltando. Toque em REGISTRAR FALTA.");
+  if (!ok && !faltas.length) return aviso("Nenhuma ferramenta marcada como falta.");
+  const obs = ((document.getElementById("obs") || {}).value || "").trim();
+  const reg = {id: crypto.randomUUID(), filial: S.filial, nome, momento: momAtual(), status: ok ? "ok" : "pendencia", faltas: ok ? [] : faltas, obs, data_br: hoje(), hora_br: agora()};
   try {
     await api("POST", "/rest/v1/ch_registros", reg, {prefer: "return=minimal"});
-    S.regs.unshift(Object.assign({criado_em: new Date().toISOString()}, reg)); S.sel = {}; S.msg = "";
-    toast(ok ? "✅ OK registrado." : "⚠️ Pendência registrada.");
+    S.regs.unshift(Object.assign({criado_em: new Date().toISOString()}, reg));
+    S.sel = {}; S.msg = "";
+    if (ok) toast("✅ Tudo conferido. OK registrado.");
+    else { alertar(); toast("⚠️ Falta registrada. Avise o encarregado."); }
   } catch (e) { S.msg = "Não foi possível gravar: " + e.message; }
   render();
 }
-async function salvaChaves(){
-  const t = (document.getElementById("listaChaves").value || "").split("\n").map(s => s.trim()).filter(Boolean);
-  if (!t.length) return aviso("A lista não pode ficar vazia.");
-  try {
-    await api("POST", "/rest/v1/ch_config?on_conflict=filial", {filial: S.filial, chaves: [...new Set(t)], atualizado_em: new Date().toISOString()}, {prefer: "resolution=merge-duplicates,return=minimal"});
-    S.chaves = [...new Set(t)]; S.sel = {}; S.editando = false; S.msg = ""; toast("Lista de chaves salva."); render();
-  } catch (e) { aviso("Não foi possível salvar a lista: " + e.message); }
-}
-function exporta(){
-  const L = [["Data", "Hora", "Frentista", "Turno", "Momento", "Resultado", "Chaves faltando", "Observação"]];
-  S.regs.forEach(r => L.push([r.data_br, r.hora_br, r.nome, r.turno, r.momento === "antes" ? "Antes" : "Depois", r.status === "ok" ? "OK" : "Pendência", (r.faltas || []).join(", "), r.obs]));
-  const csv = "﻿" + L.map(l => l.map(c => '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"').join(";")).join("\r\n");
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = "conferencia-chaves.csv"; a.click();
+function alertaFaltando(){
+  const u = S.regs[0];
+  if (!u || u.status !== "pendencia" || !(u.faltas || []).length) return "";
+  return `<div class="alerta"><b>⚠️ FALTANDO: ${esc(u.faltas.join(", "))}</b>
+    <div>Registrado por ${esc(u.nome)} · ${esc(momLabel(u.momento))} · ${esc(u.data_br)} ${esc(u.hora_br)}</div>
+    <small>Confira se já voltou. Este aviso some quando uma conferência completa for dada OK.</small></div>`;
 }
 function resumoHoje(){
   const h = S.regs.filter(r => r.data_br === hoje());
-  return TURNOS.map(t => {
-    const x = m => { const r = h.find(r => r.turno === t && r.momento === m); return r ? (r.status === "ok" ? "✅" : "⚠️") : "⏳"; };
-    return `<div class="reg"><b>${t}</b> · antes ${x("antes")} · depois ${x("depois")}</div>`;
-  }).join("");
+  const x = m => { const r = h.find(r => r.momento === m); return r ? (r.status === "ok" ? "✅ tudo presente" : "⚠️ faltou: " + esc((r.faltas || []).join(", "))) : "⏳ ainda não conferido"; };
+  return `<div class="reg"><b>🌅 Ao entrar:</b> ${x("entrada")}</div><div class="reg"><b>🌇 Ao sair:</b> ${x("saida")}</div>`;
 }
+function linhaItem(i){
+  return `<div class="item"><div class="thumb">${i.foto ? `<img src="${i.foto}" alt="">` : "🔧"}</div><div class="nome">${esc(i.nome)}</div>
+    <button class="t ${S.sel[i.id] === true ? "p" : ""}" onclick="marca('${i.id}', true)">✔ Tem</button>
+    <button class="t ${S.sel[i.id] === false ? "f" : ""}" onclick="marca('${i.id}', false)">✖ Falta</button></div>`;
+}
+
+function viewConferir(){
+  const lista = ativos(), pres = lista.filter(i => S.sel[i.id] === true).length, faltam = lista.filter(i => S.sel[i.id] === false);
+  const completas = lista.length > 0 && pres === lista.length;
+  return `${alertaFaltando()}
+  <div class="card"><h2>1. Quem é você e quando?</h2>
+    <label class="f">Seu nome<input class="inp" value="${esc(S.ult.nome)}" oninput="setNome(this.value)" placeholder="Digite seu nome"></label>
+    <div class="seg">${["entrada", "saida"].map(m => `<button class="${momAtual() === m ? "on" : ""}" onclick="setMom('${m}')">${MOM[m]}</button>`).join("")}</div>
+  </div>
+  <div class="card"><h2>2. Confira cada ferramenta</h2>
+    ${lista.map(linhaItem).join("") || `<p class="meta">Nenhuma ferramenta cadastrada. Vá em 🧰 Ferramentas e cadastre.</p>`}
+    <div class="resumo">${pres} de ${lista.length} presentes${faltam.length ? ` · <span style="color:var(--bad)">${faltam.length} faltando</span>` : ""}</div>
+    ${faltam.length ? `<label class="f">O que aconteceu? (opcional)<input id="obs" class="inp" placeholder="Ex.: ficou com o cliente"></label>` : ""}
+    <button class="btn" ${completas ? "" : "disabled"} onclick="dar(true)">✅ TUDO CONFERIDO — OK</button>
+    ${faltam.length ? `<button class="btn bad" onclick="dar(false)">⚠️ REGISTRAR FALTA</button>` : ""}
+    <div class="msg ${S.msg ? "on" : ""}">${esc(S.msg)}</div>
+  </div>
+  <div class="card"><h2>Hoje (${hoje()})</h2>${resumoHoje()}</div>`;
+}
+function viewFerramentas(){
+  const lista = S.itens;
+  return `<div class="card"><h2>➕ Cadastrar ferramenta</h2>
+    <div class="item" style="border:0;padding:0"><div class="thumb big" id="prevNova">${S.novaFoto ? `<img src="${S.novaFoto}">` : "📷"}</div>
+      <div style="flex:1"><button class="btn sec" onclick="document.getElementById('fFoto').click()">📷 Tirar ou escolher foto</button></div></div>
+    <label class="f">Nome da ferramenta<input id="fNome" class="inp" placeholder="Ex.: Chave tork 1/2"></label>
+    <button class="btn" onclick="cadastra()">💾 Salvar ferramenta</button>
+  </div>
+  <div class="card"><h2>Ferramentas cadastradas (${ativos().length})</h2>
+    ${lista.map(i => `<div class="item"><div class="thumb">${i.foto ? `<img src="${i.foto}" alt="">` : "🔧"}</div>
+      <div class="nome" style="${i.ativo ? "" : "color:var(--muted)"}">${esc(i.nome)} ${i.ativo ? "" : '<span class="tag pen">fora da lista</span>'}</div>
+      <button class="btn sm" onclick="editar('${i.id}')">✏️ Editar</button>
+      ${i.ativo ? `<button class="btn sm" onclick="ativa('${i.id}', false)">🗑️ Tirar</button>` : `<button class="btn sm" onclick="ativa('${i.id}', true)">↩️ Voltar</button>`}</div>
+      ${S.editId === i.id ? `<div class="edit"><label class="f">Nome<input id="eNome" class="inp" value="${esc(i.nome)}"></label>
+        <div class="seg"><button class="btn sec" onclick="document.getElementById('eFoto').click()">📷 Trocar foto</button></div>
+        <button class="btn" onclick="salvaEdit('${i.id}')">💾 Salvar</button><button class="btn sec" onclick="editar('${i.id}')">Cancelar</button></div>` : ""}`).join("") || `<p class="meta">Nenhuma ferramenta ainda.</p>`}
+    <p class="meta">🗑️ Tirar não apaga: a ferramenta sai da conferência e o histórico continua.</p></div>`;
+}
+function viewRegistros(){
+  const linhas = S.regs.slice(0, 200).map(r => `<div class="reg"><span class="tag ${r.status === "ok" ? "ok" : "pen"}">${r.status === "ok" ? "OK" : "Falta"}</span>
+    <b>${esc(r.nome)}</b> · ${esc(momLabel(r.momento))} · ${esc(r.data_br)} ${esc(r.hora_br)}
+    ${(r.faltas || []).length ? `<div class="meta">Faltando: ${esc(r.faltas.join(", "))}</div>` : ""}${r.obs ? `<div class="meta">${esc(r.obs)}</div>` : ""}</div>`).join("");
+  return `<div class="card"><h2>Registros</h2>${linhas || `<p class="meta">Nenhum registro ainda.</p>`}
+    <button class="btn sec" onclick="exporta()">⬇️ Exportar para planilha (Excel)</button></div>`;
+}
+function exporta(){
+  const L = [["Data", "Hora", "Quem conferiu", "Momento", "Resultado", "Ferramentas faltando", "Observação"]];
+  S.regs.forEach(r => L.push([r.data_br, r.hora_br, r.nome, momLabel(r.momento), r.status === "ok" ? "OK" : "Falta", (r.faltas || []).join(", "), r.obs]));
+  const csv = "﻿" + L.map(l => l.map(c => '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"').join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = "conferencia-ferramentas.csv"; a.click();
+}
+function mudaAba(a){ S.aba = a; S.msg = ""; render(); window.scrollTo(0, 0); }
 function render(){
-  const i = S.chaves, pres = i.filter((k, n) => S.sel[n] === true).length, falt = i.filter((k, n) => S.sel[n] === false).length;
-  const completas = i.length > 0 && pres === i.length;
-  const lista = i.map((k, n) => `<div class="item"><div class="nome">${esc(k)}</div>
-      <button class="${S.sel[n] === true ? "p" : ""}" onclick="marca(${n}, true)">✔ Presente</button>
-      <button class="${S.sel[n] === false ? "f" : ""}" onclick="marca(${n}, false)">✖ Falta</button></div>`).join("");
-  const regs = S.regs.slice(0, 40).map(r => `<div class="reg"><span class="tag ${r.status === "ok" ? "ok" : "pen"}">${r.status === "ok" ? "OK" : "Pendência"}</span>
-      <b>${esc(r.nome)}</b> · ${esc(r.turno)} · ${r.momento === "antes" ? "antes" : "depois"} · ${esc(r.data_br)} ${esc(r.hora_br)}
-      ${(r.faltas || []).length ? `<div class="meta">Faltando: ${esc(r.faltas.join(", "))}</div>` : ""}${r.obs ? `<div class="meta">${esc(r.obs)}</div>` : ""}</div>`).join("") || `<p class="meta">Nenhum registro ainda.</p>`;
-  document.getElementById("app").innerHTML = `
-  ${S.msg ? `<div class="msg on">${esc(S.msg)}</div>` : ""}
-  <div class="card"><h2>1. Quem está conferindo</h2>
-    <label class="f">Nome do frentista<input class="inp" value="${esc(S.ult.nome)}" oninput="setNome(this.value)" placeholder="Digite o nome"></label>
-    <label class="f">Turno</label><div class="seg">${TURNOS.map(t => `<button class="${S.ult.turno === t ? "on" : ""}" onclick="setTurno('${t}')">${t}</button>`).join("")}</div>
-    <label class="f">Momento</label><div class="seg">${MOMENTOS.map(([v, t]) => `<button class="${S.ult.momento === v ? "on" : ""}" onclick="setMomento('${v}')">${t}</button>`).join("")}</div>
-  </div>
-  <div class="card"><h2>2. Conferir as chaves</h2>${lista}
-    <div class="resumo">${pres} de ${i.length} presentes${falt ? ` · <span style="color:var(--bad)">${falt} faltando</span>` : ""}</div>
-    ${completas ? "" : `<label class="f">Se faltar chave, escreva o que aconteceu</label><textarea id="obs" class="inp" rows="2" placeholder="Ex.: chave do cofre está com o gerente"></textarea>`}
-    <button class="btn" ${completas ? "" : "disabled"} onclick="dar(true)">✅ DAR OK — CHAVES COMPLETAS</button>
-    ${completas ? "" : `<button class="btn bad" onclick="dar(false)">⚠️ Registrar falta de chave</button>`}
-  </div>
-  <div class="card"><h2>Hoje (${hoje()})</h2>${resumoHoje()}</div>
-  <div class="card"><h2>Registros</h2>${regs}
-    <button class="btn sec" onclick="exporta()">⬇️ Exportar para planilha (Excel)</button></div>
-  <div class="card"><h2>Lista de chaves</h2>
-    ${S.editando ? `<textarea id="listaChaves" class="inp" rows="8">${esc(S.chaves.join("\n"))}</textarea><button class="btn" onclick="salvaChaves()">Salvar lista</button>` : `<p class="meta">${S.chaves.length} chaves cadastradas. O histórico não muda ao editar a lista.</p>`}
-    <button class="btn sec" onclick="S.editando = !S.editando; render()">${S.editando ? "Cancelar" : "✏️ Editar lista de chaves"}</button></div>`;
+  document.querySelectorAll("#abas button").forEach(b => b.classList.toggle("on", b.dataset.aba === S.aba));
+  const corpo = S.aba === "ferramentas" ? viewFerramentas() : S.aba === "registros" ? viewRegistros() : viewConferir();
+  document.getElementById("app").innerHTML = (S.msg && S.aba !== "conferir" ? `<div class="msg on">${esc(S.msg)}</div>` : "") + corpo;
 }
 start();
 </script>
