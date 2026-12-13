@@ -6,14 +6,15 @@
 <meta name="theme-color" content="#f97316">
 <title>Conferência de chaves · Posto Aldo</title>
 <link rel="icon" href="logo-aldo.png">
-<!-- CONFERÊNCIA DE CHAVES — página simples, sem login. Guarda tudo neste aparelho (localStorage "estoque.chaves.v1").
-     Não lê nem grava nenhuma tabela do estoque, das metas, do checklist ou do carro do cliente. -->
+<!-- CONFERÊNCIA DE CHAVES — entra com o mesmo código da filial, login e senha do Controle de Estoque.
+     Grava só nas tabelas ch_* (SQL 09-chaves.sql). Não altera estoque, metas, checklists nem carro do cliente. -->
 <style>
 :root{--ink:#1d2433;--muted:#6b7589;--line:#d9dee8;--bg:#f5f6f9;--card:#fff;--brand:#f97316;--ok:#16a34a;--bad:#dc2626;--okbg:#e7f8ee;--badbg:#fdecec}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
-.top{background:#111827;color:#fff;padding:14px 16px;border-bottom:3px solid var(--brand)}
-.top h1{margin:0;font-size:18px}.top p{margin:2px 0 0;font-size:12px;color:#cbd5e1}
+.top{background:#111827;color:#fff;padding:14px 16px;border-bottom:3px solid var(--brand);display:flex;align-items:center;gap:10px}
+.top h1{margin:0;font-size:18px;flex:1}.top p{margin:2px 0 0;font-size:12px;color:#cbd5e1}
+.top a,.top button{color:#fff;background:#1f2937;border:0;border-radius:8px;padding:7px 10px;font-size:13px;text-decoration:none;cursor:pointer}
 .wrap{max-width:720px;margin:0 auto;padding:12px 12px 60px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .card h2{margin:0 0 10px;font-size:16px}
@@ -40,109 +41,170 @@ label.f{display:block;font-size:13px;color:var(--muted);margin-top:8px}
 .tag.ok{background:var(--okbg);color:var(--ok)}.tag.pen{background:var(--badbg);color:var(--bad)}
 .msg{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px;font-size:14px;margin-top:10px;display:none}
 .msg.on{display:block}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 16px;border-radius:10px;font-weight:700;z-index:9}
 </style>
 </head>
 <body>
-<div class="top"><h1>🔑 Conferência de chaves</h1><p>Posto Aldo · conferir antes e depois de cada turno</p></div>
-<div class="wrap" id="app"></div>
+<div class="top"><div style="flex:1"><h1>🔑 Conferência de chaves</h1><p id="sub">Posto Aldo · antes e depois de cada turno</p></div><span id="acoes"></span></div>
+<div class="wrap" id="app"><p class="meta" style="padding:20px">Carregando…</p></div>
+<script src="supabase-config.js"></script>
 <script>
-const KEY = "estoque.chaves.v1";
 const PADRAO = ["Chave do portão", "Chave do escritório", "Chave do cofre", "Chave do depósito", "Chave do banheiro", "Chave da bomba"];
 const TURNOS = ["Manhã", "Tarde", "Noite"];
 const MOMENTOS = [["antes", "Antes do turno"], ["depois", "Depois do turno"]];
-let D = carrega();
-let sel = {};            // chave -> true (presente) | false (falta)
-let msg = "", editando = false;
-
-function carrega(){
-  let d = {};
-  try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { d = {}; }
-  return { chaves: d.chaves || PADRAO.slice(), registros: d.registros || [], ult: Object.assign({nome: "", turno: "Manhã", momento: "antes"}, d.ult || {}) };
-}
-function salva(){ localStorage.setItem(KEY, JSON.stringify(D)); }
-const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const C = window.ESTOQUE_SUPABASE || {}, AUTH = {url: String(C.url || "").replace(/\/$/, ""), key: C.anonKey || ""};
+const K = {sess: "estoque.ch.sessao", fil: "estoque.ch.filial", user: "estoque.ch.login", ult: "estoque.ch.ult"};
+const LS = {get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
+const S = {sess: null, perfil: null, filial: "", chaves: PADRAO.slice(), regs: [], sel: {}, msg: "", editando: false, ult: Object.assign({nome: "", turno: "Manhã", momento: "antes"}, LS.get(K.ult, {}))};
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const hoje = () => new Date().toLocaleDateString("pt-BR");
 const agora = () => new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+function toast(t){ const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2400); }
 
-function setNome(v){ D.ult.nome = v; salva(); }
-function setTurno(t){ D.ult.turno = t; salva(); render(); }
-function setMomento(m){ D.ult.momento = m; salva(); render(); }
-function marca(i, presente){ sel[i] = sel[i] === presente ? undefined : presente; msg = ""; render(); }
+/* ---------- conexão com o banco (igual aos outros sites) ---------- */
+async function token(){
+  const s = S.sess; if (!s) return null;
+  if (s.exp - 60000 > Date.now()) return s.access;
+  if (!s.refresh) return null;
+  try { guarda(await api("POST", "/auth/v1/token?grant_type=refresh_token", {refresh_token: s.refresh}, {token: false})); return S.sess.access; }
+  catch (e) { S.sess = null; LS.del(K.sess); return null; }
+}
+async function api(m, path, body, o = {}){
+  const h = {apikey: AUTH.key, Accept: "application/json"};
+  if (body !== undefined) h["Content-Type"] = "application/json";
+  if (o.prefer) h.Prefer = o.prefer;
+  if (o.token !== false) { const t = await token(); if (t) h.Authorization = "Bearer " + t; }
+  const r = await fetch(AUTH.url + path, {method: m, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store"});
+  const tx = await r.text(); let j = null; try { j = tx ? JSON.parse(tx) : null; } catch (e) {}
+  if (!r.ok) { const e = new Error((j && (j.message || j.msg || j.error_description || j.error)) || ("HTTP " + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+const rpc = (fn, b, o) => api("POST", "/rest/v1/rpc/" + fn, b || {}, o);
+function guarda(j){ S.sess = {access: j.access_token, refresh: j.refresh_token, exp: Date.now() + Number(j.expires_in || 3600) * 1000}; LS.set(K.sess, S.sess); }
+async function carregaPerfil(){ const p = await rpc("meu_perfil"); if (!p || !p.filial) return false; S.perfil = p; S.filial = p.filial; LS.set(K.fil, p.filial); return true; }
 
-function dar(ok){
-  const nome = (D.ult.nome || "").trim();
+async function start(){
+  if (!AUTH.url || !AUTH.key) return telaLogin("Sem conexão com o banco. Confira o arquivo supabase-config.js.");
+  S.sess = LS.get(K.sess, null);
+  if (S.sess) { try { if (await token() && await carregaPerfil()) return entrou(); } catch (e) { console.error(e); } }
+  S.sess = null; telaLogin();
+}
+function telaLogin(erro){
+  document.getElementById("acoes").innerHTML = ""; document.getElementById("sub").textContent = "Posto Aldo · entrar";
+  document.getElementById("app").innerHTML = `<div class="card" style="max-width:440px;margin:12px auto"><h2>Entrar</h2><p class="meta">Use o mesmo código da filial, login e senha do Controle de Estoque.</p>
+    <label class="f">Código da filial<input id="lFil" class="inp" inputmode="numeric" value="${esc(LS.get(K.fil, ""))}"></label>
+    <label class="f">Login<input id="lUser" class="inp" autocapitalize="none" autocomplete="username" value="${esc(LS.get(K.user, ""))}"></label>
+    <label class="f">Senha<input id="lSenha" class="inp" type="password" autocomplete="current-password"></label>
+    ${erro ? `<div class="msg on">${esc(erro)}</div>` : ""}
+    <button class="btn" id="btEntrar">Entrar</button></div>`;
+  document.getElementById("btEntrar").onclick = entrar;
+  document.getElementById("lSenha").onkeydown = e => { if (e.key === "Enter") entrar(); };
+}
+async function entrar(){
+  const f = document.getElementById("lFil").value.trim(), u = document.getElementById("lUser").value.trim(), p = document.getElementById("lSenha").value, b = document.getElementById("btEntrar");
+  if (!f || !u || !p) return toast("Preencha filial, login e senha.");
+  b.disabled = true;
+  try {
+    const email = u.includes("@") ? u.toLowerCase() : await rpc("email_para_entrar", {p_filial: f, p_login: u}, {token: false});
+    S.sess = null; guarda(await api("POST", "/auth/v1/token?grant_type=password", {email, password: p}, {token: false}));
+    if (!(await carregaPerfil())) throw new Error("Este login não tem acesso a esta filial.");
+    LS.set(K.user, u); LS.set(K.fil, f); entrou();
+  } catch (e) { S.sess = null; LS.del(K.sess); telaLogin(e.status === 400 || /invalid/i.test(e.message) ? "Login ou senha incorretos." : e.message); }
+}
+function sair(){ S.sess = null; LS.del(K.sess); location.reload(); }
+
+async function entrou(){
+  document.getElementById("sub").textContent = "Posto Aldo" + (S.perfil.nome_filial ? " · " + S.perfil.nome_filial : "") + " · " + (S.perfil.login || "");
+  document.getElementById("acoes").innerHTML = `<a href="index.html">📦 Estoque</a> <button onclick="sair()">🚪</button>`;
+  await carregaDados(); render();
+}
+async function carregaDados(){
+  try {
+    const c = await api("GET", "/rest/v1/ch_config?select=chaves&filial=eq." + encodeURIComponent(S.filial));
+    S.chaves = (c && c[0] && Array.isArray(c[0].chaves) && c[0].chaves.length) ? c[0].chaves : PADRAO.slice();
+    S.regs = await api("GET", "/rest/v1/ch_registros?select=*&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.desc&limit=300");
+  } catch (e) { console.error(e); S.msg = /ch_/.test(e.message) || e.status === 404 ? "Falta rodar o SQL 09 (09-chaves.sql) no Supabase." : "Não consegui ler os dados: " + e.message; }
+}
+
+/* ---------- conferência ---------- */
+function setNome(v){ S.ult.nome = v; LS.set(K.ult, S.ult); }
+function setTurno(t){ S.ult.turno = t; LS.set(K.ult, S.ult); render(); }
+function setMomento(m){ S.ult.momento = m; LS.set(K.ult, S.ult); render(); }
+function marca(i, presente){ S.sel[i] = S.sel[i] === presente ? undefined : presente; S.msg = ""; render(); }
+function aviso(t){ S.msg = t; render(); }
+async function dar(ok){
+  const nome = (S.ult.nome || "").trim();
   if (!nome) return aviso("Digite o nome do frentista.");
-  const faltas = D.chaves.filter((k, i) => sel[i] === false);
-  const naoMarcadas = D.chaves.filter((k, i) => sel[i] === undefined);
+  const faltas = S.chaves.filter((k, i) => S.sel[i] === false);
+  const naoMarcadas = S.chaves.filter((k, i) => S.sel[i] === undefined);
+  let obs = "";
   if (ok) {
     if (faltas.length || naoMarcadas.length) return aviso("Marque todas as chaves: Presente ou Falta.");
-    registra("ok", [], "");
   } else {
-    const obs = (document.getElementById("obs") || {}).value || "";
+    obs = ((document.getElementById("obs") || {}).value || "").trim();
     if (!faltas.length) return aviso("Marque a chave que está faltando.");
-    if (!obs.trim()) return aviso("Escreva o que aconteceu com a chave (ex.: ficou com o cliente).");
-    registra("pendencia", faltas, obs.trim());
+    if (!obs) return aviso("Escreva o que aconteceu com a chave (ex.: ficou com o cliente).");
   }
+  const reg = {id: crypto.randomUUID(), filial: S.filial, nome, turno: S.ult.turno, momento: S.ult.momento, status: ok ? "ok" : "pendencia", faltas: ok ? [] : faltas, obs, data_br: hoje(), hora_br: agora()};
+  const b = document.querySelectorAll(".btn"); b.forEach(x => x.disabled = true);
+  try {
+    await api("POST", "/rest/v1/ch_registros", reg, {prefer: "return=minimal"});
+    S.regs.unshift(Object.assign({criado_em: new Date().toISOString()}, reg)); S.sel = {}; S.msg = "";
+    toast(ok ? "✅ OK registrado." : "⚠️ Pendência registrada.");
+  } catch (e) { S.msg = "Não foi possível gravar: " + e.message; }
+  render();
 }
-function registra(status, faltas, obs){
-  D.registros.unshift({ id: Date.now(), data: hoje(), hora: agora(), nome: D.ult.nome.trim(), turno: D.ult.turno, momento: D.ult.momento, status, faltas, obs });
-  salva(); sel = {}; msg = ""; render();
-  toast(status === "ok" ? "✅ OK registrado." : "⚠️ Pendência registrada.");
-}
-function aviso(t){ msg = t; render(); }
-function toast(t){ const el = document.createElement("div"); el.textContent = t; el.style.cssText = "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 16px;border-radius:10px;font-weight:700;z-index:9"; document.body.appendChild(el); setTimeout(() => el.remove(), 2200); }
-
-function editar(){ editando = !editando; render(); }
-function salvaChaves(){
+async function salvaChaves(){
   const t = (document.getElementById("listaChaves").value || "").split("\n").map(s => s.trim()).filter(Boolean);
   if (!t.length) return aviso("A lista não pode ficar vazia.");
-  D.chaves = [...new Set(t)]; sel = {}; editando = false; salva(); msg = ""; render(); toast("Lista de chaves salva.");
+  try {
+    await api("POST", "/rest/v1/ch_config?on_conflict=filial", {filial: S.filial, chaves: [...new Set(t)], atualizado_em: new Date().toISOString()}, {prefer: "resolution=merge-duplicates,return=minimal"});
+    S.chaves = [...new Set(t)]; S.sel = {}; S.editando = false; S.msg = ""; toast("Lista de chaves salva."); render();
+  } catch (e) { aviso("Não foi possível salvar a lista: " + e.message); }
 }
 function exporta(){
   const L = [["Data", "Hora", "Frentista", "Turno", "Momento", "Resultado", "Chaves faltando", "Observação"]];
-  D.registros.forEach(r => L.push([r.data, r.hora, r.nome, r.turno, r.momento === "antes" ? "Antes" : "Depois", r.status === "ok" ? "OK" : "Pendência", r.faltas.join(", "), r.obs]));
-  const csv = "﻿" + L.map(l => l.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(";")).join("\r\n");
+  S.regs.forEach(r => L.push([r.data_br, r.hora_br, r.nome, r.turno, r.momento === "antes" ? "Antes" : "Depois", r.status === "ok" ? "OK" : "Pendência", (r.faltas || []).join(", "), r.obs]));
+  const csv = "﻿" + L.map(l => l.map(c => '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"').join(";")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = "conferencia-chaves.csv"; a.click();
 }
-
 function resumoHoje(){
-  const h = D.registros.filter(r => r.data === hoje());
+  const h = S.regs.filter(r => r.data_br === hoje());
   return TURNOS.map(t => {
-    const x = (m) => { const r = h.find(r => r.turno === t && r.momento === m); return r ? (r.status === "ok" ? "✅" : "⚠️") : "⏳"; };
+    const x = m => { const r = h.find(r => r.turno === t && r.momento === m); return r ? (r.status === "ok" ? "✅" : "⚠️") : "⏳"; };
     return `<div class="reg"><b>${t}</b> · antes ${x("antes")} · depois ${x("depois")}</div>`;
   }).join("");
 }
-
 function render(){
-  const i = D.chaves, pres = i.filter((k, n) => sel[n] === true).length, falt = i.filter((k, n) => sel[n] === false).length;
+  const i = S.chaves, pres = i.filter((k, n) => S.sel[n] === true).length, falt = i.filter((k, n) => S.sel[n] === false).length;
   const completas = i.length > 0 && pres === i.length;
   const lista = i.map((k, n) => `<div class="item"><div class="nome">${esc(k)}</div>
-      <button class="${sel[n] === true ? "p" : ""}" onclick="marca(${n}, true)">✔ Presente</button>
-      <button class="${sel[n] === false ? "f" : ""}" onclick="marca(${n}, false)">✖ Falta</button></div>`).join("");
-  const regs = D.registros.slice(0, 40).map(r => `<div class="reg"><span class="tag ${r.status === "ok" ? "ok" : "pen"}">${r.status === "ok" ? "OK" : "Pendência"}</span>
-      <b>${esc(r.nome)}</b> · ${esc(r.turno)} · ${r.momento === "antes" ? "antes" : "depois"} · ${esc(r.data)} ${esc(r.hora)}
-      ${r.faltas.length ? `<div class="meta">Faltando: ${esc(r.faltas.join(", "))}</div>` : ""}${r.obs ? `<div class="meta">${esc(r.obs)}</div>` : ""}</div>`).join("") || `<p class="meta">Nenhum registro ainda.</p>`;
+      <button class="${S.sel[n] === true ? "p" : ""}" onclick="marca(${n}, true)">✔ Presente</button>
+      <button class="${S.sel[n] === false ? "f" : ""}" onclick="marca(${n}, false)">✖ Falta</button></div>`).join("");
+  const regs = S.regs.slice(0, 40).map(r => `<div class="reg"><span class="tag ${r.status === "ok" ? "ok" : "pen"}">${r.status === "ok" ? "OK" : "Pendência"}</span>
+      <b>${esc(r.nome)}</b> · ${esc(r.turno)} · ${r.momento === "antes" ? "antes" : "depois"} · ${esc(r.data_br)} ${esc(r.hora_br)}
+      ${(r.faltas || []).length ? `<div class="meta">Faltando: ${esc(r.faltas.join(", "))}</div>` : ""}${r.obs ? `<div class="meta">${esc(r.obs)}</div>` : ""}</div>`).join("") || `<p class="meta">Nenhum registro ainda.</p>`;
   document.getElementById("app").innerHTML = `
+  ${S.msg ? `<div class="msg on">${esc(S.msg)}</div>` : ""}
   <div class="card"><h2>1. Quem está conferindo</h2>
-    <label class="f">Nome do frentista<input class="inp" value="${esc(D.ult.nome)}" oninput="setNome(this.value)" placeholder="Digite o nome"></label>
-    <label class="f">Turno</label><div class="seg">${TURNOS.map(t => `<button class="${D.ult.turno === t ? "on" : ""}" onclick="setTurno('${t}')">${t}</button>`).join("")}</div>
-    <label class="f">Momento</label><div class="seg">${MOMENTOS.map(([v, t]) => `<button class="${D.ult.momento === v ? "on" : ""}" onclick="setMomento('${v}')">${t}</button>`).join("")}</div>
+    <label class="f">Nome do frentista<input class="inp" value="${esc(S.ult.nome)}" oninput="setNome(this.value)" placeholder="Digite o nome"></label>
+    <label class="f">Turno</label><div class="seg">${TURNOS.map(t => `<button class="${S.ult.turno === t ? "on" : ""}" onclick="setTurno('${t}')">${t}</button>`).join("")}</div>
+    <label class="f">Momento</label><div class="seg">${MOMENTOS.map(([v, t]) => `<button class="${S.ult.momento === v ? "on" : ""}" onclick="setMomento('${v}')">${t}</button>`).join("")}</div>
   </div>
   <div class="card"><h2>2. Conferir as chaves</h2>${lista}
     <div class="resumo">${pres} de ${i.length} presentes${falt ? ` · <span style="color:var(--bad)">${falt} faltando</span>` : ""}</div>
-    ${completas ? "" : `<label class="f">Se faltar chave, escreva o que aconteceu</label><textarea id="obs" class="inp" rows="2" placeholder="Ex.: chave do cofre está com o gerente">${""}</textarea>`}
+    ${completas ? "" : `<label class="f">Se faltar chave, escreva o que aconteceu</label><textarea id="obs" class="inp" rows="2" placeholder="Ex.: chave do cofre está com o gerente"></textarea>`}
     <button class="btn" ${completas ? "" : "disabled"} onclick="dar(true)">✅ DAR OK — CHAVES COMPLETAS</button>
     ${completas ? "" : `<button class="btn bad" onclick="dar(false)">⚠️ Registrar falta de chave</button>`}
-    <div class="msg ${msg ? "on" : ""}">${esc(msg)}</div>
   </div>
   <div class="card"><h2>Hoje (${hoje()})</h2>${resumoHoje()}</div>
   <div class="card"><h2>Registros</h2>${regs}
     <button class="btn sec" onclick="exporta()">⬇️ Exportar para planilha (Excel)</button></div>
   <div class="card"><h2>Lista de chaves</h2>
-    ${editando ? `<textarea id="listaChaves" class="inp" rows="8">${esc(D.chaves.join("\n"))}</textarea><button class="btn" onclick="salvaChaves()">Salvar lista</button>` : `<p class="meta">${D.chaves.length} chaves cadastradas. O histórico não muda ao editar a lista.</p>`}
-    <button class="btn sec" onclick="editar()">${editando ? "Cancelar" : "✏️ Editar lista de chaves"}</button></div>`;
+    ${S.editando ? `<textarea id="listaChaves" class="inp" rows="8">${esc(S.chaves.join("\n"))}</textarea><button class="btn" onclick="salvaChaves()">Salvar lista</button>` : `<p class="meta">${S.chaves.length} chaves cadastradas. O histórico não muda ao editar a lista.</p>`}
+    <button class="btn sec" onclick="S.editando = !S.editando; render()">${S.editando ? "Cancelar" : "✏️ Editar lista de chaves"}</button></div>`;
 }
-render();
+start();
 </script>
 </body>
 </html>
