@@ -259,7 +259,7 @@ const NS = (() => { const p = location.pathname.replace(/[^/]*$/, "").replace(/\
 const K = {km:NS + ".cv.km", diag:NS + ".cv.diag", cam:NS + ".cv.camera", sess:NS + ".cv.sessao", fil:NS + ".cv.filial", user:NS + ".cv.login", rasc:NS + ".cv.rascunho", estSess:NS + ".sessao", func:NS + ".cv.funcionario"};
 const LS = {get:(k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del:k => { try { localStorage.removeItem(k); } catch (e) {} }};
 const S = {view:"inicio", passo:0, f:null, cfg:{}, abertos:[], adm:null};
-const RETENCAO = 120;
+const RETENCAO = 180;
 const pad = n => String(n).padStart(2, "0");
 const dBR = d => { d = new Date(d); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); };
 const hBR = d => { d = new Date(d); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
@@ -1223,7 +1223,7 @@ function telaRel(){
   $("#app").innerHTML = `<div class="fade"><div class="tbar"><button class="btn sm" onclick="S.view='inicio';render()">◀ Início</button><div style="flex:1"></div><button class="btn sm" onclick="S.cfgF=null;telaCfg()">⚙️ Carros, prazo e fotos</button><button class="btn sm" onclick="csv()">📊 Excel</button><button class="btn sm" onclick="S.adm=null;S.view='inicio';render()">🔒 Travar</button></div>
   ${abasRel()}<div class="card"><h2>📊 Relatório · Carro do Cliente</h2><p class="meta">Registros dos últimos ${RETENCAO} dias (os mais antigos são apagados sozinhos).</p>
   <div class="kpis"><div class="kpi"><b>${L.length}</b><small>empréstimos</small></div><div class="kpi"><b style="color:#b45309">${ab}</b><small>na rua agora</small></div><div class="kpi"><b style="color:var(--bad)">${at}</b><small>com atraso</small></div><div class="kpi"><b style="color:#c2410c">${av}</b><small>com avaria</small></div></div>
-  <div class="tabs">${[[7, "7 dias"], [30, "30 dias"], [60, "60 dias"], [120, "120 dias"]].map(([n, t]) => `<button class="${F.per === n ? "on" : ""}" onclick="S.relF.per=${n};telaRel()">${t}</button>`).join("")}</div>
+  <div class="tabs">${[[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [180, "6 meses"]].map(([n, t]) => `<button class="${F.per === n ? "on" : ""}" onclick="S.relF.per=${n};telaRel()">${t}</button>`).join("")}</div>
   <div class="tabs">${[["todos", "Todos"], ["aberto", "🚗 Na rua"], ["atraso", "🔴 Atraso"], ["avaria", "⚠️ Avaria"]].map(([k, t]) => `<button class="${F.st === k ? "on" : ""}" onclick="S.relF.st='${k}';telaRel()">${t}</button>`).join("")}</div>
   <input class="inp" placeholder="🔎 Buscar nome, CPF, placa, transportadora…" value="${esc(F.q)}" oninput="S.relF.q=this.value;clearTimeout(S.qT);S.qT=setTimeout(()=>{telaRel();const i=document.querySelector('#app input.inp');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)"></div>
   ${L.length ? L.map(r => `<div class="item" onclick="detalhe('${r.id}')"><div class="av" style="background:${r.status === "aberto" ? "#b45309" : "var(--dark)"}">${r.status === "aberto" ? "🚗" : "🏁"}</div><div class="tx"><b>${esc(nomeCli(r.cliente))}</b><small>${dhBR(r.criado_em)} · ${esc(r.veiculo.placa)} · ${esc(r.cliente.transportadora || "sem transportadora")}</small><div>${r.status === "aberto" ? `<span class="pill p-ab">Na rua</span>` : `${r.status === "cancelado" ? `<span class="pill p-atr">Cancelado</span>` : `<span class="pill p-ok">Devolvido ${r.devolvido_em ? hBR(r.devolvido_em) : ""}</span>`}`} ${atrasou(r) ? `<span class="pill p-atr">Atraso</span>` : ""} ${temAvaria(r) ? `<span class="pill p-av">Avaria</span>` : ""}</div></div><span>›</span></div>`).join("") : `<div class="card"><p class="meta" style="margin:0">Nenhum registro com esses filtros.</p></div>`}${rodape()}</div>`;
@@ -1254,7 +1254,7 @@ async function telaMot(force){
   const L = S.mots.filter(m => !q || [m.nome, m.cpf, MASK.cpf(m.cpf), m.transportadora, m.celular].join(" ").toLowerCase().includes(q));
   const st = m => m.bloqueado ? `<span class="pill p-atr">🚫 Bloqueado</span>` : m.suspenso_ate && m.suspenso_ate >= hj ? `<span class="pill p-atr">⛔ Suspenso até ${dBR(m.suspenso_ate + "T12:00")}</span>` : penalPendente(m) ? `<span class="pill p-av">⚖️ Penalidade pendente</span>` : m.atrasos ? `<span class="pill p-ab">⚠️ Costuma atrasar</span>` : `<span class="pill p-ok">✅ Em dia</span>`;
   $("#app").innerHTML = `<div class="fade"><div class="tbar"><button class="btn sm" onclick="S.view='inicio';render()">◀ Início</button><div style="flex:1"></div><button class="btn sm" onclick="telaMot(true)">🔄</button><button class="btn sm" onclick="S.adm=null;S.view='inicio';render()">🔒 Travar</button></div>
-  ${abasRel()}<div class="card"><h2>👤 Motoristas</h2><p class="meta">Histórico permanente pelo CPF (não é apagado em 120 dias). Com 3 atrasos o app exige penalidade.</p>
+  ${abasRel()}<div class="card"><h2>👤 Motoristas</h2><p class="meta">Histórico permanente pelo CPF (não é apagado em 6 meses). Com 3 atrasos o app exige penalidade.</p>
   <div class="kpis"><div class="kpi"><b>${S.mots.length}</b><small>motoristas</small></div><div class="kpi"><b style="color:#b45309">${S.mots.filter(m => m.atrasos).length}</b><small>já atrasaram</small></div><div class="kpi"><b style="color:var(--bad)">${S.mots.filter(m => m.atrasos >= 3).length}</b><small>3+ atrasos</small></div><div class="kpi"><b style="color:var(--bad)">${S.mots.filter(m => m.bloqueado || (m.suspenso_ate && m.suspenso_ate >= hj)).length}</b><small>suspensos/bloq.</small></div></div>
   <input class="inp" placeholder="🔎 Buscar nome, CPF, transportadora…" value="${esc(S.motQ || "")}" oninput="S.motQ=this.value;clearTimeout(S.qT);S.qT=setTimeout(()=>{telaMot();const i=document.querySelector('#app input.inp');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)"></div>
   ${L.length ? L.map(m => `<div class="item" onclick="detMot('${m.cpf}')"><div class="av" style="background:${m.atrasos >= 3 ? "var(--bad)" : m.atrasos ? "#b45309" : "var(--dark)"}">${m.atrasos || "👤"}</div><div class="tx"><b>${esc(m.nome || MASK.cpf(m.cpf))}</b><small>CPF ${MASK.cpf(m.cpf)} · ${m.emprestimos} empréstimo${m.emprestimos === 1 ? "" : "s"} · ${m.atrasos} atraso${m.atrasos === 1 ? "" : "s"}${m.transportadora ? " · " + esc(m.transportadora) : ""}</small><div>${st(m)}</div></div><span>›</span></div>`).join("") : `<div class="card"><p class="meta" style="margin:0">Nenhum motorista ainda.</p></div>`}${rodape()}</div>`;
@@ -1336,7 +1336,7 @@ async function baixarDoc(r){
   const td = (rot, val, cs) => `<td ${cs ? `colspan="${cs}"` : ""}><small>${rot}</small>${esc(val || "") || "&nbsp;"}</td>`;
   const fig = f => `<figure>${urls[f.path] ? `<img src="${urls[f.path]}">` : `<div style="aspect-ratio:4/3;border:1px solid #ccc;display:grid;place-items:center">sem foto</div>`}<figcaption>${esc(f.nome)}</figcaption></figure>`;
   const guarda = new Date(new Date(r.criado_em).getTime() + RETENCAO * 86400000);
-  $("#doc").innerHTML = `<div class="barra"><button class="btn pri" onclick="window.print()">🖨️ Salvar em PDF / Imprimir</button><button class="btn" onclick="document.body.classList.remove('imprimindo')">✕ Fechar</button></div>
+  $("#doc").innerHTML = `<div class="barra"><button class="btn pri" onclick="window.print()">🖨️ Imprimir / Salvar em PDF</button><button class="btn" onclick="baixarArquivo()">⬇️ Baixar arquivo</button><button class="btn" onclick="document.body.classList.remove('imprimindo')">✕ Fechar</button></div>
   <div class="pg"><div class="cab"><img src="logo-aldo.png" alt="ALDO"><h1>TERMO DE EMPRÉSTIMO CARRO DO CLIENTE</h1><h2>POSTO ALDO ${esc((S.perfil.nome_filial || "").replace(/^aldo\s*/i, "").toUpperCase() || "PORTO FRANCO")} · Registro ${esc(r.id.slice(0, 8).toUpperCase())}</h2></div>
   <h3>1) CLIENTE MOTORISTA</h3><table><tr>${td("Nome cliente", c.nome, 2)}${td("CPF", c.cpf)}${td("RG", c.rg)}</tr><tr>${td("CNH", c.cnh)}${td("Placa caminhão", c.placa_caminhao)}${td("Celular", c.celular, 2)}</tr><tr>${td("Nome da transportadora que o motorista trabalha", c.transportadora, 3)}${td("CNPJ", c.cnpj)}</tr></table>
   <h3>2) VEÍCULO EMPRESTADO · PRAZO LIMITE: ${+v.prazo_min >= 60 && +v.prazo_min % 60 === 0 ? (+v.prazo_min / 60) + " hora" + (+v.prazo_min > 60 ? "s" : "") : (+v.prazo_min || 60) + " minutos"} (até ${hBR(v.limite)})</h3>
@@ -1358,6 +1358,20 @@ async function baixarDoc(r){
   const ims = [...$("#doc").querySelectorAll("img")]; await Promise.all(ims.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
   document.title = `Termo carro - ${nomeCli(c)} - ${dBR(r.criado_em).replace(/\//g, "-")}`;
   setTimeout(() => window.print(), 300);
+}
+// baixa o termo como arquivo .html (abre em qualquer navegador e salva em PDF pelo Imprimir)
+async function baixarArquivo(){
+  const orig = $("#doc"); if (!orig) return;
+  const doc = orig.cloneNode(true); const bar = doc.querySelector(".barra"); if (bar) bar.remove();
+  const css = [...document.querySelectorAll("style")].map(x => x.textContent).join("\n");
+  const base = new URL("logo-aldo.png", location.href).href;
+  const corpo = doc.innerHTML.replace('src="logo-aldo.png"', `src="${base}"`);
+  const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(document.title)}</title><style>${css}\nbody.imprimindo{}</style></head><body><div id="doc" style="display:block">${corpo}</div></body></html>`;
+  const url = URL.createObjectURL(new Blob([html], {type: "text/html;charset=utf-8"}));
+  const a = document.createElement("a"); a.href = url; a.download = `${document.title}.html`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast("Arquivo baixado. Abra e toque em Imprimir → Salvar em PDF.");
 }
 start();
 window.addEventListener("afterprint", () => { document.title = "Checklist Carro do Cliente · Posto Aldo"; });
