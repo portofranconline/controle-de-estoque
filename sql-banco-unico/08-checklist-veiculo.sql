@@ -28,7 +28,7 @@ create index if not exists cv_emprestimos_filial_data on public.cv_emprestimos (
 alter table public.cv_emprestimos add column if not exists avisos jsonb not null default '[]'::jsonb;
 create index if not exists cv_emprestimos_cpf on public.cv_emprestimos (filial, (regexp_replace(cliente->>'cpf', '\D', '', 'g')));
 
--- v2: histórico permanente de cada motorista (pelo CPF). NÃO é apagado na limpeza de 120 dias.
+-- v2: histórico permanente de cada motorista (pelo CPF). NÃO é apagado na limpeza de 180 dias.
 create table if not exists public.cv_motoristas (
   filial        text not null references public.filiais(codigo),
   cpf           text not null,                        -- só números
@@ -79,10 +79,10 @@ drop policy if exists cv_criar on public.cv_emprestimos;
 create policy cv_criar on public.cv_emprestimos for insert to authenticated
   with check (public.cv_membro(filial) and criado_por = auth.uid() and status = 'aberto' and devolucao is null);
 -- Sem update direto (termo assinado não muda). Devolução só pela função cv_devolver.
--- Apagar: só o administrador, e só registros com mais de 120 dias (retenção).
+-- Apagar: só o administrador, e só registros com mais de 180 dias (retenção).
 drop policy if exists cv_apagar on public.cv_emprestimos;
 create policy cv_apagar on public.cv_emprestimos for delete to authenticated
-  using (public.cv_admin(filial) and criado_em < now() - interval '120 days');
+  using (public.cv_admin(filial) and criado_em < now() - interval '180 days');
 
 drop policy if exists cv_cfg_ver on public.cv_config;
 create policy cv_cfg_ver on public.cv_config for select to authenticated using (public.cv_membro(filial));
@@ -237,7 +237,7 @@ begin
 end $$;
 grant execute on function public.cv_aviso_atraso(uuid, jsonb) to authenticated;
 
--- v2: histórico do motorista pelo CPF (resumo permanente + empréstimos dos últimos 120 dias)
+-- v2: histórico do motorista pelo CPF (resumo permanente + empréstimos dos últimos 180 dias)
 create or replace function public.cv_historico(p_cpf text) returns json
 language plpgsql stable security definer set search_path = public as $$
 declare v_fil text := public.minha_filial(); v_cpf text := regexp_replace(coalesce(p_cpf, ''), '\D', '', 'g');
@@ -282,7 +282,7 @@ begin
 end $$;
 grant execute on function public.cv_liberar_motorista(text, text) to authenticated;
 
--- 4) Retenção de 120 dias: o administrador apaga os antigos e recebe a lista de fotos para remover da pasta
+-- 4) Retenção de 180 dias (6 meses): o administrador apaga os antigos e recebe a lista de fotos para remover da pasta
 create or replace function public.cv_limpar_antigos() returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_fil text; v_paths jsonb;
@@ -292,11 +292,11 @@ begin
   select coalesce(jsonb_agg(f->>'path'), '[]'::jsonb) into v_paths
     from public.cv_emprestimos e,
          lateral jsonb_array_elements(e.fotos || coalesce(e.devolucao->'fotos', '[]'::jsonb)) f
-   where e.filial = v_fil and e.criado_em < now() - interval '120 days' and f ? 'path'
+   where e.filial = v_fil and e.criado_em < now() - interval '180 days' and f ? 'path'
      -- v5: não apaga as fotos de documento que ainda estão guardadas no cadastro do motorista
      and f->>'path' not in (select d.value->>'path' from public.cv_motoristas m, lateral jsonb_each(m.docs) d where m.filial = v_fil and d.value ? 'path');
-  delete from public.cv_emprestimos where filial = v_fil and criado_em < now() - interval '120 days';
-  delete from public.cv_fila where filial = v_fil and criado_em < now() - interval '120 days';
+  delete from public.cv_emprestimos where filial = v_fil and criado_em < now() - interval '180 days';
+  delete from public.cv_fila where filial = v_fil and criado_em < now() - interval '180 days';
   return v_paths;
 end $$;
 grant execute on function public.cv_limpar_antigos() to authenticated;
