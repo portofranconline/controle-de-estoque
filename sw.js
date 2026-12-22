@@ -3,7 +3,7 @@
 // Limpeza automática: apaga caches antigos do app e mantém só as cópias mais recentes dos arquivos.
 // Não mexe em nenhum dado salvo no aparelho (filial, login, tema) nem no banco.
 const PREFIX = 'estoque:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v36';
+const CACHE = PREFIX + 'v37';
 const CORE = ['./', './index.html', './imagens.js', './ranking.js?v=35', './manifest.json', './supabase-config.js'];
 const MAX_ARQUIVOS = 40;
 self.addEventListener('install', e => e.waitUntil(
