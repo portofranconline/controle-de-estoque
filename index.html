@@ -175,6 +175,23 @@ h2::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--c
 .rv{opacity:0;transform:translateY(18px);transition:opacity .55s cubic-bezier(.2,.8,.2,1),transform .55s cubic-bezier(.2,.8,.2,1)}
 .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+
+/* calendário do histórico e produtos acabando (22/12) */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal i{font-style:normal;text-align:center;font-size:11px;font-weight:700;color:var(--muted,#5a6b82)}
+.cal-d{aspect-ratio:1;border:1px solid var(--line,#dde3ec);border-radius:12px;background:var(--card,#fff);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;color:inherit;transition:transform .15s}
+.cal-d:active{transform:scale(.94)}
+.cal-d b{font-size:15px}.cal-d small{font-size:9px;line-height:1}
+.cal-d.tem{background:rgba(234,88,12,var(--i,.3));border-color:transparent;color:#fff}
+.cal-d.tem small{color:#fff}
+.cal-d.hj{outline:2px solid var(--brand,#ea580c);outline-offset:1px}
+.acab h2{margin-bottom:2px}
+.acab-it{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card,#fff);border:1px solid var(--line,#dde3ec);border-left:5px solid var(--warn,#d97706);border-radius:12px;padding:9px 11px;margin-top:6px;cursor:pointer}
+.acab-it.crit{border-left-color:var(--crit,#dc2626)}
+.acab-it span{grid-column:1;font-size:12px;color:var(--muted,#5a6b82)}
+.acab-it i{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-weight:800;font-size:12px;white-space:nowrap}
+#sheet .scroll{flex-shrink:0}
+.acab-hm{background:linear-gradient(135deg,#7c2d12,#ea580c)!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -538,6 +555,21 @@ function bootMsg(){
   if (S.state === "empty") return `<div class="card empty">O estoque ainda está sendo preparado. Volte em instantes.</div>`;
   return `<div class="card empty">Carregando o estoque…</div>`;
 }
+/* ritmo de retirada dos últimos 30 dias → em quantos dias o produto acaba */
+let _cons = {k:"", v:{}};
+function consumo30(){
+  const k = Object.keys(S.movs || {}).length + ":" + Object.values(S.movs || {}).reduce((n, d) => n + Object.keys(d.itens || {}).length, 0) + ":" + new Date().toDateString();
+  if (_cons.k === k) return _cons.v; const ini = Date.now() - 30 * 864e5, v = {};
+  for (const d of Object.values(S.movs || {})) for (const m of Object.values(d.itens || {})) if (m && m.tp === "R" && m.t >= ini) { const kk = m.l + "|" + m.p; v[kk] = (v[kk] || 0) + num(m.q); }
+  _cons = {k, v}; return v;
+}
+function diasRestantes(l, pid, it){ const r = consumo30()[l + "|" + pid] || 0; if (r <= 0 || num(it.e) <= 0) return null; return Math.max(0, Math.floor(num(it.e) / (r / 30))); }
+function acabando(l){
+  return itens(l).map(([pid, it]) => ({pid, it, l, st:status(it), dias:diasRestantes(l, pid, it)}))
+    .filter(x => x.st !== "good" || (x.dias != null && x.dias <= 7))
+    .sort((a, b) => (a.st === "crit" ? 0 : 1) - (b.st === "crit" ? 0 : 1) || (a.dias ?? 999) - (b.dias ?? 999));
+}
+function avisoAcabando(x){ return x.st === "crit" ? "🔴 Sem estoque" : x.dias != null && x.dias <= 7 ? "⏳ Acaba em ~" + (x.dias <= 1 ? "1 dia" : x.dias + " dias") : "🟡 Abaixo do mínimo"; }
 function resumo(l){ const a = itens(l); return {t:a.length, b:a.filter(([,i]) => status(i) === "warn").length, s:a.filter(([,i]) => status(i) === "crit").length}; }
 function ultimaMov(){
   let best = null;
@@ -555,12 +587,12 @@ function vHome(){
   return `<div class="top"><div><h1>${tit}</h1><p class="sub">${sub}</p></div></div><div class="pad mh">
     <div class="mh-hero"><div class="mh-ring"><img src="logo-aldo.png" alt="Aldo" onerror="this.replaceWith(document.createTextNode('ALDO'))"></div>
       <div><div class="mh-k">Controle de estoque</div><div class="mh-t">Olá, ${esc((S.perfil && (S.perfil.nome || S.perfil.login)) || "")}</div><div class="mh-s">Escolha a unidade para retirar materiais</div></div></div>
+    ${S.admin ? (() => { const n = L.flatMap(acabando).length; return n ? `<button class="mh-big dk acab-hm" data-act="admin">⚠️ ${n} produto${n > 1 ? "s" : ""} acabando · toque para ver</button>` : ""; })() : ""}
     <div class="mh-lab">UNIDADES</div>
     <div class="mh-locs">${cards || `<p class="meta">Nenhuma unidade liberada.</p>`}</div>
     ${rankingAtivo() ? `<button class="mh-big dk" data-act="ranking"><span class="mh-holo" aria-hidden="true"><span class="tr">🏆</span></span>Acompanhamento de metas</button>` : ""}
     ${S.admin ? `<a class="mh-big dk" href="checklist.html">✅ Checklist serviços gerais</a>` : ""}
     <a class="mh-big dk" href="veiculo.html"><img src="logo-checklist-carro.webp" alt="" style="width:34px;height:34px;margin-right:10px;border-radius:10px;box-shadow:0 0 0 2px rgba(251,146,60,.5)"> CHECKLIST CARRO CLIENTE</a>
-    <a class="mh-big dk" href="chaves.html">🔑 CONFERÊNCIA DE CHAVES</a>
     <div class="mh-lab">MENU</div>
     <div class="mh-grid">${S.admin ? tile("admin", "⚙️", "Administração") : ""}${tile("minhaSenha", "🔑", "Minha senha")}${tile("meuEmail", "📧", "Meu e-mail")}${tile("sair", "🚪", "Sair")}</div>
   </div>`;
@@ -583,7 +615,7 @@ function renderList(){
   console.log("[ESTOQUE] " + S.local + ": produtos enviados para renderizar =", arr.length, "| com busca/categoria:", S.busca || S.cat);
   el.innerHTML = arr.length ? arr.map(([pid,it]) => { const st = status(it); return `<div class="pcard">
       <div class="pic">${photo(pid,it)}</div>
-      <div class="body"><h3>${esc(it.n)}</h3><div class="est">Estoque: <b>${fmt(it.e)}</b> ${esc(it.u || "")}</div><span class="pill ${st}" style="align-self:flex-start">${STXT[st]}</span>
+      <div class="body"><h3>${esc(it.n)}</h3><div class="est">Estoque: <b>${fmt(it.e)}</b> ${esc(it.u || "")}</div><span class="pill ${st}" style="align-self:flex-start">${STXT[st]}</span>${(() => { const dd = st === "crit" ? null : diasRestantes(S.local, pid, it); return dd != null && dd <= 7 ? `<span class="pill warn" style="align-self:flex-start">⏳ Acaba em ~${dd <= 1 ? "1 dia" : dd + " dias"}</span>` : ""; })()}
       <button class="btn pri" data-act="ret" data-p="${pid}">RETIRAR</button></div></div>`; }).join("")
     : `<div class="card empty" style="grid-column:1/-1">Nenhum produto encontrado${S.busca ? ` para “${esc(S.busca)}”` : ""}.</div>`;
 }
@@ -734,6 +766,7 @@ function vAdmin(){
       <div class="kpi"><span>⚠️ Estoque baixo</span><b style="color:var(--warn)">${r.b}</b></div>
       <div class="kpi"><span>🔴 Sem estoque</span><b style="color:var(--crit)">${r.s}</b></div>
     </div>
+    ${(() => { const A = ls.flatMap(acabando); return A.length ? `<div class="card acab"><h2>⚠️ Produtos acabando (${A.length})</h2><p class="meta" style="margin:2px 0 8px">Sem estoque, abaixo do mínimo ou que acabam em até 7 dias pelo ritmo de retirada dos últimos 30 dias. Toque para adicionar estoque.</p>${A.slice(0, 30).map(x => `<button class="acab-it ${x.st}" data-act="addEstoque" data-p="${x.pid}" data-l="${x.l}"><b>${esc(x.it.n)}</b><span>${esc(nomeLocal(x.l))} · estoque ${fmt(x.it.e)} ${esc(x.it.u || "")}${num(x.it.m) ? " · mínimo " + fmt(x.it.m) : ""}</span><i>${avisoAcabando(x)}</i></button>`).join("")}</div>` : `<div class="card acab ok"><h2>✅ Nenhum produto acabando</h2></div>`; })()}
     <div class="tiles">
       ${tile("addEstoque","➕","Adicionar estoque","pri")}${tile("novo","🆕","Cadastrar item")}${tile("aprod","✏️","Editar produto")}${tile("aprod","📷","Gerenciar fotos")}
       ${tile("filtro","🔎","Filtrar relatório (itens que mais saem)","pri")}${rankingAtivo() ? tile("ranking","🏆","Ranking de vendas") : ""}${tile("criarLocalTile","🏗️","Criar estoque")}${tile("baixarEstoque","⬇️","Baixar estoque (PDF/JPG)")}${tile("rel","📋","Histórico e relatórios")}${tile("ausers","👥","Usuários")}${tile("acfg","⚙️","Configurações")}${tile("sairAdmin","🚪","Sair da área administrativa")}
@@ -1012,6 +1045,36 @@ async function gerarArquivo(b, tipo){
 }
 
 /* ---------- relatórios ---------- */
+const ymd = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+function calendarioMes(ms){
+  const a = S.relAno, mi = S.relMes - 1, dias = new Date(a, mi + 1, 0).getDate(), pri = new Date(a, mi, 1).getDay(), hj = ymd(Date.now()), por = {};
+  for (const m of ms) { const d = new Date(m.t); if (d.getMonth() !== mi) continue; const k = ymd(m.t); por[k] = por[k] || {r:0, q:0, e:0}; if (m.tp === "R") { por[k].r++; por[k].q += num(m.q); } else if (m.tp === "E" || m.tp === "C") por[k].e++; }
+  const mx = Math.max(1, ...Object.values(por).map(x => x.q));
+  let h = ""; for (let i = 0; i < pri; i++) h += `<span></span>`;
+  for (let d = 1; d <= dias; d++) { const k = a + "-" + String(mi + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"), x = por[k];
+    h += `<button class="cal-d ${x && x.r ? "tem" : ""} ${k === hj ? "hj" : ""}" data-act="relDia" data-d="${k}" style="${x && x.r ? `--i:${(.18 + .82 * x.q / mx).toFixed(2)}` : ""}"><b>${d}</b>${x && x.r ? `<small>${x.r} ret.</small>` : x && x.e ? `<small>+ entr.</small>` : ""}</button>`; }
+  return `<div class="card"><h2>📅 Calendário de ${MESES[mi]} · toque no dia</h2><p class="meta" style="margin:2px 0 8px">Quanto mais forte a cor, mais coisa saiu do estoque no dia. Toque em um dia para ver tudo o que foi retirado.</p><div class="cal"><i>Dom</i><i>Seg</i><i>Ter</i><i>Qua</i><i>Qui</i><i>Sex</i><i>Sáb</i>${h}</div></div>`;
+}
+function movsDoDia(k){ const out = []; for (const d of Object.values(S.movs || {})) for (const m of Object.values(d.itens || {})) if (m && ymd(m.t) === k && (S.relLocal === "Todos" || m.l === S.relLocal)) out.push(m); return out.sort((a, b) => a.t - b.t); }
+function shRelDia(k){
+  const M = movsDoDia(k), R = M.filter(m => m.tp === "R"), E = M.filter(m => m.tp === "E" || m.tp === "C"), dBR = k.split("-").reverse().join("/");
+  const agg = (arr, key) => { const o = {}; for (const m of arr) { const kk = m[key] || "—"; o[kk] = (o[kk] || 0) + num(m.q); } return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+  const hora = m => new Date(m.t).toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"}), loc = S.relLocal === "Todos" ? "Todos os locais" : nomeLocal(S.relLocal);
+  const tabRet = R.length ? `<div class="scroll"><table class="tbl"><tr><th>Hora</th><th>Produto</th><th class="n">Qtd.</th><th class="n">Ficou</th><th>Recebeu</th><th>Operador</th></tr>${R.map(m => `<tr><td>${hora(m)}</td><td>${esc(m.n)}<br><span class="meta">${esc(nomeLocal(m.l))}</span></td><td class="n">${fmt(m.q)}</td><td class="n">${fmt(m.d)}</td><td>${esc(m.c || "—")}</td><td>${esc(m.u)}</td></tr>`).join("")}</table></div>` : `<p class="meta">Nenhuma retirada neste dia.</p>`;
+  const tabAgg = (rows, h1) => rows.length ? `<table class="tbl"><tr><th>${h1}</th><th class="n">Quantidade</th></tr>${rows.map(([kk, v]) => `<tr><td>${esc(kk)}</td><td class="n">${fmt(v)}</td></tr>`).join("")}</table>` : "";
+  const corpo = `<div class="kpis"><div class="kpi"><span>Retiradas</span><b>${R.length}</b></div><div class="kpi"><span>Itens retirados</span><b>${fmt(R.reduce((n, m) => n + num(m.q), 0))}</b></div><div class="kpi"><span>Produtos diferentes</span><b>${new Set(R.map(m => m.n)).size}</b></div><div class="kpi"><span>Entradas</span><b>${E.length}</b></div></div>
+    <h3>📉 Tudo o que foi retirado</h3>${tabRet}
+    ${R.length ? `<h3>Por produto</h3>${tabAgg(agg(R, "n"), "Produto")}<h3>Quem recebeu</h3>${tabAgg(agg(R, "c"), "Colaborador")}` : ""}
+    ${E.length ? `<h3>📈 Entradas do dia</h3><table class="tbl"><tr><th>Hora</th><th>Produto</th><th class="n">Qtd.</th><th>Operador</th></tr>${E.map(m => `<tr><td>${hora(m)}</td><td>${esc(m.n)}</td><td class="n">${fmt(m.q)}</td><td>${esc(m.u)}</td></tr>`).join("")}</table>` : ""}`;
+  S.relDiaHtml = `<h1>Relatório do dia ${dBR}</h1><p>${esc(tituloPosto())} · ${esc(loc)}</p>` + corpo;
+  openSheet(`<h2>📅 Relatório de ${dBR}</h2><p class="meta">${esc(loc)}</p>${corpo}
+    <div class="row" style="margin-top:12px"><button class="btn pri" data-act="relDiaPdf">🖨️ Imprimir / salvar PDF</button><button class="btn" data-act="fecharSheet">Fechar</button></div>`);
+}
+function relDiaPdf(){
+  const w = window.open("", "_blank"); if (!w) return toast("Libere a abertura de janelas para imprimir.");
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório do dia</title><style>body{font:14px Arial,sans-serif;color:#0b1f3a;margin:24px}table{width:100%;border-collapse:collapse;margin:8px 0 16px}td,th{border-bottom:1px solid #dde3ec;padding:6px;text-align:left}.n{text-align:right}.meta{color:#5a6b82;font-size:12px}.kpis{display:flex;gap:10px;flex-wrap:wrap}.kpi{border:1px solid #dde3ec;border-radius:10px;padding:8px 12px}.kpi span{display:block;font-size:12px;color:#5a6b82}.kpi b{font-size:20px}h1{margin:0}</style></head><body>${S.relDiaHtml || ""}<p class="meta">Desenvolvido por Luís Ricardo Menezes · Aldo Porto Franco</p><script>onload=()=>{print()}<\/script></body></html>`);
+  w.document.close();
+}
 function movsDoAno(ano){
   const out = [];
   for (const d of Object.values(S.movs)) if (d.a === ano) for (const m of Object.values(d.itens || {})) if (S.relLocal === "Todos" || m.l === S.relLocal) out.push(m);
@@ -1048,6 +1111,7 @@ function vRel(){
       <div class="kpi"><span>Retirado em ${MESES[S.relMes-1]}</span><b>${fmt(U[S.relMes-1])}</b><em>${retMes.length} retirada${retMes.length === 1 ? "" : "s"}</em></div>
       <div class="kpi"><span>Adicionado em ${MESES[S.relMes-1]}</span><b>${fmt(E[S.relMes-1])}</b><em>${doMes.filter(m => m.tp === "E" || m.tp === "C").length} lançamento(s) de entrada</em></div>
     </div>
+    ${calendarioMes(ms)}
     <div class="card"><h2>Uso por mês em ${S.relAno}</h2><p class="meta" style="margin:4px 0 8px">Soma das quantidades retiradas. O mês de maior uso fica em destaque; o mês escolhido tem contorno.</p>${barras(U, "var(--brand)", "Ainda sem retiradas em " + S.relAno + ".")}</div>
     <div class="card"><h2>Entradas por mês em ${S.relAno}</h2><p class="meta" style="margin:4px 0 8px">Soma das quantidades que chegaram ao estoque.</p>${barras(E, "var(--good)", "Ainda sem entradas em " + S.relAno + ".")}</div>
     <div class="card"><h2>Mais retirados em ${MESES[S.relMes-1]}</h2>${tab(porProd, "Produto")}</div>
@@ -1087,7 +1151,7 @@ document.addEventListener("click", async ev => {
   else if (a === "acfg") go("acfg");
   else if (a === "kpiLocal") { S.kpiLocal = b.dataset.l; render(); }
   else if (a === "admLocal") { S.admLocal = b.dataset.l; render(); }
-  else if (a === "addEstoque") shAddEstoque(pid);
+  else if (a === "addEstoque") { if (b.dataset.l) S.admLocal = b.dataset.l; shAddEstoque(pid); }
   else if (a === "confEntrada") confEntrada(b);
   else if (a === "entrar") entrar(b);
   else if (a === "criarAdmin") criarAdmin(b);
@@ -1105,6 +1169,9 @@ document.addEventListener("click", async ev => {
   else if (a === "redefinirSenha") redefinirSenha(b);
   else if (a === "abrir") go("local", {local:b.dataset.l, busca:"", cat:"Todos"});
   else if (a === "rel") go("rel");
+  else if (a === "relDia") shRelDia(b.dataset.d);
+  else if (a === "relDiaPdf") relDiaPdf();
+  else if (a === "fecharSheet") closeSheet();
   else if (a === "cat") { S.cat = b.dataset.c; document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.c === S.cat)); renderList(); }
   else if (a === "ret") shMov(pid, "R");
   else if (a === "mais") shMais(pid);
@@ -1219,7 +1286,7 @@ document.addEventListener("click", async ev => {
     await safe(() => S.db.doc("cfg/main").update({[k]:arr}), nome + " removido.");
   }
 });
-const ADMIN_ACTS = new Set(["aprod","ausers","acfg","rel","addEstoque","confEntrada","novo","salvarNovo","editar","salvarEdit","corrigir","salvarCorr","excluir","confExcluir","foto","mais","addLista","rmLista","salvarLocais","excluirLocal","filtro","periodo","aplicarFiltro","limparFiltro","baixarFiltro","novaVenda","editarVenda","salvarVenda","excluirVenda","confirmarImport","salvarRankingAtivo","rkCfg","rkCfgAba","salvarMetas","salvarMetasInd","salvarEquipe","novaPessoa","removerPessoa","tirarFotoPessoa","salvarRkOpcoes","salvarMetaGeral","tirarAnexo","criarLocal","criarLocalTile","tirarFotoLocal","baixarEstoque","gerarPDF","gerarJPG","criarLogin","redefinirSenha","kpiLocal","admLocal"]);
+const ADMIN_ACTS = new Set(["relDia","relDiaPdf","aprod","ausers","acfg","rel","addEstoque","confEntrada","novo","salvarNovo","editar","salvarEdit","corrigir","salvarCorr","excluir","confExcluir","foto","mais","addLista","rmLista","salvarLocais","excluirLocal","filtro","periodo","aplicarFiltro","limparFiltro","baixarFiltro","novaVenda","editarVenda","salvarVenda","excluirVenda","confirmarImport","salvarRankingAtivo","rkCfg","rkCfgAba","salvarMetas","salvarMetasInd","salvarEquipe","novaPessoa","removerPessoa","tirarFotoPessoa","salvarRkOpcoes","salvarMetaGeral","tirarAnexo","criarLocal","criarLocalTile","tirarFotoLocal","baixarEstoque","gerarPDF","gerarJPG","criarLogin","redefinirSenha","kpiLocal","admLocal"]);
 document.addEventListener("input", ev => { if (ev.target.id === "busca") { S.busca = ev.target.value; renderList(); } else if (ev.target.id === "abusca") { S.abusca = ev.target.value; renderAList(); } });
 document.addEventListener("change", ev => {
   const t = ev.target;
@@ -1392,7 +1459,7 @@ async function copiarSql(){
   S.state = "login"; render();
 })();
 </script>
-<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js?v=35').catch(()=>{});</script>
+<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js?v=36').catch(()=>{});</script>
 <style>
 .cantinho{position:fixed;right:10px;bottom:10px;z-index:15;display:flex;gap:6px}
 .cantinho button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:700 12px var(--body);line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;opacity:.85;box-shadow:0 2px 6px rgba(0,0,0,.18)}
