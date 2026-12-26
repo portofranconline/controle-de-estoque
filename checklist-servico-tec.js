@@ -352,14 +352,43 @@ async function salvaFechamento(){
   } catch (e) { toast("Não foi possível salvar: " + e.message); }
 }
 /* relatório geral: todo fechamento salvo fica aqui (registro permanente, sem apagar) */
-async function garantirRels(){
-  if (TEC.relsOk) return;
-  TEC.relsOk = true; TEC.rels = [];
+async function garantirRels(force){
+  if (TEC.relsOk && !force) return;
+  TEC.relsOk = true; TEC.rels = []; TEC.abertas = [];
   try {
-    const q = "/rest/v1/sv_afericoes?select=id,criado_em,bombas&filial=eq." + encodeURIComponent(S.filial) + "&bombas=cs." + encodeURIComponent(JSON.stringify([{tipo: "fechamento"}])) + "&order=criado_em.desc&limit=500";
-    TEC.rels = ((await api("GET", q)) || []).map(r => ({id: r.id, f: r.bombas.find(b => b.tipo === "fechamento")})).filter(x => x.f);
+    /* uma leitura só: fechamentos, bicos de aferições em aberto e apagadas (apagar = registro novo, nada some do banco) */
+    const regs = await api("GET", "/rest/v1/sv_afericoes?select=id,criado_em,dia,nome,bombas&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.asc&limit=1000") || [];
+    const apagadas = new Set(), fech = new Map(), grupos = new Map();
+    for (const r of regs) for (const e of (r.bombas || [])) {
+      const rid = e.rodada; if (!rid) continue;
+      if (e.tipo === "apagada") { apagadas.add(rid); continue; }
+      if (e.tipo === "fechamento") { if (!fech.has(rid)) fech.set(rid, {id: r.id, f: e}); continue; }
+      if (!grupos.has(rid)) grupos.set(rid, {dia: r.dia, nome: r.nome, mapa: new Map()});
+      const k = e.bomba + "|" + e.bico;
+      if (e.excluido) grupos.get(rid).mapa.delete(k); else grupos.get(rid).mapa.set(k, e);
+    }
+    TEC.rels = [...fech.values()].filter(x => !apagadas.has(x.f.rodada));
+    TEC.abertas = [...grupos].filter(([rid]) => !fech.has(rid) && !apagadas.has(rid))
+      .map(([rid, g]) => ({rodada: rid, dia: g.dia, nome: g.nome, lista: [...g.mapa.values()].sort((a, b) => a.bico - b.bico)}))
+      .filter(a => a.lista.length);
     render();
   } catch (e) { toast("Não consegui ler os relatórios: " + e.message); }
+}
+async function apagaRodada(rid, aberta){
+  const txt = aberta ? "Apagar esta aferição em aberto? Os bicos salvos nela saem da lista." : "Apagar este relatório? Ele some da lista de relatórios.";
+  if (!window.confirm(txt + "\n\nTem certeza?")) return;
+  const nome = LS.get(K.nome, "");
+  try {
+    await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "apagada", bombas: [{tipo: "apagada", rodada: rid, por: nome, quando: agora()}]}, {prefer: "return=minimal"});
+    if (LS.get(RODADA_KEY, null) === rid) LS.del(RODADA_KEY);
+    TEC.rod = []; TEC.rodN = 0; TEC.rodLido = false; TEC.afs = null; TEC.relsOk = false;
+    toast("Aferição apagada."); garantirRels(true);
+  } catch (e) { toast("Não foi possível apagar: " + e.message); }
+}
+function continuaRodada(rid){
+  LS.set(RODADA_KEY, rid); TEC.rod = []; TEC.rodLido = false; TEC.afs = null;
+  S.aba = "afericao"; render(); window.scrollTo(0, 0);
+  toast("Aferição aberta. Toque em Finalizar para gerar o relatório.");
 }
 /* domingo que começa a semana da data (aferição é feita aos domingos) */
 function domingoDa(iso){
@@ -370,16 +399,24 @@ function domingoDa(iso){
 function viewRelatorios(){
   garantirRels();
   if (!TEC.relsOk || !TEC.rels) return `<div class="card"><p class="meta">Carregando relatórios…</p></div>`;
-  if (!TEC.rels.length) return `<div class="card"><h2>📚 Relatórios gerais</h2><p class="meta">Nenhum relatório salvo ainda. Ao finalizar uma aferição, ele aparece aqui.</p></div>`;
+  const abertas = TEC.abertas || [];
+  const blocoAberto = abertas.length ? `<div class="card"><h2>⏳ Aferições em aberto</h2>
+    <p class="meta">Bicos já salvos, mas a aferição ainda não foi finalizada. Ela vira relatório ao tocar em Finalizar.</p>
+    ${abertas.map(a => `<div class="item"><div class="nome"><b>${dataBr(a.dia)}</b> · Nº ${esc(String(a.rodada).slice(0, 6).toUpperCase())} · ${esc(a.nome || "")}
+      <div class="meta">${a.lista.map(e => "Bico " + pad(e.bico) + " (" + esc(e.bomba) + ")" + (e.reparo ? " ⚠️" : "")).join(" · ")}</div></div>
+      <button class="t" onclick="continuaRodada('${a.rodada}')">Continuar</button>
+      <button class="t" onclick="apagaRodada('${a.rodada}', true)">🗑️ Apagar</button></div>`).join("")}</div>` : "";
+  if (!TEC.rels.length) return `${blocoAberto}<div class="card"><h2>📚 Relatórios gerais</h2><p class="meta">Nenhum relatório finalizado ainda. Ao finalizar uma aferição, ela aparece aqui.</p></div>`;
   const semanas = new Map();
   for (const x of TEC.rels) { const dom = domingoDa(x.f.dia); if (!semanas.has(dom)) semanas.set(dom, []); semanas.get(dom).push(x); }
   const ordem = [...semanas.keys()].sort().reverse();
   const bloco = x => { const f = x.f, ruins = f.lista.filter(e => e.reparo).length;
     return `<div class="item"><div class="nome"><b>${dataBr(f.dia)}</b> · Rodada ${esc(String(f.rodada).slice(0, 6).toUpperCase())}
       <div class="meta">${esc(f.nome_frentista)} · líder ${esc(f.nome_lider)} · ${f.lista.length} bicos · ${ruins ? "⚠️ " + ruins + " para manutenção" : "✅ tudo OK"}</div></div>
-      <button class="t" onclick="abreRelatorio('${x.id}')">Abrir</button></div>`; };
-  return `<div class="card"><h2>📚 Relatórios gerais</h2>
-    <p class="meta">Aferições salvas, agrupadas por semana (começa no domingo). Todas ficam guardadas.</p></div>
+      <button class="t" onclick="abreRelatorio('${x.id}')">Abrir</button>
+      <button class="t" onclick="apagaRodada('${f.rodada}', false)">🗑️</button></div>`; };
+  return `${blocoAberto}<div class="card"><h2>📚 Relatórios gerais</h2>
+    <p class="meta">Aferições finalizadas, agrupadas por semana (começa no domingo).</p></div>
     ${ordem.map(dom => { const lista = semanas.get(dom).sort((a, b) => a.f.dia < b.f.dia ? 1 : -1);
       const ruins = lista.reduce((n, x) => n + x.f.lista.filter(e => e.reparo).length, 0);
       const fim = new Date(dom + "T12:00:00Z"); fim.setUTCDate(fim.getUTCDate() + 6);
