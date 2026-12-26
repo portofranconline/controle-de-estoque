@@ -124,7 +124,8 @@ label.f{display:block;font-size:14px;color:var(--muted);margin-top:10px}
   <button data-aba="afericao" onclick="mudaAba('afericao')">📏 Aferição</button>
   <button data-aba="papel" onclick="mudaAba('papel')">🔧 Papel filtrante</button>
   <button data-aba="tecnico" onclick="mudaAba('tecnico')">🛠️ Técnico</button>
-  <button data-aba="servicos" onclick="mudaAba('servicos')">⚙️ Serviços</button>
+  <button data-aba="servicos" onclick="mudaAba('servicos')">📝 Serviços</button>
+  <button data-aba="config" onclick="mudaAba('config')" style="display:none">⚙️ Configuração</button>
 </div>
 <div class="wrap" id="app"><p class="meta" style="padding:20px">Carregando…</p></div>
 <script src="supabase-config.js"></script>
@@ -197,6 +198,7 @@ async function entrou(){
   document.getElementById("sub").textContent = "Posto Aldo" + (S.perfil.nome_filial ? " · " + S.perfil.nome_filial : "");
   document.getElementById("acoes").innerHTML = `<a href="index.html">📦 Estoque</a> <button onclick="sair()">🚪</button>`;
   document.getElementById("abas").style.display = "flex";
+  document.querySelector('[data-aba="config"]').style.display = S.perfil.papel === "admin" ? "" : "none";
   if (location.hash === "#afericao") S.aba = "afericao";
   await carregaDados(); iniciaAvisos(); render();
 }
@@ -227,6 +229,7 @@ async function marca(id){
   const ult = estado(id), feito = !(ult && ult.acao === "feito");
   try {
     await api("POST", "/rest/v1/sv_marcacoes", {id: uuid(), filial: S.filial, dia: S.dia, item_id: id, acao: feito ? "feito" : "desfeito", nome, hora_br: agora()}, {prefer: "return=minimal"});
+    if (id === "papel") await papelFeito(feito);
     await carregaDia(); render();
   } catch (e) { toast("Não foi possível marcar: " + e.message); }
 }
@@ -254,7 +257,7 @@ async function salvaServicos(){
 function viewChecklist(){
   const lista = autoItens().concat(ativos()), feitos = lista.filter(i => { const u = estado(i.id); return u && u.acao === "feito"; }).length;
   const pct = lista.length ? Math.round(feitos / lista.length * 100) : 0;
-  return `${ultimaAfericaoHTML()}<div class="card"><h2>Dia e responsável</h2>
+  return `${ultimaAfericaoHTML()}${lembretePapel()}<div class="card"><h2>Dia e responsável</h2>
     <label class="f">Dia<input type="date" class="inp" value="${S.dia}" onchange="mudaDia(this.value)"></label>
     <label class="f">Quem está fazendo<input id="nomeQuem" class="inp" value="${esc(LS.get(K.nome, ""))}" placeholder="Seu nome"></label>
     <div class="resumo">${feitos} de ${lista.length} feitos · ${pct}%</div>
@@ -277,7 +280,7 @@ function viewServicos(){
 function mudaAba(a){ S.aba = a; S.msg = ""; render(); window.scrollTo(0, 0); }
 function render(){
   document.querySelectorAll("#abas button").forEach(b => b.classList.toggle("on", b.dataset.aba === S.aba));
-  const V = {servicos: viewServicos, papel: viewPapel, tecnico: viewTecnico, afericao: viewAferCarros, bomba: viewBomba, bico: viewBico, resultado: viewResultado};
+  const V = {servicos: viewServicos, papel: viewPapel, tecnico: viewTecnico, config: viewConfig, afericao: viewAferCarros, bomba: viewBomba, bico: viewBico, resultado: viewResultado};
   const corpo = (V[S.aba] || viewChecklist)();
   document.getElementById("app").innerHTML = (S.msg ? `<div class="msg on">${esc(S.msg)}</div>` : "") + `<div id="avisoBox">${avisoBanner()}</div>` + corpo;
   S.msg = "";
