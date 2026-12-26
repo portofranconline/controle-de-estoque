@@ -346,7 +346,7 @@ async function salvaFechamento(){
     for (const e of F.lista) for (const p of (e.fotos || [])) urls[p] = await urlFoto(p);
     for (const p of tanque) urls[p] = await urlFoto(p);
     LS.del(RODADA_KEY); TEC.rod = []; TEC.rodN = 0; TEC.rodLido = false; TEC.afs = null; TEC.rels = null; TEC.relsOk = false; TEC.fech = null; TEC.form = {};
-    TEC.resultado = {dia: S.dia, nome, nomeLider: lider, lista: F.lista, urls, rodada: F.rodada, ass, tanque};
+    TEC.resultado = {dia: S.dia, nome, nomeLider: lider, lista: F.lista, urls, rodada: F.rodada, ass, tanque, salvo: new Date().toISOString()};
     S.aba = "resultado"; render(); window.scrollTo(0, 0);
   } catch (e) { toast("Não foi possível salvar: " + e.message); }
 }
@@ -361,7 +361,7 @@ async function garantirRels(force){
     for (const r of regs) for (const e of (r.bombas || [])) {
       const rid = e.rodada; if (!rid) continue;
       if (e.tipo === "apagada") { apagadas.add(rid); continue; }
-      if (e.tipo === "fechamento") { if (!fech.has(rid)) fech.set(rid, {id: r.id, f: e}); continue; }
+      if (e.tipo === "fechamento") { if (!fech.has(rid)) fech.set(rid, {id: r.id, criado: r.criado_em, f: e}); continue; }
       if (!grupos.has(rid)) grupos.set(rid, {dia: r.dia, nome: r.nome, mapa: new Map()});
       const k = e.bomba + "|" + e.bico;
       if (e.excluido) grupos.get(rid).mapa.delete(k); else grupos.get(rid).mapa.set(k, e);
@@ -430,8 +430,22 @@ async function abreRelatorio(id){
     for (const e of f.lista) for (const p of (e.fotos || [])) urls[p] = await urlFoto(p);
     for (const p of (f.fotos_tanque || [])) urls[p] = await urlFoto(p);
   } catch (e) { toast("Algumas fotos não carregaram: " + e.message); }
-  TEC.resultado = {dia: f.dia, nome: f.nome_frentista, nomeLider: f.nome_lider, lista: f.lista, urls, rodada: f.rodada, ass: f.assinaturas, tanque: f.fotos_tanque || []};
+  TEC.resultado = {dia: f.dia, nome: f.nome_frentista, nomeLider: f.nome_lider, lista: f.lista, urls, rodada: f.rodada, ass: f.assinaturas, tanque: f.fotos_tanque || [], salvo: x.criado};
   S.aba = "resultado"; render(); window.scrollTo(0, 0);
+}
+/* litros tirados: cada medida (Rápida/Lenta/repetição) é de 20 L, lido do nome da medida */
+function litrosDe(e){
+  const t = (e.tentativas && e.tentativas.length) ? e.tentativas : (e.medidas || []);
+  return t.reduce((n, x) => { const m = /(\d+(?:[.,]\d+)?)\s*L/i.exec(x.nome || ""); return n + (m ? parseFloat(m[1].replace(",", ".")) : 20); }, 0);
+}
+function resumoLitros(lista){
+  const mapa = new Map();
+  for (const e of lista) { const p = e.produto || "Outros"; if (!mapa.has(p)) mapa.set(p, {bicos: 0, litros: 0}); const g = mapa.get(p); g.bicos++; g.litros += litrosDe(e); }
+  return [...mapa].map(([produto, g]) => ({produto, ...g}));
+}
+function dataHora(iso){
+  const d = iso ? new Date(iso) : null;
+  return d && !isNaN(d) ? d.toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"}) : "";
 }
 /* folha no mesmo formato do RG-PST-0037 (tela e PDF usam este mesmo desenho) */
 const FOLHA_CSS = `.folha{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;overflow-x:auto}
@@ -463,6 +477,10 @@ const FOLHA_CSS = `.folha{font-family:Arial,Helvetica,sans-serif;color:#111;back
 .folha .sigbox{height:44px;display:flex;align-items:flex-end;justify-content:center}
 .folha .ass-f{max-height:44px;max-width:160px;object-fit:contain}
 .folha .tanque{margin-top:12px}
+.folha .litros{margin-top:10px;max-width:520px;border-collapse:collapse}
+.folha .litros th{background:#1f2937;color:#fff;font-size:10px;padding:5px;border:1px solid #374151}
+.folha .litros td{border:1px solid #111;font-size:12px;padding:5px;text-align:center}
+.folha .litros tr.tot td{background:#f1f5f9}
 .folha .tgrid{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .folha .tgrid img{width:200px;height:150px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1}`;
 function folhaHTML(R){
@@ -481,7 +499,7 @@ function folhaHTML(R){
       <td style="width:18%"><img src="logo-aldo.png" alt="Posto Aldo"></td>
       <td class="tit">CHECK LIST - AFERIÇÃO DE BOMBAS<span>Posto Aldo · ${esc(filial)}</span></td>
       <td class="cod">RG-PST-0037<span>Nº ${esc(rodada)}</span></td></tr></table>
-    <div class="info"><span><b>UNIDADE:</b> ${esc(filial)}</span><span><b>DATA:</b> ${dataBr(R.dia)}</span><span><b>AFERIDO POR:</b> ${esc(R.nome || "")}</span><span><b>BICOS AFERIDOS:</b> ${R.lista.length}</span></div>
+    <div class="info"><span><b>UNIDADE:</b> ${esc(filial)}</span><span><b>DATA DA AFERIÇÃO:</b> ${dataBr(R.dia)}</span><span><b>SALVO EM:</b> ${R.salvo ? dataHora(R.salvo) : "—"}</span><span><b>AFERIDO POR:</b> ${esc(R.nome || "")}</span><span><b>BICOS AFERIDOS:</b> ${R.lista.length}</span></div>
     <table class="grade"><tr>
       <th>BICO</th><th>PRODUTO</th><th>RÁPIDA<br>20 L</th><th>LENTA<br>20 L</th><th>3ª</th>
       ${itens.map(t => `<th>${esc(t.nome)}</th>`).join("")}<th>SITUAÇÃO</th></tr>
@@ -494,6 +512,9 @@ function folhaHTML(R){
     </table>
     <div class="final ${ruins.length ? "man" : "bom"}">${ruins.length ? "CHAMAR O TÉCNICO" : "NÃO PRECISA CHAMAR O TÉCNICO"}
       <small>${ruins.length ? "Bicos para manutenção: " + ruins.map(e => "Bico " + pad(e.bico)).join(", ") : "Todos os " + R.lista.length + " bicos aferidos estão dentro da faixa normal do posto."}</small></div>
+    <table class="litros"><tr><th>COMBUSTÍVEL</th><th>BICOS</th><th>LITROS TIRADOS</th></tr>
+      ${resumoLitros(R.lista).map(g => `<tr><td>${esc(g.produto)}</td><td>${g.bicos}</td><td><b>${g.litros.toLocaleString("pt-BR")} L</b></td></tr>`).join("")}
+      <tr class="tot"><td><b>TOTAL</b></td><td><b>${R.lista.length}</b></td><td><b>${R.lista.reduce((n, e) => n + litrosDe(e), 0).toLocaleString("pt-BR")} L</b></td></tr></table>
     <table class="rodape"><tr>${sig(ass.frentista, R.nome, "Frentista")}${sig(ass.lider, R.nomeLider, "Líder")}${sig(null, "", "Supervisor")}${sig(null, "", "Gestor")}</tr></table>
     ${tanque ? `<div class="tanque"><b>Prova de devolução ao tanque</b><div class="tgrid">${tanque}</div></div>` : ""}
   </div>`;
@@ -511,7 +532,7 @@ function viewResultado(){
     : `<div class="destaque-ok"><h2>✅ NÃO PRECISA CHAMAR O TÉCNICO</h2><p>Todos os ${R.lista.length} bicos dentro da faixa normal.</p></div>`;
   return `${topo}<div class="card">${folhaHTML(R)}</div>
     ${ruins.length ? `<div class="card"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls: R.urls})}</div>` : ""}
-    <button class="btn" onclick="imprimeLaudo()">🖨️ Baixar relatório em PDF</button>
+    <button class="btn" onclick="imprimeLaudo()">🖨️ Baixar PDF para anexar</button>
     <button class="btn sec" onclick="S.aba='relatorios';render()">📚 Ver relatórios gerais</button>
     <button class="btn sec" onclick="S.aba='afericao';render()">Nova aferição</button>`;
 }
