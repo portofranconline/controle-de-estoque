@@ -133,7 +133,7 @@ async function carregaRodada(){
   const id = LS.get(RODADA_KEY, null); if (!id) return [];
   const regs = await api("GET", "/rest/v1/sv_afericoes?select=*&filial=eq." + encodeURIComponent(S.filial) + filtroRodada(id) + "&order=criado_em.asc") || [];
   const mapa = new Map();
-  for (const r of regs) for (const e of r.bombas) { if (e.tipo === "fechamento") continue; const k = e.bomba + "|" + e.bico; if (e.excluido) mapa.delete(k); else mapa.set(k, e); }
+  for (const r of regs) for (const e of r.bombas) { if (e.tipo) continue; const k = e.bomba + "|" + e.bico; if (e.excluido) mapa.delete(k); else mapa.set(k, e); }
   return [...mapa.values()].sort((a, b) => a.bico - b.bico);
 }
 async function excluiBico(bomba, bico){
@@ -144,8 +144,37 @@ async function excluiBico(bomba, bico){
     TEC.rodLido = false; TEC.afs = null; toast("Bico excluído desta aferição."); render();
   } catch (e) { toast("Não foi possível excluir: " + e.message); }
 }
+/* prints do Veeder-Root da rodada atual (tipo "veeder"; nunca entram como bico) */
+async function carregaVeeder(silencioso){
+  const id = LS.get(RODADA_KEY, null); TEC.veeder = [];
+  if (id) { try {
+    const regs = await api("GET", "/rest/v1/sv_afericoes?select=*&filial=eq." + encodeURIComponent(S.filial) + filtroRodada(id) + "&order=criado_em.asc") || [];
+    for (const r of regs) for (const e of r.bombas) if (e.tipo === "veeder") TEC.veeder.push(e);
+  } catch (e) { toast("Não consegui ler os prints: " + e.message); } }
+  if (!silencioso) render();
+}
+async function enviaVeeder(etapa, input){
+  const files = [...input.files]; if (!files.length) return;
+  let rid = LS.get(RODADA_KEY, null); if (!rid) { rid = uuid(); LS.set(RODADA_KEY, rid); }
+  const nome = LS.get(K.nome, "");
+  try {
+    toast("Enviando print…");
+    const fotos = []; for (const f of files) fotos.push(await enviaFoto(f, "veeder"));
+    await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "veeder " + etapa, bombas: [{tipo: "veeder", etapa, rodada: rid, fotos, por: nome, quando: agora()}]}, {prefer: "return=minimal"});
+    TEC.veederOk = true; await carregaVeeder(false);
+    toast("Print salvo (" + (etapa === "antes" ? "antes" : "depois") + " de descer o combustível).");
+  } catch (e) { toast("Não consegui enviar o print: " + e.message); }
+}
+function cardVeeder(){
+  const n = et => (TEC.veeder || []).filter(v => v.etapa === et).reduce((k, v) => k + (v.fotos || []).length, 0);
+  const linha = (et, rot) => { const k = n(et); return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #e2e8f0">
+      <div><b>${rot}</b><div class="meta" style="margin:2px 0 0">${k ? "✅ " + k + " foto(s) salva(s)" : "⏳ ainda não tirada"}</div></div>
+      <label class="btn sec" style="margin:0;width:auto;cursor:pointer;padding:10px 14px">📸 ${k ? "Mais fotos" : "Tirar foto"}<input type="file" accept="image/*" multiple style="display:none" onchange="enviaVeeder('${et}', this)"></label></div>`; };
+  return `<div class="card"><h2>🧾 Print do Veeder-Root</h2><p class="meta">Tire a foto do print do tanque <b>antes</b> de descer o combustível da aferição e <b>depois</b> de descer.</p>${linha("antes", "Antes de descer o combustível")}${linha("depois", "Depois de descer o combustível")}</div>`;
+}
 function viewAferCarros(){
   garantirTec();
+  if (!TEC.veederOk) { TEC.veederOk = true; carregaVeeder(false); }
   const feitos = new Map((TEC.rod || []).map(e => [e.bomba + "|" + e.bico, e]));
   const aberta = LS.get(RODADA_KEY, null);
   const tile = b => {
@@ -158,7 +187,7 @@ function viewAferCarros(){
   const grupo = (titulo, lista) => lista.length ? `<h3 class="grp">${titulo}</h3><div class="grade-bombas">${lista.map(tile).join("")}</div>` : "";
   const total = S.bombas.length, n = S.bombas.filter(b => feitos.has(b.nome + "|" + bicosDe(b)[0])).length, pct = total ? Math.round(n / total * 100) : 0;
   const man = (TEC.rod || []).filter(e => e.reparo).length;
-  return `<div class="card"><h2>📏 Aferição das bombas</h2>
+  return `${cardVeeder()}<div class="card"><h2>📏 Aferição das bombas</h2>
     <div class="prog"><i style="width:${pct}%"></i></div>
     <p class="meta"><b>${n} de ${total}</b> bicos aferidos${aberta ? ` · <b>${man}</b> precisam de manutenção` : ""}. Toque no bico para aferir. Rápida e lenta são obrigatórias; a terceira só se precisar.</p>
     ${aberta ? `<button class="btn" onclick="finalizaRodada()">✅ Finalizar aferição e gerar relatório</button>` : ""}
@@ -306,6 +335,7 @@ async function finalizaRodada(){
   try {
     const lista = await carregaRodada();
     if (!lista.length) return toast("Nenhum bico aferido nesta rodada.");
+    await carregaVeeder(true);
     TEC.fech = {lista, rodada: id};
     TEC.form = {ass: {}, fotos: [], obs: ""}; AS.frentista = null; AS.lider = null;
     S.aba = "fechar"; render(); window.scrollTo(0, 0);
@@ -324,6 +354,9 @@ function viewFechar(){
   <div class="card"><h2><span class="sec-num">2</span>Prova de devolução ao tanque</h2>
     <p class="meta">Opcional: anexe prints ou fotos do combustível devolvido ao tanque, se quiser.</p>
     <input type="file" accept="image/*" multiple id="fTanque" class="inp"></div>
+  <div class="card"><h2><span class="sec-num">3</span>Print do Veeder-Root (depois de descer)</h2>
+    <p class="meta">Antes: ${(TEC.veeder || []).filter(v => v.etapa === "antes").reduce((k, v) => k + (v.fotos || []).length, 0)} foto(s) · Depois já salvo: ${(TEC.veeder || []).filter(v => v.etapa === "depois").reduce((k, v) => k + (v.fotos || []).length, 0)} foto(s)</p>
+    <input type="file" accept="image/*" multiple id="fVeederDepois" class="inp"></div>
   <button class="btn" onclick="salvaFechamento()">💾 Salvar relatório</button>
   <button class="btn sec" onclick="S.aba='afericao';render()">Voltar à aferição</button>`;
 }
@@ -335,18 +368,24 @@ async function salvaFechamento(){
   if (!lider) return toast("Digite o nome do líder.");
   if (!(TEC.form.ass || {}).frentista) return toast("Falta a assinatura do frentista.");
   if (!(TEC.form.ass || {}).lider) return toast("Falta a assinatura do líder.");
+  const vAntes = (TEC.veeder || []).filter(v => v.etapa === "antes").flatMap(v => v.fotos || []);
+  if (!vAntes.length && !window.confirm("Não tem print do Veeder-Root de ANTES de descer o combustível. Salvar mesmo assim?")) return;
   LS.set(K.nome, nome); LS.set(LIDER_KEY, lider);
   try {
     const tanque = []; for (const f of fs) tanque.push(await enviaFoto(f, "tanque"));
+    const vDepois = (TEC.veeder || []).filter(v => v.etapa === "depois").flatMap(v => v.fotos || []);
+    for (const f of [...(document.getElementById("fVeederDepois") ? document.getElementById("fVeederDepois").files : [])]) vDepois.push(await enviaFoto(f, "veeder"));
+    const veeder = {antes: vAntes, depois: vDepois};
     const ass = {frentista: TEC.form.ass.frentista, lider: TEC.form.ass.lider};
-    const fech = {tipo: "fechamento", rodada: F.rodada, dia: S.dia, nome_frentista: nome, nome_lider: lider, assinaturas: ass, fotos_tanque: tanque, lista: F.lista};
+    const fech = {tipo: "fechamento", rodada: F.rodada, dia: S.dia, nome_frentista: nome, nome_lider: lider, assinaturas: ass, fotos_tanque: tanque, lista: F.lista, veeder};
     await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "fechamento", bombas: [fech]}, {prefer: "return=minimal"});
     await api("POST", "/rest/v1/sv_marcacoes", {id: uuid(), filial: S.filial, dia: S.dia, item_id: "afericao", acao: "feito", nome, hora_br: agora()}, {prefer: "return=minimal"});
     const urls = {};
     for (const e of F.lista) for (const p of (e.fotos || [])) urls[p] = await urlFoto(p);
     for (const p of tanque) urls[p] = await urlFoto(p);
-    LS.del(RODADA_KEY); TEC.rod = []; TEC.rodN = 0; TEC.rodLido = false; TEC.afs = null; TEC.rels = null; TEC.relsOk = false; TEC.fech = null; TEC.form = {};
-    TEC.resultado = {dia: S.dia, nome, nomeLider: lider, lista: F.lista, urls, rodada: F.rodada, ass, tanque, salvo: new Date().toISOString()};
+    for (const p of [...vAntes, ...vDepois]) urls[p] = await urlFoto(p);
+    LS.del(RODADA_KEY); TEC.rod = []; TEC.rodN = 0; TEC.rodLido = false; TEC.afs = null; TEC.rels = null; TEC.relsOk = false; TEC.fech = null; TEC.form = {}; TEC.veederOk = false; TEC.veeder = [];
+    TEC.resultado = {dia: S.dia, nome, nomeLider: lider, lista: F.lista, urls, rodada: F.rodada, ass, tanque, veeder, salvo: new Date().toISOString()};
     S.aba = "resultado"; render(); window.scrollTo(0, 0);
   } catch (e) { toast("Não foi possível salvar: " + e.message); }
 }
@@ -362,6 +401,7 @@ async function garantirRels(force){
       const rid = e.rodada; if (!rid) continue;
       if (e.tipo === "apagada") { apagadas.add(rid); continue; }
       if (e.tipo === "fechamento") { if (!fech.has(rid)) fech.set(rid, {id: r.id, criado: r.criado_em, f: e}); continue; }
+      if (e.tipo) continue;
       if (!grupos.has(rid)) grupos.set(rid, {dia: r.dia, nome: r.nome, mapa: new Map()});
       const k = e.bomba + "|" + e.bico;
       if (e.excluido) grupos.get(rid).mapa.delete(k); else grupos.get(rid).mapa.set(k, e);
@@ -381,13 +421,20 @@ async function apagaRodada(rid, aberta){
     await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "apagada", bombas: [{tipo: "apagada", rodada: rid, por: nome, quando: agora()}]}, {prefer: "return=minimal"});
     if (LS.get(RODADA_KEY, null) === rid) LS.del(RODADA_KEY);
     TEC.rod = []; TEC.rodN = 0; TEC.rodLido = false; TEC.afs = null; TEC.relsOk = false;
+    TEC.veederOk = false; TEC.veeder = [];
     toast("Aferição apagada."); garantirRels(true);
   } catch (e) { toast("Não foi possível apagar: " + e.message); }
 }
 function continuaRodada(rid){
-  LS.set(RODADA_KEY, rid); TEC.rod = []; TEC.rodLido = false; TEC.afs = null;
+  LS.set(RODADA_KEY, rid); TEC.rod = []; TEC.rodLido = false; TEC.afs = null; TEC.veederOk = false;
   S.aba = "afericao"; render(); window.scrollTo(0, 0);
   toast("Aferição aberta. Toque em Finalizar para gerar o relatório.");
+}
+/* data no ícone: dia grande e mês/ano, para achar a aferição pela data */
+function badgeData(iso){
+  const M = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+  const [a, m, d] = String(iso).slice(0, 10).split("-");
+  return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:62px;min-width:62px;height:62px;border-radius:14px;background:#1f2937;color:#fff"><b style="font-size:22px;line-height:1">${d}</b><span style="font-size:11px;font-weight:800;letter-spacing:.5px">${M[+m - 1] || ""} ${a}</span></div>`;
 }
 /* domingo que começa a semana da data (aferição é feita aos domingos) */
 function domingoDa(iso){
@@ -401,7 +448,7 @@ function viewRelatorios(){
   const abertas = TEC.abertas || [];
   const blocoAberto = abertas.length ? `<div class="card"><h2>⏳ Aferições em aberto</h2>
     <p class="meta">Bicos já salvos, mas a aferição ainda não foi finalizada. Ela vira relatório ao tocar em Finalizar.</p>
-    ${abertas.map(a => `<div class="item"><div class="nome"><b>${dataBr(a.dia)}</b> · Nº ${esc(String(a.rodada).slice(0, 6).toUpperCase())} · ${esc(a.nome || "")}
+    ${abertas.map(a => `<div class="item" style="display:flex;align-items:center;gap:10px">${badgeData(a.dia)}<div class="nome"><b>${dataBr(a.dia)}</b> · Nº ${esc(String(a.rodada).slice(0, 6).toUpperCase())} · ${esc(a.nome || "")}
       <div class="meta">${a.lista.map(e => "Bico " + pad(e.bico) + " (" + esc(e.bomba) + ")" + (e.reparo ? " ⚠️" : "")).join(" · ")}</div></div>
       <button class="t" onclick="continuaRodada('${a.rodada}')">Continuar</button>
       <button class="t" onclick="apagaRodada('${a.rodada}', true)">🗑️ Apagar</button></div>`).join("")}</div>` : "";
@@ -410,7 +457,7 @@ function viewRelatorios(){
   for (const x of TEC.rels) { const dom = domingoDa(x.f.dia); if (!semanas.has(dom)) semanas.set(dom, []); semanas.get(dom).push(x); }
   const ordem = [...semanas.keys()].sort().reverse();
   const bloco = x => { const f = x.f, ruins = f.lista.filter(e => e.reparo).length;
-    return `<div class="item"><div class="nome"><b>${dataBr(f.dia)}</b> · Rodada ${esc(String(f.rodada).slice(0, 6).toUpperCase())}
+    return `<div class="item" style="display:flex;align-items:center;gap:10px">${badgeData(f.dia)}<div class="nome"><b>${dataBr(f.dia)}</b> · Rodada ${esc(String(f.rodada).slice(0, 6).toUpperCase())}
       <div class="meta">${esc(f.nome_frentista)} · líder ${esc(f.nome_lider)} · ${f.lista.length} bicos · ${ruins ? "⚠️ " + ruins + " para manutenção" : "✅ tudo OK"}</div></div>
       <button class="t" onclick="abreRelatorio('${x.id}')">Abrir</button>
       <button class="t" onclick="apagaRodada('${f.rodada}', false)">🗑️</button></div>`; };
@@ -429,8 +476,9 @@ async function abreRelatorio(id){
   try {
     for (const e of f.lista) for (const p of (e.fotos || [])) urls[p] = await urlFoto(p);
     for (const p of (f.fotos_tanque || [])) urls[p] = await urlFoto(p);
+    for (const p of [...((f.veeder || {}).antes || []), ...((f.veeder || {}).depois || [])]) urls[p] = await urlFoto(p);
   } catch (e) { toast("Algumas fotos não carregaram: " + e.message); }
-  TEC.resultado = {dia: f.dia, nome: f.nome_frentista, nomeLider: f.nome_lider, lista: f.lista, urls, rodada: f.rodada, ass: f.assinaturas, tanque: f.fotos_tanque || [], salvo: x.criado};
+  TEC.resultado = {dia: f.dia, nome: f.nome_frentista, nomeLider: f.nome_lider, lista: f.lista, urls, rodada: f.rodada, ass: f.assinaturas, tanque: f.fotos_tanque || [], veeder: f.veeder || {}, salvo: x.criado};
   S.aba = "resultado"; render(); window.scrollTo(0, 0);
 }
 /* litros tirados: cada medida (Rápida/Lenta/repetição) é de 20 L, lido do nome da medida */
@@ -465,33 +513,57 @@ async function garantePdfLib(){
   if (!window.html2canvas) await carregaScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
 }
 /* gera o PDF (A4 deitado) no próprio aparelho e entrega: compartilhar (salvar em Arquivos/Downloads) ou baixar */
+/* confere se a imagem não saiu em branco */
+function semConteudo(cv){
+  const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+  for (let i = 0; i < d.length; i += 4 * 97) if (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250) return false;
+  return true;
+}
+/* PDF A4 deitado: a folha é desenhada numa tela visível (sobreposição), vira imagem e é dividida em páginas */
 async function baixarRelatorio(){
   const R = TEC.resultado; if (!R) return;
-  toast("Gerando o PDF…");
-  let box = null;
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto;padding:8px";
+  ov.innerHTML = '<p style="font-family:Arial;font-weight:700;margin:6px 0">Gerando o PDF… aguarde</p><div id="pdfbox"></div>';
+  document.body.appendChild(ov);
   try {
     await garantePdfLib();
     const urls = await embutirFotos(R.urls);
     const ruins = R.lista.filter(e => e.reparo);
-    box = document.createElement("div");
-    box.style.cssText = "position:fixed;left:-10000px;top:0;width:1000px;background:#fff;padding:12px;font-family:Arial,Helvetica,sans-serif;color:#111";
+    const box = ov.querySelector("#pdfbox");
+    box.style.cssText = "width:1000px;background:#fff;padding:12px;font-family:Arial,Helvetica,sans-serif;color:#111";
     box.innerHTML = folhaHTML({...R, urls}) + (ruins.length ? `<div style="margin-top:14px"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls})}</div>` : "");
-    document.body.appendChild(box);
+    await new Promise(r => setTimeout(r, 400));
+    const cv = await window.html2canvas(box, {scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false});
+    if (semConteudo(cv)) throw new Error("o PDF saiu em branco, tente de novo");
     const pdf = new window.jspdf.jsPDF({orientation: "landscape", unit: "mm", format: "a4"});
-    await pdf.html(box, {margin: [8, 8, 8, 8], autoPaging: "text", width: 281, windowWidth: 1000, html2canvas: {scale: 0.9, useCORS: true, backgroundColor: "#ffffff"}});
+    const W = 281, H = 194, pxMm = cv.width / W, pagPx = Math.floor(H * pxMm);
+    for (let y = 0, pg = 0; y < cv.height; y += pagPx, pg++) {
+      const h = Math.min(pagPx, cv.height - y);
+      const sl = document.createElement("canvas"); sl.width = cv.width; sl.height = h;
+      sl.getContext("2d").drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+      if (pg > 0) pdf.addPage("a4", "landscape");
+      pdf.addImage(sl.toDataURL("image/jpeg", 0.92), "JPEG", 8, 8, W, h / pxMm);
+    }
     const nome = `afericao-${S.filial || "filial"}-${R.dia}.pdf`;
     const arq = new File([pdf.output("blob")], nome, {type: "application/pdf"});
+    ov.remove();
     if (navigator.canShare && navigator.canShare({files: [arq]})) {
-      try { await navigator.share({files: [arq], title: nome}); toast("PDF pronto. Escolha Salvar em Arquivos ou Downloads."); return; }
+      try { await navigator.share({files: [arq], title: nome}); toast("PDF pronto. Guarde o papel impresso ou o arquivo."); return; }
       catch (e) { if (e && e.name === "AbortError") return; }
     }
     const url = URL.createObjectURL(arq);
     const a = document.createElement("a"); a.href = url; a.download = nome;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 8000);
-    toast("PDF baixado.");
-  } catch (e) { toast("Não consegui gerar o PDF: " + e.message); }
-  finally { if (box) box.remove(); }
+    toast("PDF baixado. Guarde o papel impresso ou o arquivo.");
+  } catch (e) { ov.remove(); toast("Não consegui gerar o PDF: " + e.message); }
+}
+function veederHTML(R){
+  const v = R.veeder || {}, a = v.antes || [], d = v.depois || [];
+  if (!a.length && !d.length) return "";
+  const im = p => `<img src="${(R.urls || {})[p] || ""}" alt="">`;
+  return `<div class="tanque"><b>Prints do Veeder-Root</b>${a.length ? `<p><b>Antes de descer o combustível:</b></p><div class="tgrid">${a.map(im).join("")}</div>` : ""}${d.length ? `<p><b>Depois de descer o combustível:</b></p><div class="tgrid">${d.map(im).join("")}</div>` : ""}</div>`;
 }
 /* folha no mesmo formato do RG-PST-0037 (tela e PDF usam este mesmo desenho) */
 const FOLHA_CSS = `.folha{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;overflow-x:auto}
@@ -562,6 +634,7 @@ function folhaHTML(R){
       ${resumoLitros(R.lista).map(g => `<tr><td>${esc(g.produto)}</td><td>${g.bicos}</td><td><b>${g.litros.toLocaleString("pt-BR")} L</b></td></tr>`).join("")}
       <tr class="tot"><td><b>TOTAL</b></td><td><b>${R.lista.length}</b></td><td><b>${R.lista.reduce((n, e) => n + litrosDe(e), 0).toLocaleString("pt-BR")} L</b></td></tr></table>
     <table class="rodape"><tr>${sig(ass.frentista, R.nome, "Frentista")}${sig(ass.lider, R.nomeLider, "Líder")}${sig(null, "", "Supervisor")}${sig(null, "", "Gestor")}</tr></table>
+    ${veederHTML(R)}
     ${tanque ? `<div class="tanque"><b>Prova de devolução ao tanque</b><div class="tgrid">${tanque}</div></div>` : ""}
   </div>`;
 }
@@ -578,7 +651,8 @@ function viewResultado(){
     : `<div class="destaque-ok"><h2>✅ NÃO PRECISA CHAMAR O TÉCNICO</h2><p>Todos os ${R.lista.length} bicos dentro da faixa normal.</p></div>`;
   return `${topo}<div class="card">${folhaHTML(R)}</div>
     ${ruins.length ? `<div class="card"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls: R.urls})}</div>` : ""}
-    <button class="btn" onclick="baixarRelatorio()">⬇️ Baixar arquivo (para anexar)</button>
+    <p class="meta" style="font-weight:700">📌 Este relatório fica salvo no sistema. Guarde o papel: baixe o PDF e imprima, ou salve o arquivo.</p>
+    <button class="btn" onclick="baixarRelatorio()">⬇️ Baixar PDF (para anexar)</button>
     <button class="btn sec" onclick="imprimeLaudo()">🖨️ Imprimir / salvar como PDF</button>
     <button class="btn sec" onclick="S.aba='relatorios';render()">📚 Ver relatórios gerais</button>
     <button class="btn sec" onclick="S.aba='afericao';render()">Nova aferição</button>`;
