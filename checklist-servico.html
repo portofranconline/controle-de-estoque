@@ -88,6 +88,8 @@ label.f{display:block;font-size:14px;color:var(--muted);margin-top:10px}
 .destaque-rodada{border:2px solid var(--brand);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .destaque-rodada .btn{margin:0;width:auto}
 .motivos{font-size:13px;margin-top:4px}
+.botoes-med{display:flex;flex-wrap:wrap;gap:8px}
+.botoes-med button{min-width:70px;padding:12px 8px;font-weight:800;font-size:16px}
 </style>
 </head>
 <body>
@@ -176,10 +178,11 @@ async function entrou(){
 /* ---------- dados: lista de serviços (sv_config) e marcações do dia (sv_marcacoes) ---------- */
 async function carregaDados(){
   try {
-    const c = await api("GET", "/rest/v1/sv_config?select=itens,agenda,bombas&filial=eq." + encodeURIComponent(S.filial));
+    const c = await api("GET", "/rest/v1/sv_config?select=itens,agenda,bombas,afericao&filial=eq." + encodeURIComponent(S.filial));
     S.itens = Array.isArray(c && c[0] && c[0].itens) ? c[0].itens : [];
     S.agenda = (c && c[0] && c[0].agenda) || {};
     S.bombas = normBombas(c && c[0] && c[0].bombas);
+    S.afericao = normAfericao(c && c[0] && c[0].afericao);
     await carregaDia();
     S.msg = "";
   } catch (e) { console.error(e); S.msg = e.status === 404 || /sv_/.test(e.message) ? "Falta rodar o SQL 12 (12-checklist-servico.sql) no Supabase." : "Não consegui ler os dados: " + e.message; }
