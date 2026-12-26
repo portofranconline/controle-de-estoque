@@ -496,19 +496,19 @@ function viewRelatorios(){
   const abertas = TEC.abertas || [];
   const blocoAberto = abertas.length ? `<div class="card"><h2>⏳ Aferições em aberto</h2>
     <p class="meta">Bicos já salvos, mas a aferição ainda não foi finalizada. Ela vira relatório ao tocar em Finalizar.</p>
-    ${abertas.map(a => `<div class="item" style="display:flex;align-items:center;gap:10px">${badgeData(a.dia)}<div class="nome"><b>${dataBr(a.dia)}</b> · Nº ${esc(String(a.rodada).slice(0, 6).toUpperCase())} · ${esc(a.nome || "")}
+    ${abertas.map(a => `<div class="item" role="button" onclick="continuaRodada('${a.rodada}')" style="display:flex;align-items:center;gap:10px;cursor:pointer">${badgeData(a.dia)}<div class="nome"><b>${dataBr(a.dia)}</b> · Nº ${esc(String(a.rodada).slice(0, 6).toUpperCase())} · ${esc(a.nome || "")}
       <div class="meta">${a.lista.map(e => "Bico " + pad(e.bico) + " (" + esc(e.bomba) + ")" + (e.reparo ? " ⚠️" : "")).join(" · ")}</div></div>
-      <button class="t" onclick="continuaRodada('${a.rodada}')">Continuar</button>
-      <button class="t" onclick="apagaRodada('${a.rodada}', true)">🗑️ Apagar</button></div>`).join("")}</div>` : "";
+      <button class="t" onclick="event.stopPropagation();continuaRodada('${a.rodada}')">Continuar</button>
+      <button class="t" onclick="event.stopPropagation();apagaRodada('${a.rodada}', true)">🗑️ Apagar</button></div>`).join("")}</div>` : "";
   if (!TEC.rels.length) return `${blocoAberto}<div class="card"><h2>📚 Relatórios gerais</h2><p class="meta">Nenhum relatório finalizado ainda. Ao finalizar uma aferição, ela aparece aqui.</p></div>`;
   const semanas = new Map();
   for (const x of TEC.rels) { const dom = domingoDa(x.f.dia); if (!semanas.has(dom)) semanas.set(dom, []); semanas.get(dom).push(x); }
   const ordem = [...semanas.keys()].sort().reverse();
   const bloco = x => { const f = x.f, ruins = f.lista.filter(e => e.reparo).length;
-    return `<div class="item" style="display:flex;align-items:center;gap:10px">${badgeData(f.dia)}<div class="nome"><b>${dataBr(f.dia)}</b> · Rodada ${esc(String(f.rodada).slice(0, 6).toUpperCase())}
+    return `<div class="item" role="button" onclick="abreRelatorio('${x.id}')" style="display:flex;align-items:center;gap:10px;cursor:pointer">${badgeData(f.dia)}<div class="nome"><b>${dataBr(f.dia)}</b> · Rodada ${esc(String(f.rodada).slice(0, 6).toUpperCase())}
       <div class="meta">${esc(f.nome_frentista)} · líder ${esc(f.nome_lider)} · ${f.lista.length} bicos · ${ruins ? "⚠️ " + ruins + " para manutenção" : "✅ tudo OK"}</div></div>
       <button class="t" onclick="abreRelatorio('${x.id}')">Abrir</button>
-      <button class="t" onclick="apagaRodada('${f.rodada}', false)">🗑️</button></div>`; };
+      <button class="t" onclick="event.stopPropagation();apagaRodada('${f.rodada}', false)">🗑️</button></div>`; };
   return `${blocoAberto}<div class="card"><h2>📚 Relatórios gerais</h2>
     <p class="meta">Aferições finalizadas, agrupadas por semana (começa no domingo).</p></div>
     ${ordem.map(dom => { const lista = semanas.get(dom).sort((a, b) => a.f.dia < b.f.dia ? 1 : -1);
