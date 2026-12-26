@@ -221,15 +221,23 @@ const PEND = {obs: [], vis: []};
 for (const c of VEEDER_COMB) { PEND[c + "I"] = []; PEND[c + "F"] = []; PEND["v" + c + "I"] = []; PEND["v" + c + "F"] = []; }
 const pk = (c, et) => c + (et === "antes" ? "I" : "F");
 function resetPend(){ for (const k in PEND) PEND[k] = []; }
-function pendAdd(k, f){ PEND[k].push(f); const el = document.getElementById("cnt_" + k); if (el) el.textContent = PEND[k].length + " nova(s) foto(s)"; }
+function pintaPend(k){
+  const el = document.getElementById("cnt_" + k); if (el) el.textContent = PEND[k].length ? PEND[k].length + " nova(s) foto(s)" : "nenhuma foto nova";
+  const th = document.getElementById("th_" + k); if (!th) return;
+  th.innerHTML = PEND[k].map((f, i) => `<div style="position:relative;width:84px;height:84px"><img src="${URL.createObjectURL(f)}" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1"><button onclick="pendTira('${k}', ${i})" style="position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-weight:800;cursor:pointer">✕</button></div>`).join("");
+}
+function pendTira(k, i){ PEND[k].splice(i, 1); pintaPend(k); }
+function pendAdd(k, f){ PEND[k].push(f); pintaPend(k); }
 function pendGaleria(k, input){ for (const f of input.files) pendAdd(k, f); input.value = ""; }
 function camPend(k){ abreCamera(f => pendAdd(k, f)); }
 function camVeeder(et, comb){ abreCamera(f => enviaVeederArquivos(et, comb, [f])); }
 function camAnexa(et, comb){ abreCamera(f => anexaVeederArquivos(et, comb, [f])); }
 function camGal(onGal, onCam){ return `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sec" style="margin:0;width:auto;padding:10px 14px" onclick="${onCam}">📸 Tirar foto</button>${botaoFoto("🖼️ Galeria", onGal, false)}</div>`; }
 function linhaPend(k, rot, salvas){
+  setTimeout(() => pintaPend(k), 0);
   return `<div style="padding:10px 0;border-top:1px solid #e2e8f0"><b>${rot}</b>
     <div class="meta" style="margin:2px 0 8px">${salvas ? "✅ " + salvas + " já salva(s) · " : ""}<span id="cnt_${k}">${PEND[k].length ? PEND[k].length + " nova(s) foto(s)" : "nenhuma foto nova"}</span></div>
+    <div id="th_${k}" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px"></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button class="btn sec" style="margin:0;width:auto;padding:10px 14px" onclick="camPend('${k}')">📸 Tirar foto</button>
       ${botaoFoto("🖼️ Galeria", `pendGaleria('${k}', this)`, false)}</div></div>`;
@@ -463,7 +471,7 @@ function viewFechar(){
       + linhaPend(pk(c, "depois"), "Final (terminou de descarregar)", cntVeeder(c, "depois"))).join("")}</div>
   <div class="card"><h2><span class="sec-num">3</span>Observação</h2>
     <p class="meta">Escreva o que aconteceu na aferição. Se não teve nada, deixe em branco. Se tiver algo para fotografar, anexe a foto.</p>
-    <textarea id="fObs" class="inp" rows="3" style="width:100%" placeholder="Ex.: bico 06 com vazamento na mangueira; técnico avisado">${esc(TEC.obsTxt || "")}</textarea>
+    <textarea id="fObs" class="inp" rows="3" style="width:100%" placeholder="Ex.: bico 06 com vazamento na mangueira; técnico avisado" oninput="TEC.obsTxt=this.value">${esc(TEC.obsTxt || "")}</textarea>
     ${linhaPend("obs", "Fotos da observação", 0)}</div>
   <button class="btn" onclick="salvaFechamento()">💾 Salvar relatório</button>
   <button class="btn sec" onclick="S.aba='afericao';render()">Voltar à aferição</button>`;
@@ -946,7 +954,11 @@ function viewTecnico(){
   garantirTec();
   if (TEC.visitaRel) return relatorioVisita();
   const V = visitaAtual();
-  const opts = S.bombas.flatMap((b, i) => bicosDe(b).map(n => `<option value="${i}|${n}">${esc(b.nome)} · Bico ${n} (${esc(prodBico(b))})</option>`)).join("");
+  const marcado = (b, n) => V.itens.some(x => x.bomba === b.nome && x.bico === n);
+  const grade = S.bombas.map((b, i) => `<div style="margin-top:8px"><b>${esc(b.nome)}</b>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:6px">
+      ${bicosDe(b).map(n => `<button class="btn ${marcado(b, n) ? "" : "sec"}" style="margin:0;${marcado(b, n) ? "background:#16a34a;color:#fff" : ""}" onclick="toggleBico(${i}, ${n})">${marcado(b, n) ? "✓ " : ""}Bico ${n}<br><small>${esc(prodBico(b))}</small></button>`).join("")}
+      </div></div>`).join("");
   const prints = VEEDER_COMB.map(c => `<h3 style="margin:12px 0 0;font-size:16px">⛽ ${NOME_COMB[c]}</h3>`
     + linhaPend("v" + c + "I", "Início (antes de descarregar)", 0)
     + linhaPend("v" + c + "F", "Final (terminou de descarregar)", 0)).join("");
@@ -954,10 +966,10 @@ function viewTecnico(){
     <p class="meta">Registre cada bico mexido e o que foi feito, com fotos, prints do Veeder-Root e a assinatura do técnico. Ao salvar, sai o relatório da visita, que fica guardado.</p>
     <label class="f">Data<input type="date" class="inp" value="${V.dia || S.dia}" oninput="TEC.visita.dia=this.value"></label>
     <label class="f">Técnico<input class="inp" placeholder="Nome do técnico" value="${esc(V.tec)}" oninput="TEC.visita.tec=this.value"></label>
-    <label class="f">Bico mexido<select id="mBomba" class="inp">${opts}</select></label>
-    <button class="btn sec" onclick="addVisita()">➕ Adicionar bico</button>
+    <label class="f">Bicos mexidos <span class="meta">(toque no bico para marcar; toque de novo para tirar)</span></label>
+    ${grade}
     ${V.itens.map((it, k) => `<div class="card"><b>${esc(it.bomba)} · Bico ${it.bico}</b>
-      <textarea class="inp" rows="3" placeholder="O que foi feito / trocado / mexido" oninput="TEC.visita.itens[${k}].servico=this.value">${esc(it.servico)}</textarea>
+      <label class="f">O que foi arrumado<textarea class="inp" rows="3" placeholder="Ex.: trocado o bloco, regulado o bico, apertado a mangueira" oninput="TEC.visita.itens[${k}].servico=this.value">${esc(it.servico)}</textarea></label>
       <button class="btn sec" onclick="remVisita(${k})">Remover</button></div>`).join("")}
     <label class="f">Observação geral<textarea class="inp" rows="3" placeholder="Observação da visita (se não teve nada, deixe em branco)" oninput="TEC.visita.obs=this.value">${esc(V.obs || "")}</textarea></label>
     <div class="card"><h2>📷 Fotos do que foi feito</h2>${linhaPend("vis", "Fotos (se tiver)", 0)}</div>
@@ -967,12 +979,11 @@ function viewTecnico(){
   <div class="card"><h2>Histórico de visitas</h2>
     ${TEC.man === null ? "<p class=\"meta\">Carregando…</p>" : TEC.man.length ? TEC.man.map(m => `<div class="reg"><b>${esc(m.dia)} ${esc(m.hora_br || "")}</b> · ${esc(m.tecnico)} · ${esc(m.bomba)}<div>${esc(m.servico)}</div></div>`).join("") : '<p class="meta">Nenhuma visita registrada.</p>'}</div>`;
 }
-function addVisita(){
-  const v = document.getElementById("mBomba").value.split("|"), b = S.bombas[parseInt(v[0], 10)], n = parseInt(v[1], 10);
-  if (!b) return;
-  const V = visitaAtual();
-  if (V.itens.some(x => x.bomba === b.nome && x.bico === n)) return toast("Este bico já está na visita.");
-  V.itens.push({bomba: b.nome, bico: n, servico: ""}); render();
+function toggleBico(i, n){
+  const b = S.bombas[i]; if (!b) return;
+  const V = visitaAtual(), k = V.itens.findIndex(x => x.bomba === b.nome && x.bico === n);
+  if (k >= 0) V.itens.splice(k, 1); else V.itens.push({bomba: b.nome, bico: n, servico: ""});
+  render();
 }
 function remVisita(k){ visitaAtual().itens.splice(k, 1); render(); }
 async function salvaManutencao(){
