@@ -380,6 +380,8 @@ async function finalizaRodada(){
     S.aba = "fechar"; render(); window.scrollTo(0, 0);
   } catch (e) { toast("Não consegui finalizar: " + e.message); }
 }
+/* líderes que podem assinar o relatório */
+const LIDERES = ["Luís Ricardo", "Kaliel Saraiva", "Ana Raissa"];
 function viewFechar(){
   if (!TEC.fech) return viewAferCarros();
   const F = TEC.fech;
@@ -391,7 +393,7 @@ function viewFechar(){
     <div class="ass-row">
       <div><label class="f">Frentista · DIESEL<input id="fNomeD" class="inp" value="${esc(LS.get(K.nome, ""))}"></label>${assinaturaBox("diesel", "Assinatura do frentista do diesel")}</div>
       <div><label class="f">Frentista · GASOLINA<input id="fNomeG" class="inp" value="${esc(LS.get(K.nome, ""))}"></label>${assinaturaBox("gasolina", "Assinatura do frentista da gasolina")}</div>
-      <div><label class="f">Líder<input id="fLider" class="inp" value="${esc(LS.get(LIDER_KEY, ""))}"></label>${assinaturaBox("lider", "Assinatura do líder")}</div>
+      <div><label class="f">Líder<select id="fLider" class="inp">${LIDERES.map(n => `<option value="${esc(n)}" ${n === LS.get(LIDER_KEY, "") ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>${assinaturaBox("lider", "Assinatura do líder")}</div>
     </div></div>
   <div class="card"><h2><span class="sec-num">2</span>Prova de devolução ao tanque</h2>
     <p class="meta">Opcional: anexe prints ou fotos do combustível devolvido ao tanque, se quiser.</p>
