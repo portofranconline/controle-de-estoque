@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f97316">
+<title>Checklist de serviço · Posto Aldo</title>
+<link rel="icon" href="logo-aldo.png">
+<!-- CHECKLIST DE SERVIÇO DIÁRIO. Entra com o login do Controle de Estoque. Grava só nas tabelas sv_* (SQL 12). Não altera estoque, metas nem os outros checklists. -->
+<style>
+:root{--ink:#1d2433;--muted:#6b7589;--line:#d9dee8;--bg:#f5f6f9;--card:#fff;--brand:#f97316;--ok:#16a34a;--bad:#dc2626;--okbg:#e7f8ee;--badbg:#fdecec}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:16px}
+.top{background:#111827;color:#fff;padding:14px 16px;border-bottom:3px solid var(--brand);display:flex;align-items:center;gap:10px}
+.top h1{margin:0;font-size:18px}.top p{margin:2px 0 0;font-size:12px;color:#cbd5e1}
+.top .sp{flex:1}
+.top a,.top button{color:#fff;background:#1f2937;border:0;border-radius:8px;padding:8px 11px;font-size:13px;text-decoration:none;cursor:pointer}
+.abas{display:flex;max-width:720px;margin:0 auto;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
+.abas button{flex:1;min-width:110px;border:0;background:none;padding:14px 6px;font-weight:700;font-size:15px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+.abas button.on{color:var(--ink);border-bottom-color:var(--brand)}
+.wrap{max-width:720px;margin:0 auto;padding:12px 12px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.card h2{margin:0 0 10px;font-size:17px}
+.meta{font-size:13px;color:var(--muted)}
+label.f{display:block;font-size:14px;color:var(--muted);margin-top:10px}
+.inp{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:17px;margin-top:4px;background:#fff;color:var(--ink)}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.seg button{flex:1;min-width:150px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:14px;font-weight:800;font-size:15px;cursor:pointer;color:var(--ink)}
+.seg button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.item:last-child{border-bottom:0}
+.nome{flex:1;font-size:17px;font-weight:700;min-width:120px}
+.thumb{width:64px;height:64px;flex:none;border-radius:12px;background:#eef1f6;display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb.big{width:120px;height:120px;font-size:44px}
+.t{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 10px;font-weight:800;font-size:15px;cursor:pointer;color:var(--ink);min-width:96px}
+.t.p{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.t.f{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.resumo{font-weight:800;margin:12px 0 4px;font-size:16px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:16px;font-weight:800;font-size:17px;cursor:pointer;margin-top:10px;color:#fff;background:var(--ok)}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line);font-size:15px;padding:13px}
+.btn.bad{background:var(--bad)}
+.btn.sm{display:inline-block;width:auto;padding:9px 12px;font-size:14px;margin:0;background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.sig{width:100%;height:180px;border:2px dashed var(--line);border-radius:12px;background:#fff;touch-action:none;margin-top:6px}
+.reg{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.reg:last-child{border-bottom:0}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.pen{background:var(--badbg);color:var(--bad)}
+.alerta{background:var(--bad);color:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px rgba(220,38,38,.25)}
+.alerta b{font-size:18px}
+.alerta small{display:block;margin-top:6px;opacity:.9}
+.msg{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:12px;font-size:15px;margin-top:10px;display:none}
+.msg.on{display:block}
+.edit{background:#f8fafc;border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:8px;width:100%}
+.auto{font-size:13px;color:var(--ok);font-weight:700;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:14px 18px;border-radius:12px;font-weight:700;z-index:9;max-width:92%}
+/* rolagem em animação, igual ao estoque */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .55s cubic-bezier(.2,.8,.2,1),transform .55s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+</style>
+</head>
+<body>
+<div class="top"><div><h1>✅ Checklist de serviço</h1><p id="sub">Posto Aldo</p></div><span class="sp"></span><span id="acoes"></span></div>
+<div class="abas" id="abas" style="display:none">
+  <button data-aba="checklist" onclick="mudaAba('checklist')">✅ Checklist do dia</button>
+  <button data-aba="servicos" onclick="mudaAba('servicos')">⚙️ Serviços</button>
+</div>
+<div class="wrap" id="app"><p class="meta" style="padding:20px">Carregando…</p></div>
+<script src="supabase-config.js"></script>
+<script>
+const C = window.ESTOQUE_SUPABASE || {}, AUTH = {url: String(C.url || "").replace(/\/$/, ""), key: C.anonKey || ""};
+/* mesmas chaves do Conferência de ferramentas: quem entrou lá não precisa entrar de novo */
+const K = {sess: "estoque.ch.sessao", fil: "estoque.ch.filial", user: "estoque.ch.login", nome: "estoque.sv.nome"};
+const LS = {get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
+const hojeISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const S = {sess: null, perfil: null, filial: "", itens: [], marc: [], dia: hojeISO(), aba: "checklist", msg: ""};
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const agora = () => new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const uuid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
+function toast(t){ const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+
+/* ---------- conexão com o banco (igual às outras telas) ---------- */
+async function token(){
+  const s = S.sess; if (!s) return null;
+  if (s.exp - 60000 > Date.now()) return s.access;
+  if (!s.refresh) return null;
+  try { guarda(await api("POST", "/auth/v1/token?grant_type=refresh_token", {refresh_token: s.refresh}, {token: false})); return S.sess.access; }
+  catch (e) { S.sess = null; LS.del(K.sess); return null; }
+}
+async function api(m, path, body, o = {}){
+  const h = {apikey: AUTH.key, Accept: "application/json"};
+  if (body !== undefined) h["Content-Type"] = "application/json";
+  if (o.prefer) h.Prefer = o.prefer;
+  if (o.token !== false) { const t = await token(); if (t) h.Authorization = "Bearer " + t; }
+  const r = await fetch(AUTH.url + path, {method: m, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store"});
+  const tx = await r.text(); let j = null; try { j = tx ? JSON.parse(tx) : null; } catch (e) {}
+  if (!r.ok) { const e = new Error((j && (j.message || j.msg || j.error_description || j.error)) || ("HTTP " + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+const rpc = (fn, b, o) => api("POST", "/rest/v1/rpc/" + fn, b || {}, o);
+function guarda(j){ S.sess = {access: j.access_token, refresh: j.refresh_token, exp: Date.now() + Number(j.expires_in || 3600) * 1000}; LS.set(K.sess, S.sess); }
+async function carregaPerfil(){ const p = await rpc("meu_perfil"); if (!p || !p.filial) return false; S.perfil = p; S.filial = p.filial; LS.set(K.fil, p.filial); return true; }
+async function start(){
+  if (!AUTH.url || !AUTH.key) return telaLogin("Sem conexão com o banco. Confira o arquivo supabase-config.js.");
+  S.sess = LS.get(K.sess, null);
+  if (S.sess) { try { if (await token() && await carregaPerfil()) return entrou(); } catch (e) { console.error(e); } }
+  S.sess = null; telaLogin();
+}
+function telaLogin(erro){
+  document.getElementById("acoes").innerHTML = ""; document.getElementById("sub").textContent = "Posto Aldo · entrar"; document.getElementById("abas").style.display = "none";
+  document.getElementById("app").innerHTML = `<div class="card" style="max-width:440px;margin:12px auto"><h2>Entrar</h2><p class="meta">Use o mesmo código da filial, login e senha do Controle de Estoque.</p>
+    <label class="f">Código da filial<input id="lFil" class="inp" inputmode="numeric" value="${esc(LS.get(K.fil, ""))}"></label>
+    <label class="f">Login<input id="lUser" class="inp" autocapitalize="none" autocomplete="username" value="${esc(LS.get(K.user, ""))}"></label>
+    <label class="f">Senha<input id="lSenha" class="inp" type="password" autocomplete="current-password"></label>
+    ${erro ? `<div class="msg on">${esc(erro)}</div>` : ""}
+    <button class="btn" id="btEntrar">Entrar</button></div>`;
+  document.getElementById("btEntrar").onclick = entrar;
+  document.getElementById("lSenha").onkeydown = e => { if (e.key === "Enter") entrar(); };
+}
+async function entrar(){
+  const f = document.getElementById("lFil").value.trim(), u = document.getElementById("lUser").value.trim(), p = document.getElementById("lSenha").value, b = document.getElementById("btEntrar");
+  if (!f || !u || !p) return toast("Preencha filial, login e senha.");
+  b.disabled = true;
+  try {
+    const email = u.includes("@") ? u.toLowerCase() : await rpc("email_para_entrar", {p_filial: f, p_login: u}, {token: false});
+    S.sess = null; guarda(await api("POST", "/auth/v1/token?grant_type=password", {email, password: p}, {token: false}));
+    if (!(await carregaPerfil())) throw new Error("Este login não tem acesso a esta filial.");
+    LS.set(K.user, u); LS.set(K.fil, f); entrou();
+  } catch (e) { S.sess = null; LS.del(K.sess); telaLogin(e.status === 400 || /invalid/i.test(e.message) ? "Login ou senha incorretos." : e.message); }
+}
+function sair(){ S.sess = null; LS.del(K.sess); location.reload(); }
+
+async function entrou(){
+  document.getElementById("sub").textContent = "Posto Aldo" + (S.perfil.nome_filial ? " · " + S.perfil.nome_filial : "");
+  document.getElementById("acoes").innerHTML = `<a href="index.html">📦 Estoque</a> <button onclick="sair()">🚪</button>`;
+  document.getElementById("abas").style.display = "flex";
+  await carregaDados(); render();
+}
+
+/* ---------- dados: lista de serviços (sv_config) e marcações do dia (sv_marcacoes) ---------- */
+async function carregaDados(){
+  try {
+    const c = await api("GET", "/rest/v1/sv_config?select=itens&filial=eq." + encodeURIComponent(S.filial));
+    S.itens = Array.isArray(c && c[0] && c[0].itens) ? c[0].itens : [];
+    await carregaDia();
+    S.msg = "";
+  } catch (e) { console.error(e); S.msg = e.status === 404 || /sv_/.test(e.message) ? "Falta rodar o SQL 12 (12-checklist-servico.sql) no Supabase." : "Não consegui ler os dados: " + e.message; }
+}
+async function carregaDia(){
+  S.marc = await api("GET", "/rest/v1/sv_marcacoes?select=*&filial=eq." + encodeURIComponent(S.filial) + "&dia=eq." + S.dia + "&order=criado_em.asc") || [];
+}
+/* estado atual de um serviço no dia = a última marcação dele */
+function estado(id){ let ult = null; S.marc.forEach(m => { if (m.item_id === id) ult = m; }); return ult; }
+function ativos(){ return S.itens.filter(i => i.ativo); }
+
+async function marca(id){
+  const nome = (document.getElementById("nomeQuem").value || "").trim();
+  if (!nome) return toast("Digite quem está fazendo antes de marcar.");
+  LS.set(K.nome, nome);
+  const ult = estado(id), feito = !(ult && ult.acao === "feito");
+  try {
+    await api("POST", "/rest/v1/sv_marcacoes", {id: uuid(), filial: S.filial, dia: S.dia, item_id: id, acao: feito ? "feito" : "desfeito", nome, hora_br: agora()}, {prefer: "return=minimal"});
+    await carregaDia(); render();
+  } catch (e) { toast("Não foi possível marcar: " + e.message); }
+}
+async function mudaDia(v){
+  if (!v) return;
+  S.dia = v;
+  try { await carregaDia(); } catch (e) { toast("Não consegui abrir este dia: " + e.message); }
+  render();
+}
+async function salvaServicos(){
+  const linhas = [...new Set(document.getElementById("txtServicos").value.split("\n").map(s => s.trim()).filter(Boolean))];
+  const antigos = S.itens, novos = linhas.map(t => {
+    const a = antigos.find(i => i.texto === t && i.ativo) || antigos.find(i => i.texto === t);
+    return a ? {id: a.id, texto: t, ativo: true} : {id: uid(), texto: t, ativo: true};
+  });
+  /* serviço tirado da lista só é desativado: o histórico continua */
+  antigos.filter(a => !novos.some(n => n.id === a.id)).forEach(a => novos.push({id: a.id, texto: a.texto, ativo: false}));
+  try {
+    await api("POST", "/rest/v1/sv_config?on_conflict=filial", {filial: S.filial, itens: novos, atualizado_em: new Date().toISOString()}, {prefer: "resolution=merge-duplicates,return=minimal"});
+    S.itens = novos; S.msg = "✅ Lista salva. Ela aparece no checklist de hoje."; S.aba = "checklist"; render();
+  } catch (e) { toast("Não foi possível salvar: " + e.message); }
+}
+
+/* ---------- telas ---------- */
+function viewChecklist(){
+  const lista = ativos(), feitos = lista.filter(i => { const u = estado(i.id); return u && u.acao === "feito"; }).length;
+  const pct = lista.length ? Math.round(feitos / lista.length * 100) : 0;
+  return `<div class="card"><h2>Dia e responsável</h2>
+    <label class="f">Dia<input type="date" class="inp" value="${S.dia}" onchange="mudaDia(this.value)"></label>
+    <label class="f">Quem está fazendo<input id="nomeQuem" class="inp" value="${esc(LS.get(K.nome, ""))}" placeholder="Seu nome"></label>
+    <div class="resumo">${feitos} de ${lista.length} feitos · ${pct}%</div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    ${lista.length ? "" : `<p class="meta">Nenhum serviço cadastrado ainda. Vá em ⚙️ Serviços e monte a lista.</p>`}
+  </div>
+  <div class="card">
+    ${lista.map(i => { const u = estado(i.id), ok = u && u.acao === "feito";
+      return `<div class="item"><div class="nome" style="${ok ? "text-decoration:line-through;color:var(--muted)" : ""}">${esc(i.texto)}${ok ? `<div class="meta">✅ ${esc(u.nome)} · ${esc(u.hora_br || "")}</div>` : ""}</div>
+      <button class="t ${ok ? "p" : ""}" onclick="marca('${i.id}')">${ok ? "✅ Feito" : "Marcar feito"}</button></div>`; }).join("")}
+  </div>`;
+}
+function viewServicos(){
+  const texto = ativos().map(i => i.texto).join("\n");
+  return `<div class="card"><h2>Lista de serviços</h2>
+    <p class="meta">Um serviço por linha. Esta lista aparece todo dia no checklist. Para tirar um serviço, apague a linha: ele sai da lista e o histórico continua.</p>
+    <textarea id="txtServicos" class="inp" rows="14">${esc(texto)}</textarea>
+    <button class="btn" onclick="salvaServicos()">💾 Salvar lista</button></div>`;
+}
+function mudaAba(a){ S.aba = a; S.msg = ""; render(); window.scrollTo(0, 0); }
+function render(){
+  document.querySelectorAll("#abas button").forEach(b => b.classList.toggle("on", b.dataset.aba === S.aba));
+  const corpo = S.aba === "servicos" ? viewServicos() : viewChecklist();
+  document.getElementById("app").innerHTML = (S.msg ? `<div class="msg on">${esc(S.msg)}</div>` : "") + corpo;
+  S.msg = "";
+  animaCartoes();
+}
+/* cartões entram suavemente ao aparecer (igual aos outros sites) */
+let ioRv = null;
+function animaCartoes(){
+  const els = [...document.querySelectorAll(".card,.item")].filter(e => !e.classList.contains("rv"));
+  if (!els.length) return;
+  if (!("IntersectionObserver" in window)) return els.forEach(e => e.classList.add("rv", "in"));
+  ioRv = ioRv || new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); ioRv.unobserve(en.target); } }), {threshold: .1, rootMargin: "0px 0px -4% 0px"});
+  els.forEach((e, i) => { e.classList.add("rv"); e.style.transitionDelay = (i % 5) * 70 + "ms"; ioRv.observe(e); });
+}
+start();
+</script>
+</body>
+</html>
