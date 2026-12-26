@@ -136,7 +136,6 @@ label.f{display:block;font-size:14px;color:var(--muted);margin-top:10px}
 <body>
 <div class="top"><div><h1>✅ Checklist de serviço</h1><p id="sub">Posto Aldo</p></div><span class="sp"></span><span id="acoes"></span></div>
 <div class="abas" id="abas" style="display:none">
-  <button data-aba="checklist" onclick="mudaAba('checklist')">✅ Checklist do dia</button>
   <button data-aba="afericao" onclick="mudaAba('afericao')">📏 Aferição</button>
   <button data-aba="papel" onclick="mudaAba('papel')">🔧 Papel filtrante</button>
   <button data-aba="tecnico" onclick="mudaAba('tecnico')">🛠️ Técnico</button>
@@ -153,7 +152,7 @@ const C = window.ESTOQUE_SUPABASE || {}, AUTH = {url: String(C.url || "").replac
 const K = {sess: "estoque.ch.sessao", fil: "estoque.ch.filial", user: "estoque.ch.login", nome: "estoque.sv.nome"};
 const LS = {get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
 const hojeISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-const S = {sess: null, perfil: null, filial: "", itens: [], marc: [], dia: hojeISO(), aba: "checklist", msg: "", agenda: {}, bombas: []};
+const S = {sess: null, perfil: null, filial: "", itens: [], marc: [], dia: hojeISO(), aba: "afericao", msg: "", agenda: {}, bombas: []};
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const agora = () => new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
