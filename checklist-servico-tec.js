@@ -217,8 +217,8 @@ function abreCamera(cb){
   liga();
 }
 /* fotos do fechamento ficam guardadas até salvar: chave = combustível (d/g) + início/final (I/F) */
-const PEND = {obs: []};
-for (const c of VEEDER_COMB) { PEND[c + "I"] = []; PEND[c + "F"] = []; }
+const PEND = {obs: [], vis: []};
+for (const c of VEEDER_COMB) { PEND[c + "I"] = []; PEND[c + "F"] = []; PEND["v" + c + "I"] = []; PEND["v" + c + "F"] = []; }
 const pk = (c, et) => c + (et === "antes" ? "I" : "F");
 function resetPend(){ for (const k in PEND) PEND[k] = []; }
 function pendAdd(k, f){ PEND[k].push(f); const el = document.getElementById("cnt_" + k); if (el) el.textContent = PEND[k].length + " nova(s) foto(s)"; }
@@ -645,8 +645,8 @@ function semConteudo(cv){
   return true;
 }
 /* PDF A4 deitado: a folha é desenhada numa tela visível (sobreposição), vira imagem e é dividida em páginas */
-async function baixarRelatorio(){
-  const R = TEC.resultado; if (!R) return;
+async function baixarRelatorio(kind){
+  const R = kind === "visita" ? TEC.visitaRel : TEC.resultado; if (!R) return;
   const ov = document.createElement("div");
   ov.style.cssText = "position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto;padding:8px";
   ov.innerHTML = '<p style="font-family:Arial;font-weight:700;margin:6px 0">Gerando o PDF… aguarde</p><div id="pdfbox"></div>';
@@ -654,10 +654,10 @@ async function baixarRelatorio(){
   try {
     await garantePdfLib();
     const urls = await embutirFotos(R.urls);
-    const ruins = R.lista.filter(e => e.reparo);
+    const ruins = kind === "visita" ? [] : R.lista.filter(e => e.reparo);
     const box = ov.querySelector("#pdfbox");
     box.style.cssText = "width:1000px;background:#fff;padding:12px;font-family:Arial,Helvetica,sans-serif;color:#111";
-    box.innerHTML = folhaHTML({...R, urls}) + (ruins.length ? `<div style="margin-top:14px"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls})}</div>` : "");
+    box.innerHTML = kind === "visita" ? visitaHTML({...R, urls}) : folhaHTML({...R, urls}) + (ruins.length ? `<div style="margin-top:14px"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls})}</div>` : "");
     await new Promise(r => setTimeout(r, 400));
     const cv = await window.html2canvas(box, {scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false});
     if (semConteudo(cv)) throw new Error("o PDF saiu em branco, tente de novo");
@@ -670,7 +670,7 @@ async function baixarRelatorio(){
       if (pg > 0) pdf.addPage("a4", "landscape");
       pdf.addImage(sl.toDataURL("image/jpeg", 0.92), "JPEG", 8, 8, W, h / pxMm);
     }
-    const nome = `afericao-${S.filial || "filial"}-${R.dia}.pdf`;
+    const nome = kind === "visita" ? `visita-tecnico-${S.filial || "filial"}-${R.dia}.pdf` : `afericao-${S.filial || "filial"}-${R.dia}.pdf`;
     const arq = new File([pdf.output("blob")], nome, {type: "application/pdf"});
     ov.remove();
     if (navigator.canShare && navigator.canShare({files: [arq]})) {
@@ -940,15 +940,18 @@ async function salvaBombas(){
   catch (e) { toast("Não foi possível salvar: " + e.message); }
 }
 
-/* ---------- visitas do técnico ---------- */
-function visitaAtual(){ if (!TEC.visita) TEC.visita = {dia: S.dia, tec: LS.get(K.nome, ""), itens: []}; return TEC.visita; }
+/* ---------- visitas do técnico (vira documento salvo: itens, observação, fotos, prints do Veeder-Root e assinatura) ---------- */
+function visitaAtual(){ if (!TEC.visita) TEC.visita = {dia: S.dia, tec: LS.get(K.nome, ""), itens: [], obs: ""}; return TEC.visita; }
 function viewTecnico(){
   garantirTec();
   if (TEC.visitaRel) return relatorioVisita();
   const V = visitaAtual();
   const opts = S.bombas.flatMap((b, i) => bicosDe(b).map(n => `<option value="${i}|${n}">${esc(b.nome)} · Bico ${n} (${esc(prodBico(b))})</option>`)).join("");
+  const prints = VEEDER_COMB.map(c => `<h3 style="margin:12px 0 0;font-size:16px">⛽ ${NOME_COMB[c]}</h3>`
+    + linhaPend("v" + c + "I", "Início (antes de descarregar)", 0)
+    + linhaPend("v" + c + "F", "Final (terminou de descarregar)", 0)).join("");
   return `<div class="card"><h2>🛠️ Registrar visita do técnico</h2>
-    <p class="meta">Adicione cada bico que foi mexido e descreva o que foi feito. Ao salvar, sai o relatório da visita.</p>
+    <p class="meta">Registre cada bico mexido e o que foi feito, com fotos, prints do Veeder-Root e a assinatura do técnico. Ao salvar, sai o relatório da visita, que fica guardado.</p>
     <label class="f">Data<input type="date" class="inp" value="${V.dia || S.dia}" oninput="TEC.visita.dia=this.value"></label>
     <label class="f">Técnico<input class="inp" placeholder="Nome do técnico" value="${esc(V.tec)}" oninput="TEC.visita.tec=this.value"></label>
     <label class="f">Bico mexido<select id="mBomba" class="inp">${opts}</select></label>
@@ -956,7 +959,10 @@ function viewTecnico(){
     ${V.itens.map((it, k) => `<div class="card"><b>${esc(it.bomba)} · Bico ${it.bico}</b>
       <textarea class="inp" rows="3" placeholder="O que foi feito / trocado / mexido" oninput="TEC.visita.itens[${k}].servico=this.value">${esc(it.servico)}</textarea>
       <button class="btn sec" onclick="remVisita(${k})">Remover</button></div>`).join("")}
-    <label class="f">Fotos (opcional)<input type="file" accept="image/*" multiple id="mFotos" class="inp"></label>
+    <label class="f">Observação geral<textarea class="inp" rows="3" placeholder="Observação da visita (se não teve nada, deixe em branco)" oninput="TEC.visita.obs=this.value">${esc(V.obs || "")}</textarea></label>
+    <div class="card"><h2>📷 Fotos do que foi feito</h2>${linhaPend("vis", "Fotos (se tiver)", 0)}</div>
+    <div class="card"><h2>🧾 Prints do Veeder-Root</h2><p class="meta">Início e final de cada combustível, se a visita mexeu no tanque.</p>${prints}</div>
+    <div class="card"><h2>✍️ Assinatura do técnico</h2>${assinaturaBox("tecnico", "Assinatura do técnico")}</div>
     <button class="btn" onclick="salvaManutencao()">💾 Salvar visita e gerar relatório</button></div>
   <div class="card"><h2>Histórico de visitas</h2>
     ${TEC.man === null ? "<p class=\"meta\">Carregando…</p>" : TEC.man.length ? TEC.man.map(m => `<div class="reg"><b>${esc(m.dia)} ${esc(m.hora_br || "")}</b> · ${esc(m.tecnico)} · ${esc(m.bomba)}<div>${esc(m.servico)}</div></div>`).join("") : '<p class="meta">Nenhuma visita registrada.</p>'}</div>`;
@@ -974,49 +980,59 @@ async function salvaManutencao(){
   if (!tec) return toast("Digite o nome do técnico.");
   if (!V.itens.length) return toast("Adicione pelo menos um bico mexido.");
   if (V.itens.some(x => !(x.servico || "").trim())) return toast("Descreva o que foi feito em cada bico.");
-  const fs = [...(document.getElementById("mFotos") ? document.getElementById("mFotos").files : [])];
+  if (!(TEC.form.ass || {}).tecnico) return toast("Falta a assinatura do técnico.");
   try {
-    const paths = []; for (const f of fs) paths.push(await enviaFoto(f, "manutencao"));
     const hora = agora();
-    const rows = V.itens.map(x => ({id: uuid(), filial: S.filial, dia, hora_br: hora, tecnico: tec, bomba: x.bomba + " · Bico " + x.bico, servico: x.servico.trim(), fotos: paths}));
+    const fotos = []; for (const f of PEND.vis) fotos.push(await enviaFoto(f, "manutencao"));
+    const veeder = {};
+    for (const c of VEEDER_COMB) {
+      veeder[c] = {antes: [], depois: []};
+      for (const f of PEND["v" + c + "I"]) veeder[c].antes.push(await enviaFoto(f, "veeder"));
+      for (const f of PEND["v" + c + "F"]) veeder[c].depois.push(await enviaFoto(f, "veeder"));
+    }
+    const assinatura = TEC.form.ass.tecnico, obs = (V.obs || "").trim();
+    const linhas = V.itens.map(x => ({bomba: x.bomba, bico: x.bico, servico: x.servico.trim()}));
+    const rows = V.itens.map(x => ({id: uuid(), filial: S.filial, dia, hora_br: hora, tecnico: tec, bomba: x.bomba + " · Bico " + x.bico, servico: x.servico.trim(), fotos}));
     await api("POST", "/rest/v1/sv_manutencoes", rows, {prefer: "return=minimal"});
-    const urls = {}; for (const p of paths) urls[p] = await urlFoto(p);
-    TEC.visitaRel = {dia, hora, tec, linhas: rows, urls};
-    TEC.visita = null; TEC.man = null;
+    const docId = uuid();
+    await api("POST", "/rest/v1/sv_afericoes", {id: docId, filial: S.filial, dia, nome: tec, obs: "visita do técnico", bombas: [{tipo: "visita", dia, hora, tecnico: tec, linhas, obs_geral: obs, fotos, veeder, assinatura}]}, {prefer: "return=minimal"});
+    const urls = {};
+    for (const p of [...fotos, ...VEEDER_COMB.flatMap(c => [...veeder[c].antes, ...veeder[c].depois])]) urls[p] = await urlFoto(p);
+    TEC.visitaRel = {id: docId, dia, hora, tec, linhas, obs, fotos, veeder, assinatura, urls};
+    TEC.visita = null; TEC.man = null; resetPend(); delete TEC.form.ass.tecnico;
     render(); window.scrollTo(0, 0);
   } catch (e) { toast("Não foi possível salvar: " + e.message); }
 }
 function relatorioVisita(){
-  const R = TEC.visitaRel, fotos = Object.values(R.urls);
   return `<div class="card"><h2>📋 Relatório da visita do técnico</h2>
-    <p><b>Data:</b> ${dataBr(R.dia)} · <b>Hora:</b> ${esc(R.hora)} · <b>Técnico:</b> ${esc(R.tec)}</p>
-    <div class="tbl-rel"><table class="tbl rel"><tr><td><b>Bomba / bico</b></td><td><b>O que foi feito</b></td></tr>
-      ${R.linhas.map(l => `<tr><td class="esq"><b>${esc(l.bomba)}</b></td><td class="esq">${esc(l.servico)}</td></tr>`).join("")}</table></div>
-    ${fotos.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${fotos.map(u => `<img src="${u}" alt="" style="width:150px;height:110px;object-fit:cover;border-radius:8px">`).join("")}</div>` : ""}
-    <button class="btn" onclick="imprimeVisita()">🖨️ Imprimir / baixar PDF</button>
+    <p class="meta">Documento salvo no sistema. Baixe o PDF para anexar e guardar.</p>
+    ${visitaHTML(TEC.visitaRel)}
+    <button class="btn" onclick="baixarRelatorio('visita')">⬇️ Baixar PDF (para anexar)</button>
     <button class="btn sec" onclick="novaVisita()">➕ Nova visita</button></div>`;
 }
 function novaVisita(){ TEC.visitaRel = null; TEC.visita = null; render(); }
-function imprimeVisita(){
-  const R = TEC.visitaRel; if (!R) return;
-  const w = window.open("", "_blank");
-  if (!w) return toast("O navegador bloqueou a janela. Permita pop-ups para baixar o PDF.");
-  const logo = new URL("logo-aldo.png", location.href).href;
-  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório da visita ${esc(R.dia)}</title>
-    <style>@page{size:A4;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;color:#1f2937;font-size:12px}
-    .cab{display:flex;align-items:center;justify-content:space-between;border-bottom:4px solid #dc2626;padding-bottom:10px}.cab img{height:70px}
-    .cab h1{margin:0;font-size:20px;text-align:right}.cab p{margin:2px 0;color:#555;text-align:right}
-    .info{margin:12px 0;background:#f3f4f6;border-radius:6px;padding:8px}
-    table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border-bottom:1px solid #e5e7eb;padding:6px;text-align:left;vertical-align:top}th{background:#111827;color:#fff}
-    .fotos{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.fotos img{width:170px;height:125px;object-fit:cover;border-radius:4px}
-    .assin{margin-top:40px;display:flex;gap:40px}.assin div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center}</style></head><body>
-    <div class="cab"><img src="${logo}" alt="Posto Aldo"><div><h1>Relatório da visita do técnico</h1><p>Posto Aldo · Porto Franco</p></div></div>
-    <div class="info"><b>Data:</b> ${dataBr(R.dia)} · <b>Hora:</b> ${esc(R.hora)} · <b>Técnico:</b> ${esc(R.tec)}</div>
-    <table><tr><th>Bomba / bico</th><th>O que foi feito</th></tr>${R.linhas.map(l => `<tr><td><b>${esc(l.bomba)}</b></td><td>${esc(l.servico)}</td></tr>`).join("")}</table>
-    ${Object.values(R.urls).length ? `<div class="fotos">${Object.values(R.urls).map(u => `<img src="${u}" alt="">`).join("")}</div>` : ""}
-    <div class="assin"><div>${esc(R.tec)}<br>Técnico</div><div>Responsável do posto</div></div>
-    </body></html>`);
-  w.document.close(); setTimeout(() => w.print(), 700);
+/* documento da visita: mesmo cabeçalho e layout do relatório da aferição */
+function visitaHTML(R){
+  const im = p => `<img src="${(R.urls || {})[p] || ""}" alt="">`;
+  const filial = (S.perfil || {}).nome_filial || "";
+  const v = R.veeder || {};
+  const blocos = VEEDER_COMB.map(c => {
+    const a = (v[c] || {}).antes || [], d = (v[c] || {}).depois || [];
+    if (!a.length && !d.length) return "";
+    return `<p><b>${NOME_COMB[c]}</b></p>${a.length ? `<p>Início (antes de descarregar):</p><div class="tgrid">${a.map(im).join("")}</div>` : ""}${d.length ? `<p>Final (terminou de descarregar):</p><div class="tgrid">${d.map(im).join("")}</div>` : ""}`;
+  }).join("");
+  const sig = (img, nome, rot) => `<td><div class="sigbox">${img ? `<img class="ass-f" src="${img}" alt="">` : ""}</div><span>${rot}${nome ? "<br><b>" + esc(nome) + "</b>" : ""}</span></td>`;
+  return `<style>${FOLHA_CSS}</style><div class="folha">
+    <table class="cab"><tr>
+      <td style="width:18%"><img src="logo-aldo.png" alt="Posto Aldo"></td>
+      <td class="tit">RELATÓRIO DA VISITA DO TÉCNICO<span>Posto Aldo · ${esc(filial)}</span></td>
+      <td class="cod">VISITA TÉCNICA<span>Nº ${esc(String(R.id || "").slice(0, 6).toUpperCase())}</span></td></tr></table>
+    <div class="info"><span><b>UNIDADE:</b> ${esc(filial)}</span><span><b>CÓDIGO DA FILIAL:</b> ${esc(S.filial || "")}</span><span><b>DATA DA VISITA:</b> ${dataBr(R.dia)}</span><span><b>HORA:</b> ${esc(R.hora || "")}</span><span><b>TÉCNICO:</b> ${esc(R.tec || "")}</span></div>
+    <table class="grade"><tr><th>BOMBA / BICO</th><th>O QUE FOI FEITO</th></tr>${R.linhas.map(l => `<tr><td class="bico">${esc(l.bomba)} · Bico ${pad(l.bico)}</td><td style="text-align:left">${esc(l.servico)}</td></tr>`).join("")}</table>
+    <div class="tanque"><b>Observação geral</b><p>${R.obs ? esc(R.obs) : "nenhuma"}</p>${(R.fotos || []).length ? `<div class="tgrid">${R.fotos.map(im).join("")}</div>` : ""}</div>
+    ${blocos ? `<div class="tanque"><b>Prints do Veeder-Root</b>${blocos}</div>` : ""}
+    <table class="rodape"><tr>${sig(R.assinatura, R.tec, "Técnico")}${sig(null, "", "Responsável do posto")}</tr></table>
+  </div>`;
 }
 
 /* ---------- avisos de reparo para a administração (só admin vê; atualiza a cada 30 s sem redesenhar a tela) ---------- */
