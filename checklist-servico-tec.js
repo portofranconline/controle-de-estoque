@@ -19,22 +19,26 @@ function normAfericao(x){
 const AF = () => S.afericao || DEFAULT_AFERICAO;
 const fmt = v => (v > 0 ? "+" : "") + v;
 
-/* bombas 11 a 20: 11, 13, 15, 17 e 19 são S500; as demais S10. Cada bomba tem 2 bicos (ajustável em Papel filtrante) */
-/* pista diesel: cada número é um bico (11 a 20). Ímpar = S500, par = S10 (ajustável) */
-const PRODUTOS = ["S500", "S10"];
+/* bicos 11 a 20: ímpares S500, pares S10; 05 e 06 S10; 02, 04, 07, 10, 21 a 24 gasolina comum. Um bico por número. */
+/* bicos: pista diesel 11 a 20; diesel S10 05 e 06; gasolina comum 02, 04, 07, 10, 21, 22, 23, 24 */
+const PRODUTOS = ["S500", "S10", "Gasolina Comum"];
+const GASOLINA = "Gasolina Comum";
 const numBomba = b => parseInt(String(b.nome).replace(/\D/g, ""), 10);
-const ehDiesel = nome => /^Bomba (1[1-9]|20)$/.test(nome);
-const prodPadrao = n => (n % 2 ? "S500" : "S10");
-const temFoto = b => { const n = numBomba(b); return n >= 11 && n <= 20; };
-const fotoBomba = b => "bombas/fotos/p" + numBomba(b) + ".webp";
-function bombasPadrao(){ return [11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(n => ({nome: "Bomba " + n, produto: prodPadrao(n), bicos: 1})); }
+const NUMS_PADRAO = [2, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
+const temFoto = b => NUMS_PADRAO.includes(numBomba(b));
+const fotoBomba = b => "bombas/fotos/p" + String(numBomba(b)).padStart(2, "0") + ".webp";
+const prodPadrao = n => (n >= 11 && n <= 20) ? (n % 2 ? "S500" : "S10") : ([5, 6].includes(n) ? "S10" : GASOLINA);
+const bombaPadrao = n => ({nome: "Bomba " + String(n).padStart(2, "0"), produto: prodPadrao(n), bicos: 1});
+function bombasPadrao(){ return NUMS_PADRAO.map(bombaPadrao); }
 function normBombas(lista){
   if (!Array.isArray(lista) || !lista.length) return bombasPadrao();
-  return lista.map(x => {
+  const out = lista.map(x => {
     if (typeof x === "string") return {nome: x, produto: "", bicos: 1};
-    if (ehDiesel(x.nome)) return {nome: x.nome, produto: PRODUTOS.includes(x.produto) ? x.produto : prodPadrao(parseInt(String(x.nome).replace(/\D/g, ""), 10)), bicos: 1};
+    if (NUMS_PADRAO.includes(numBomba(x))) return {nome: x.nome, produto: PRODUTOS.includes(x.produto) ? x.produto : prodPadrao(numBomba(x)), bicos: 1};
     return {nome: x.nome, produto: x.produto || "", bicos: x.bicos || 2};
   });
+  NUMS_PADRAO.forEach(n => { if (!out.some(b => numBomba(b) === n)) out.push(bombaPadrao(n)); });
+  return out.sort((a, b) => numBomba(a) - numBomba(b));
 }
 const prodBico = b => b.produto || "";
 const bicosDe = b => temFoto(b) ? [numBomba(b)] : Array.from({length: b.bicos || 2}, (_, i) => i + 1);
@@ -94,10 +98,13 @@ function abreAfericao(){ TEC.pump = null; S.aba = "afericao"; render(); window.s
 function viewAferCarros(){
   garantirTec();
   const aberta = LS.get(RODADA_KEY, null);
+  const tile = b => { const id = bicosDe(b)[0], ab = reparoAberto(b.nome, id);
+    return `<button class="bomba-btn ${ab ? "alerta" : ""}" onclick="abreBico(${S.bombas.indexOf(b)}, ${id})"><b>Bico ${pad(numBomba(b))}</b><span>${esc(prodBico(b))}</span>${ab ? "<em>⚠️ reparo</em>" : ""}</button>`; };
+  const grupo = (titulo, lista) => lista.length ? `<h3 class="grp">${titulo}</h3><div class="grade-bombas">${lista.map(tile).join("")}</div>` : "";
   return `${aberta ? `<div class="card destaque-rodada"><b>Aferição em andamento</b> · ${TEC.rodN} bico(s) salvo(s)<button class="btn" onclick="finalizaRodada()">✅ Finalizar aferição</button></div>` : ""}
   <div class="card"><h2>📏 Aferição dos bicos</h2><p class="meta">Toque no bico. Rápida e lenta são obrigatórias; a 3ª só se precisar. O sistema diz na hora se precisa de manutenção.</p>
-    <div class="grade-bombas">${S.bombas.map((b, i) => { const id = bicosDe(b)[0], ab = reparoAberto(b.nome, id);
-      return `<button class="bomba-btn ${ab ? "alerta" : ""}" onclick="abreBico(${i}, ${id})"><b>Bico ${numBomba(b)}</b><span>${esc(prodBico(b))}</span>${ab ? "<em>⚠️ reparo</em>" : ""}</button>`; }).join("")}</div></div>`;
+    ${grupo("⛽ Pista diesel", S.bombas.filter(b => b.produto !== GASOLINA))}
+    ${grupo("⛽ Pista gasolina", S.bombas.filter(b => b.produto === GASOLINA))}</div>`;
 }
 function abreBico(i, n){ TEC.pump = i; TEC.bico = n; TEC.rot = 1; TEC.form = {itens: {}, med: {}, rep: null, fotos: [], obs: ""}; S.aba = "bico"; render(); window.scrollTo(0, 0); }
 function abreBomba(i){ abreBico(i, bicosDe(S.bombas[i])[0]); }
@@ -158,24 +165,25 @@ function bannerBico(f){
 function viewBico(){
   const b = S.bombas[TEC.pump]; if (!b) return viewAferCarros();
   const f = TEC.form, A = AF();
+  const situa = (m, v) => v === undefined ? "" : (m.aceitos.includes(v) ? `<p class="ok"><b>✅ ${fmt(v)} · dentro do padrão</b></p>` : `<p class="v"><b>⚠️ ${fmt(v)} · ${sentidoMed({valor: v, aceitos: m.aceitos})}</b></p>`);
   const cartoes = A.medidas.map((m, k) => `<div class="card"><h2>${esc(m.nome)} · ${k === 0 ? "1ª aferição" : "2ª aferição"}</h2>
-      <p class="meta">Correto: ${m.aceitos.map(fmt).join(", ")}. Outro valor deixa o bico fora.</p>
+      <p class="meta">Correto: ${m.aceitos.map(fmt).join(", ")}. Outro valor deixa o bico fora.</p>${situa(m, f.med[k])}
       <div class="botoes-med">${m.valores.map(v => `<button class="${f.med[k] === v ? (m.aceitos.includes(v) ? "on ok" : "on nok") : ""}" onclick="escolheMedida(${k}, ${v})">${fmt(v)}</button>`).join("")}</div></div>`).join("");
   const repK = f.rep ? A.medidas[f.rep.k] : null;
   const rep = `<div class="card"><h2>3ª aferição (só se precisar)</h2>
       <div class="seg">${A.medidas.map((m, k) => `<button class="${f.rep && f.rep.k === k ? "on" : ""}" onclick="escolheRep(${k})">Repetir ${esc(m.nome.split(" - ")[0].toLowerCase())}</button>`).join("")}${f.rep ? `<button onclick="semRep()">Não repetir</button>` : ""}</div>
-      ${repK ? `<div class="botoes-med">${repK.valores.map(v => `<button class="${f.rep.v === v ? (repK.aceitos.includes(v) ? "on ok" : "on nok") : ""}" onclick="escolheRepValor(${v})">${fmt(v)}</button>`).join("")}</div>` : ""}</div>`;
+      ${repK ? situa(repK, f.rep.v) : ""}${repK ? `<div class="botoes-med">${repK.valores.map(v => `<button class="${f.rep.v === v ? (repK.aceitos.includes(v) ? "on ok" : "on nok") : ""}" onclick="escolheRepValor(${v})">${fmt(v)}</button>`).join("")}</div>` : ""}</div>`;
   const itens = A.itens.map((t, i) => t.tipo === "marca"
     ? `<label class="f item2"><input type="checkbox" ${f.itens[i] === "nok" ? "checked" : ""} onchange="marcaItem(${i}, this.checked ? 'nok' : 'ok')"> <b>${esc(t.nome)}</b> (marque se houver)</label>`
     : `<div class="item2"><div class="nome">${esc(t.nome)}</div><div class="seg"><button class="${f.itens[i] === "ok" ? "on ok" : ""}" onclick="marcaItem(${i}, 'ok')">OK</button><button class="${f.itens[i] === "nok" ? "on nok" : ""}" onclick="marcaItem(${i}, 'nok')">Fora</button></div></div>`).join("");
   const prods = [...new Set([...PRODUTOS, prodBico(b)])];
-  return `<div class="card"><h2>Bico ${TEC.bico} · ${esc(prodBico(b))}</h2>
+  return `<div class="card"><h2>Bico ${pad(TEC.bico)} · ${esc(prodBico(b))}</h2>
     ${quadroBomba(b, 'class="holo-bico"')}
     <label class="f">Produto deste bico<select class="inp" onchange="mudaProdBico(${TEC.pump}, this.value)">${prods.map(x => `<option ${x === prodBico(b) ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
     <label class="f">Quem está fazendo<input id="afNome" class="inp" value="${esc(LS.get(K.nome, ""))}"></label></div>
     ${cartoes}${rep}${bannerBico(f)}<div class="card">${itens}</div>
     <div class="card"><label class="f">Observação<textarea class="inp" rows="3" oninput="TEC.form.obs = this.value">${esc(f.obs)}</textarea></label>
-      <label class="f">Fotos (obrigatórias se precisar de manutenção)<input type="file" accept="image/*" multiple class="inp" onchange="TEC.form.fotos = [...this.files]"></label>
+      <label class="f">Fotos (só são obrigatórias se houver item para manutenção)<input type="file" accept="image/*" multiple class="inp" onchange="TEC.form.fotos = [...this.files]"></label>
       <button class="btn" onclick="salvaBico()">💾 Salvar este bico</button>
       <button class="btn sec" onclick="abreAfericao()">Cancelar</button></div>`;
 }
@@ -254,12 +262,45 @@ function imprimeLaudo(){
   const ruins = R.lista.filter(e => e.reparo);
   const w = window.open("", "_blank");
   if (!w) return toast("O navegador bloqueou a janela. Permita pop-ups para baixar o PDF.");
+  const logo = new URL("logo-aldo.png", location.href).href;
+  const emitido = new Date().toLocaleString("pt-BR");
   w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Laudo de aferição ${esc(R.dia)}</title>
-    <style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px}.dec{font-size:18px;font-weight:bold;padding:10px;border:2px solid #111;margin:10px 0}table.tbl{width:100%;border-collapse:collapse;margin:8px 0}td{border:1px solid #bbb;padding:5px;font-size:13px}.v{color:#b91c1c;font-weight:bold}.fotos img{width:220px;height:160px;object-fit:cover;border:1px solid #ccc;margin:4px}</style></head><body>
-    <h1>Laudo de aferição das bombas · Posto Aldo</h1>
-    <div class="dec">${ruins.length ? `CHAMAR O TÉCNICO: ${ruins.map(e => "Bico " + e.bico).join(", ")}` : "NÃO PRECISA CHAMAR O TÉCNICO"}</div>
-    ${tabelaResumo(R)}${laudoCorpo(R)}</body></html>`);
-  w.document.close(); setTimeout(() => w.print(), 600);
+    <style>
+      @page{size:A4;margin:14mm}
+      body{font-family:Arial,Helvetica,sans-serif;color:#1f2937;font-size:12px;margin:0}
+      .cab{display:flex;align-items:center;justify-content:space-between;border-bottom:4px solid #dc2626;padding-bottom:10px}
+      .cab img{height:70px}
+      .cab h1{margin:0;font-size:20px;color:#111;text-align:right}
+      .cab p{margin:2px 0;color:#555;text-align:right}
+      .info{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+      .info div{background:#f3f4f6;border-radius:6px;padding:7px}
+      .info b{display:block;font-size:9px;color:#6b7280;text-transform:uppercase}
+      .dec{border-radius:8px;padding:12px;margin:10px 0;font-size:17px;font-weight:bold;color:#fff;background:${ruins.length ? "#b91c1c" : "#15803d"}}
+      .dec small{display:block;font-size:12px;font-weight:normal;margin-top:4px}
+      h2{font-size:14px;margin:14px 0 4px;color:#111}
+      table{width:100%;border-collapse:collapse;margin:6px 0}
+      th{background:#111827;color:#fff;text-align:left;padding:6px;font-size:11px}
+      td{border-bottom:1px solid #e5e7eb;padding:5px;vertical-align:top}
+      .ok{color:#15803d;font-weight:bold} .v{color:#b91c1c;font-weight:bold}
+      .tag{padding:2px 6px;border-radius:4px;color:#fff;font-size:10px;font-weight:bold}
+      .tag.pen{background:#b91c1c} .tag.ok{background:#15803d}
+      .reg{page-break-inside:avoid;border:1px solid #e5e7eb;border-radius:8px;padding:10px;margin:10px 0}
+      .motivos{color:#b91c1c;font-size:11px;margin-top:4px}
+      .fotos{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+      .fotos img{width:170px;height:125px;object-fit:cover;border-radius:4px;border:1px solid #d1d5db}
+      .assin{margin-top:40px;display:flex;justify-content:space-between;gap:40px}
+      .assin div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center;font-size:11px}
+      .rod{margin-top:18px;border-top:1px solid #d1d5db;padding-top:6px;font-size:9px;color:#6b7280;display:flex;justify-content:space-between}
+    </style></head><body>
+    <div class="cab"><img src="${logo}" alt="Posto Aldo"><div><h1>Laudo de aferição das bombas</h1><p>Posto Aldo · Porto Franco</p><p>Data da aferição: ${esc(R.dia)}</p></div></div>
+    <div class="info"><div><b>Responsável</b>${esc(R.nome)}</div><div><b>Bicos aferidos</b>${R.lista.length}</div><div><b>Para manutenção</b>${ruins.length}</div><div><b>Emitido em</b>${esc(emitido)}</div></div>
+    <div class="dec">${ruins.length ? "CHAMAR O TÉCNICO" : "NÃO PRECISA CHAMAR O TÉCNICO"}<small>${ruins.length ? "Bicos para manutenção: " + ruins.map(e => "Bico " + pad(e.bico)).join(", ") : "Todos os bicos aferidos estão dentro do padrão do posto."}</small></div>
+    <h2>Resumo por bico</h2>${tabelaResumo(R)}
+    <h2>Detalhe por bico</h2>${laudoCorpo(R)}
+    <div class="assin"><div>${esc(R.nome)}<br>Responsável pela aferição</div><div>Técnico / Gerência</div></div>
+    <div class="rod"><span>Posto Aldo · Porto Franco</span><span>Desenvolvido por Luís Ricardo Menezes · Aldo Porto Franco</span></div>
+    </body></html>`);
+  w.document.close(); setTimeout(() => w.print(), 700);
 }
 
 /* ---------- papel filtrante: calendário e bombas ---------- */
