@@ -302,12 +302,19 @@ TEC.avisos = [];
 TEC.avisosOn = false;
 const isAdmin = () => !!(S.perfil && S.perfil.papel === "admin");
 async function avisaAdmin(bomba, bico, motivos, quem){
-  try { await api("POST", "/rest/v1/sv_avisos", {id: uuid(), filial: S.filial, dia: S.dia, bomba, bico, motivos, quem}, {prefer: "return=minimal"}); toast("🚨 Administração avisada."); }
+  const id = uuid();
+  try {
+    await api("POST", "/rest/v1/sv_avisos", {id, filial: S.filial, dia: S.dia, bomba, bico, motivos, quem}, {prefer: "return=minimal"});
+    toast("🚨 Administração avisada.");
+    // manda o celular dos administradores (se não funcionar, o aviso continua na tela)
+    fetch(AUTH.url + "/functions/v1/avisa-reparo", {method: "POST", headers: {apikey: AUTH.key, "Content-Type": "application/json", Authorization: "Bearer " + (await token())}, body: JSON.stringify({aviso_id: id})}).catch(() => {});
+  }
   catch (e) { toast("Não consegui avisar a administração: " + e.message); }
 }
 function avisoBanner(){
-  if (!isAdmin() || !TEC.avisos.length) return "";
-  return TEC.avisos.map(a => `<div class="destaque-alerta"><h2>🚨 ${esc(a.bomba)} · Bico ${a.bico} fora do normal</h2>
+  if (!isAdmin()) return "";
+  const aviso = pushOk() && TEC.push === false ? `<div class="destaque-rodada"><div><b>🔔 Receber avisos no celular</b><div class="meta">Ative neste celular para ser avisado mesmo com o app fechado.</div></div><button class="btn" onclick="ativaPush()">Ativar</button></div>` : "";
+  return aviso + TEC.avisos.map(a => `<div class="destaque-alerta"><h2>🚨 ${esc(a.bomba)} · Bico ${a.bico} fora do normal</h2>
     <p>${(a.motivos || []).map(m => "• " + esc(m)).join("<br>")}</p><p class="meta">${esc(a.dia)} · feito por ${esc(a.quem)}</p>
     <button class="btn sec" onclick="lerAviso('${a.id}')">✅ Visto</button></div>`).join("");
 }
@@ -323,5 +330,29 @@ async function lerAviso(id){
 }
 function iniciaAvisos(){
   if (TEC.avisosOn) return; TEC.avisosOn = true;
-  carregaAvisos(); setInterval(carregaAvisos, 30000);
+  carregaAvisos(); setInterval(carregaAvisos, 30000); checaPush();
+}
+/* ---------- avisos no celular (push). A chave pública é pública; a privada fica só no Supabase ---------- */
+const VAPID_PUB = "BKEDcJgT2-mV6A_3h6rrKYOmcVROnJUKsVZ8BDVe1xWZcvPYyX36OuZGF6NYAsCeBwerCgNyw8xw0xs1bwHjJ0s";
+TEC.push = null; // null = ainda não sei; true = ativo neste celular; false = não ativado
+const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+function b64ToU8(s){ const p = "=".repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+async function checaPush(){
+  if (!isAdmin() || !pushOk()) { TEC.push = false; return; }
+  try { const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); TEC.push = !!sub; }
+  catch (e) { TEC.push = false; }
+  atualizaAvisos();
+}
+async function ativaPush(){
+  try {
+    if (!pushOk()) return toast("Este navegador não recebe avisos. No celular, instale o app pelo Chrome.");
+    if ((await Notification.requestPermission()) !== "granted") return toast("Permita as notificações para receber os avisos.");
+    const reg = await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUB)});
+    const j = sub.toJSON();
+    const ja = await api("GET", "/rest/v1/sv_push?select=id&endpoint=eq." + encodeURIComponent(j.endpoint));
+    if (!ja || !ja.length) await api("POST", "/rest/v1/sv_push", {id: uuid(), filial: S.filial, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth_key: j.keys.auth}, {prefer: "return=minimal"});
+    TEC.push = true; atualizaAvisos(); toast("🔔 Avisos no celular ativados.");
+  } catch (e) { toast("Não consegui ativar: " + e.message); }
 }
