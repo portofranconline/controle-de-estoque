@@ -228,7 +228,7 @@ async function salvaServicos(){
 function viewChecklist(){
   const lista = autoItens().concat(ativos()), feitos = lista.filter(i => { const u = estado(i.id); return u && u.acao === "feito"; }).length;
   const pct = lista.length ? Math.round(feitos / lista.length * 100) : 0;
-  return `<div class="card"><h2>Dia e responsável</h2>
+  return `${ultimaAfericaoHTML()}<div class="card"><h2>Dia e responsável</h2>
     <label class="f">Dia<input type="date" class="inp" value="${S.dia}" onchange="mudaDia(this.value)"></label>
     <label class="f">Quem está fazendo<input id="nomeQuem" class="inp" value="${esc(LS.get(K.nome, ""))}" placeholder="Seu nome"></label>
     <div class="resumo">${feitos} de ${lista.length} feitos · ${pct}%</div>
