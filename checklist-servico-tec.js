@@ -114,8 +114,9 @@ async function urlFoto(path){
 const filtroRodada = id => "&bombas=cs." + encodeURIComponent(JSON.stringify([{rodada: id}]));
 async function garantirTec(){
   if (TEC.afs === null) { TEC.afs = []; try { TEC.afs = await api("GET", "/rest/v1/sv_afericoes?select=*&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.desc&limit=200") || []; render(); } catch (e) { toast("Não consegui ler as aferições: " + e.message); } }
-  const rid = LS.get(RODADA_KEY, null);
-  if (rid && !TEC.rodLido) { TEC.rodLido = true; try { TEC.rodN = ((await api("GET", "/rest/v1/sv_afericoes?select=id,bombas&filial=eq." + encodeURIComponent(S.filial) + filtroRodada(rid))) || []).reduce((n, r) => n + r.bombas.length, 0); render(); } catch (e) {} }
+  TEC.rod = TEC.rod || [];
+  if (LS.get(RODADA_KEY, null) && !TEC.rodLido) { TEC.rodLido = true; try { TEC.rod = await carregaRodada(); TEC.rodN = TEC.rod.length; render(); } catch (e) {} }
+  if (!LS.get(RODADA_KEY, null)) { TEC.rod = []; TEC.rodN = 0; }
   if (TEC.man === null) { TEC.man = []; try { TEC.man = await api("GET", "/rest/v1/sv_manutencoes?select=*&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.desc&limit=100") || []; render(); } catch (e) { toast("Não consegui ler as visitas: " + e.message); } }
 }
 /* registro mais recente de uma bomba+bico (lista vem do mais novo para o mais antigo) */
@@ -127,18 +128,44 @@ const reparoAberto = (nome, bico) => { const u = ultimoBico(nome, bico); return 
 
 /* ---------- aferição: bico → 1ª e 2ª aferição (3ª se precisar) → resultado automático ---------- */
 function abreAfericao(){ TEC.pump = null; S.aba = "afericao"; render(); window.scrollTo(0, 0); }
+/* bicos aferidos nesta rodada, sem os excluídos (exclusão = registro novo que cancela o anterior) */
+async function carregaRodada(){
+  const id = LS.get(RODADA_KEY, null); if (!id) return [];
+  const regs = await api("GET", "/rest/v1/sv_afericoes?select=*&filial=eq." + encodeURIComponent(S.filial) + filtroRodada(id) + "&order=criado_em.asc") || [];
+  const mapa = new Map();
+  for (const r of regs) for (const e of r.bombas) { const k = e.bomba + "|" + e.bico; if (e.excluido) mapa.delete(k); else mapa.set(k, e); }
+  return [...mapa.values()].sort((a, b) => a.bico - b.bico);
+}
+async function excluiBico(bomba, bico){
+  if (!window.confirm("Excluir " + bomba + " desta aferição? Ela sai do relatório. Pode aferir de novo depois.")) return;
+  const rid = LS.get(RODADA_KEY, null), nome = LS.get(K.nome, "");
+  try {
+    await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "exclusão", bombas: [{bomba, bico, excluido: true, rodada: rid, por: nome, quando: agora()}]}, {prefer: "return=minimal"});
+    TEC.rodLido = false; TEC.afs = null; toast("Bico excluído desta aferição."); render();
+  } catch (e) { toast("Não foi possível excluir: " + e.message); }
+}
 function viewAferCarros(){
   garantirTec();
+  const feitos = new Map((TEC.rod || []).map(e => [e.bomba + "|" + e.bico, e]));
   const aberta = LS.get(RODADA_KEY, null);
-  const tile = b => { const id = bicosDe(b)[0], ab = reparoAberto(b.nome, id);
-    return `<button class="bomba-btn ${ab ? "alerta" : ""}" onclick="abreBico(${S.bombas.indexOf(b)}, ${id})"><b>Bico ${pad(numBomba(b))}</b><span>${esc(prodBico(b))}</span>${ab ? "<em>⚠️ reparo</em>" : ""}</button>`; };
+  const tile = b => {
+    const id = bicosDe(b)[0], e = feitos.get(b.nome + "|" + id);
+    const st = !e ? "pend" : (e.reparo ? "man" : "ok"), lbl = !e ? "Pendente" : (e.reparo ? "⚠️ Manutenção" : "✅ Dentro do padrão");
+    return `<div class="bomba-tile st-${st}" role="button" tabindex="0" onclick="abreBico(${S.bombas.indexOf(b)}, ${id})">
+      <div class="bt-top"><b>Bico ${pad(numBomba(b))}</b>${e ? `<button class="bt-x" title="Excluir desta aferição" onclick="event.stopPropagation();excluiBico('${esc(b.nome)}', ${id})">✕</button>` : ""}</div>
+      <span class="bt-prod">${esc(prodBico(b))}</span><em>${lbl}</em></div>`;
+  };
   const grupo = (titulo, lista) => lista.length ? `<h3 class="grp">${titulo}</h3><div class="grade-bombas">${lista.map(tile).join("")}</div>` : "";
-  return `${aberta ? `<div class="card destaque-rodada"><b>Aferição em andamento</b> · ${TEC.rodN} bico(s) salvo(s)<button class="btn" onclick="finalizaRodada()">✅ Finalizar aferição</button></div>` : ""}
-  <div class="card"><h2>📏 Aferição dos bicos</h2><p class="meta">Toque no bico. Rápida e lenta são obrigatórias; a 3ª só se precisar. O sistema diz na hora se precisa de manutenção.</p>
+  const total = S.bombas.length, n = S.bombas.filter(b => feitos.has(b.nome + "|" + bicosDe(b)[0])).length, pct = total ? Math.round(n / total * 100) : 0;
+  const man = (TEC.rod || []).filter(e => e.reparo).length;
+  return `<div class="card"><h2>📏 Aferição das bombas</h2>
+    <div class="prog"><i style="width:${pct}%"></i></div>
+    <p class="meta"><b>${n} de ${total}</b> bicos aferidos${aberta ? ` · <b>${man}</b> precisam de manutenção` : ""}. Toque no bico para aferir. Rápida e lenta são obrigatórias; a terceira só se precisar.</p>
+    ${aberta ? `<button class="btn" onclick="finalizaRodada()">✅ Finalizar aferição e gerar relatório</button>` : ""}
     ${grupo("⛽ Pista diesel", S.bombas.filter(b => b.produto !== GASOLINA))}
     ${grupo("⛽ Pista gasolina", S.bombas.filter(b => b.produto === GASOLINA))}</div>`;
 }
-function abreBico(i, n){ TEC.pump = i; TEC.bico = n; TEC.rot = 1; TEC.form = {itens: {}, med: {}, rep: null, fotos: [], obs: "", ass: {}}; S.aba = "bico"; render(); window.scrollTo(0, 0); }
+function abreBico(i, n){ TEC.pump = i; TEC.bico = n; TEC.rot = 1; TEC.form = {itens: {}, med: {}, rep: null, fotos: [], obs: "", ass: {}}; AS.frentista = null; AS.lider = null; S.aba = "bico"; render(); window.scrollTo(0, 0); }
 function abreBomba(i){ abreBico(i, bicosDe(S.bombas[i])[0]); }
 function giraPara(r){
   TEC.rot = ((r - 1) % FRAMES + FRAMES) % FRAMES + 1;
@@ -196,29 +223,34 @@ function bannerBico(f){
 }
 function viewBico(){
   const b = S.bombas[TEC.pump]; if (!b) return viewAferCarros();
-  const f = TEC.form, A = AF();
-  const situa = (m, v) => v === undefined ? "" : (m.aceitos.includes(v) ? `<p class="ok"><b>✅ ${fmt(v)} · dentro do padrão</b></p>` : `<p class="v"><b>⚠️ ${fmt(v)} · ${sentidoMed({valor: v, aceitos: m.aceitos})}</b></p>`);
-  const cartoes = A.medidas.map((m, k) => `<div class="card"><h2>${esc(m.nome)} · ${k === 0 ? "1ª aferição" : "2ª aferição"}</h2>
+  const f = TEC.form, A = AF(), ja = (TEC.rod || []).find(e => e.bomba === b.nome && e.bico === TEC.bico);
+  const situa = (m, v) => v === undefined ? "" : (m.aceitos.includes(v) ? `<p class="ok"><b>✅ ${fmt(v)} · dentro do padrão</b></p>` : `<p class="v"><b>⚠️ ${fmt(v)} · ${sentidoMed({valor: v, aceitos: m.aceitos, min: m.min, max: m.max})}</b></p>`);
+  const passo = (n, t) => `<h2 class="passo-h"><span class="sec-num">${n}</span>${t}</h2>`;
+  const cartoes = A.medidas.map((m, k) => `<div class="card">${passo(k + 1, (k === 0 ? "Primeira aferição" : "Segunda aferição") + " · " + esc(m.nome))}
       <p class="meta">Faixa normal: ${fmt(m.min)} a ${fmt(m.max)}. Fora disso, o bico precisa de manutenção.</p>${situa(m, f.med[k])}
       <div class="botoes-med">${m.valores.map(v => `<button class="${f.med[k] === v ? "on ok" : ""}" onclick="escolheMedida(${k}, ${v})">${fmt(v)}</button>`).join("")}</div></div>`).join("");
   const repK = f.rep ? A.medidas[f.rep.k] : null;
-  const rep = `<div class="card"><h2>3ª aferição (só se precisar)</h2>
+  const rep = `<div class="card">${passo(3, "Terceira aferição (só se precisar)")}
       <div class="seg">${A.medidas.map((m, k) => `<button class="${f.rep && f.rep.k === k ? "on" : ""}" onclick="escolheRep(${k})">Repetir ${esc(m.nome.split(" - ")[0].toLowerCase())}</button>`).join("")}${f.rep ? `<button onclick="semRep()">Não repetir</button>` : ""}</div>
       ${repK ? situa(repK, f.rep.v) : ""}${repK ? `<div class="botoes-med">${repK.valores.map(v => `<button class="${f.rep.v === v ? "on ok" : ""}" onclick="escolheRepValor(${v})">${fmt(v)}</button>`).join("")}</div>` : ""}</div>`;
   const itens = A.itens.map((t, i) => t.tipo === "marca"
     ? `<label class="f item2"><input type="checkbox" ${f.itens[i] === "nok" ? "checked" : ""} onchange="marcaItem(${i}, this.checked ? 'nok' : 'ok')"> <b>${esc(t.nome)}</b> (marque se houver)</label>`
     : `<div class="item2"><div class="nome">${esc(t.nome)}</div><div class="seg"><button class="${f.itens[i] === "ok" ? "on ok" : ""}" onclick="marcaItem(${i}, 'ok')">OK</button><button class="${f.itens[i] === "nok" ? "on nok" : ""}" onclick="marcaItem(${i}, 'nok')">Fora</button></div></div>`).join("");
-  const prods = [...new Set([...PRODUTOS, prodBico(b)])];
-  return `<div class="card"><h2>Bico ${pad(TEC.bico)} · ${esc(prodBico(b))}</h2>
-    ${quadroBomba(b, 'class="holo-bico"')}
-    <div class="prod-fixo"><span>Produto deste bico</span><b>${esc(prodBico(b))}</b></div>
-    <label class="f">Quem está fazendo<input id="afNome" class="inp" value="${esc(LS.get(K.nome, ""))}"></label><label class="f">Líder<input id="afLider" class="inp" value="${esc(LS.get(LIDER_KEY, ""))}"></label></div>
-    ${cartoes}${rep}${bannerBico(f)}<div class="card">${itens}</div>
-    <div class="card"><h2>Assinaturas deste bico</h2><p class="meta">Frentista e líder assinam cada bico antes de salvar.</p><div class="ass-row">${assinaturaBox("frentista", "Frentista")}${assinaturaBox("lider", "Líder")}</div></div>
-    <div class="card"><label class="f">Observação<textarea class="inp" rows="3" oninput="TEC.form.obs = this.value">${esc(f.obs)}</textarea></label>
-      <label class="f">Fotos (só são obrigatórias se houver item para manutenção)<input type="file" accept="image/*" multiple class="inp" onchange="TEC.form.fotos = [...this.files]"></label>
+  return `<div class="card">
+    ${ja ? `<div class="aviso-rev">Este bico já foi aferido nesta rodada. Ao salvar, o novo registro substitui o anterior.</div>` : ""}
+    <div class="bico-topo">${quadroBomba(b, 'class="holo-bico"')}
+      <div><h2>Bico ${pad(TEC.bico)}</h2><span class="prod-pill">${esc(prodBico(b))}</span></div></div></div>
+    ${cartoes}${rep}${bannerBico(f)}
+    <div class="card">${passo(4, "Itens do bico")}${itens}</div>
+    <div class="card">${passo(5, "Quem aferiu e assinaturas")}
+      <label class="f">Frentista (quem está fazendo)<input id="afNome" class="inp" value="${esc(LS.get(K.nome, ""))}"></label>
+      <label class="f">Líder<input id="afLider" class="inp" value="${esc(LS.get(LIDER_KEY, ""))}"></label>
+      <div class="ass-row">${assinaturaBox("frentista", "Assinatura do frentista")}${assinaturaBox("lider", "Assinatura do líder")}</div></div>
+    <div class="card">${passo(6, "Observação e fotos (opcionais)")}
+      <label class="f">Observação<textarea class="inp" rows="3" oninput="TEC.form.obs = this.value">${esc(f.obs)}</textarea></label>
+      <label class="f">Fotos (opcional)<input type="file" accept="image/*" multiple class="inp" onchange="TEC.form.fotos = [...this.files]"></label>
       <button class="btn" onclick="salvaBico()">💾 Salvar este bico</button>
-      <button class="btn sec" onclick="abreAfericao()">Cancelar</button></div>`;
+      <button class="btn sec" onclick="abreAfericao()">Voltar sem salvar</button></div>`;
 }
 const LIDER_KEY = "estoque.sv.lider";
 /* assinatura com o dedo: o traço vai para um canvas; ao soltar, guarda a imagem em TEC.form.ass */
@@ -260,7 +292,6 @@ async function salvaBico(){
   LS.set(LIDER_KEY, lider);
   const s = avaliaBico(f);
   if (s.faltam.length) return toast("Falta: " + s.faltam[0]);
-  if (s.reparo && !(f.fotos || []).length) return toast("Precisa de manutenção: tire pelo menos uma foto.");
   LS.set(K.nome, nome);
   const medidas = A.medidas.map((m, k) => { const v = valorFinal(f, k); return {nome: m.nome, valor: v, aceitos: m.aceitos, aceito: m.aceitos.includes(v)}; });
   const tentativas = A.medidas.map((m, k) => ({nome: m.nome, valor: f.med[k], n: 1}))
@@ -272,7 +303,7 @@ async function salvaBico(){
     const entrada = {bomba: b.nome, bico: TEC.bico, produto: prodBico(b), medidas, tentativas, itens, reparo: s.reparo, motivos: s.motivos, obs: (f.obs || "").trim(), fotos, rodada, assinaturas: {frentista: f.ass.frentista, lider: f.ass.lider, nome_frentista: nome, nome_lider: lider}};
     await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "", bombas: [entrada]}, {prefer: "return=minimal"});
     if (s.reparo) avisaAdmin(b.nome, TEC.bico, s.motivos, nome);
-    TEC.afs = null; TEC.rodN++; TEC.form = {}; S.aba = "afericao";
+    TEC.afs = null; TEC.rodLido = false; TEC.form = {}; S.aba = "afericao";
     toast(s.reparo ? `⚠️ Bico ${TEC.bico}: precisa de manutenção` : `✅ Bico ${TEC.bico}: OK`); render(); window.scrollTo(0, 0);
   } catch (e) { toast("Não foi possível salvar: " + e.message); }
 }
@@ -281,110 +312,107 @@ async function salvaBico(){
 async function finalizaRodada(){
   const id = LS.get(RODADA_KEY, null); if (!id) return toast("Nenhuma aferição em andamento.");
   try {
-    const regs = await api("GET", "/rest/v1/sv_afericoes?select=*&filial=eq." + encodeURIComponent(S.filial) + filtroRodada(id) + "&order=criado_em.asc") || [];
-    const lista = regs.flatMap(r => r.bombas);
-    if (!lista.length) return toast("Nenhum bico foi salvo nesta aferição.");
+    const lista = await carregaRodada();
+    if (!lista.length) return toast("Nenhum bico aferido nesta rodada.");
     const urls = {};
-    for (const e of lista) for (const p of e.fotos) urls[p] = await urlFoto(p);
+    for (const e of lista) for (const p of (e.fotos || [])) urls[p] = await urlFoto(p);
     const nome = LS.get(K.nome, "");
     await api("POST", "/rest/v1/sv_marcacoes", {id: uuid(), filial: S.filial, dia: S.dia, item_id: "afericao", acao: "feito", nome, hora_br: agora()}, {prefer: "return=minimal"});
-    LS.del(RODADA_KEY); TEC.rodN = 0; TEC.afs = null;
-    TEC.resultado = {dia: S.dia, nome, lista, urls}; S.aba = "resultado"; render(); window.scrollTo(0, 0);
+    LS.del(RODADA_KEY); TEC.rodN = 0; TEC.rod = []; TEC.rodLido = false; TEC.afs = null;
+    TEC.resultado = {dia: S.dia, nome, lista, urls, rodada: id}; S.aba = "resultado"; render(); window.scrollTo(0, 0);
   } catch (e) { toast("Não consegui finalizar: " + e.message); }
 }
-function linhaBico(e){
-  return `<b>Bico ${e.bico}</b> ${esc(e.produto)} · ${e.medidas.map(m => `${esc(m.nome)} ${fmt(m.valor)}`).join(" · ")}
-    ${e.motivos.length ? `<div class="motivos">${e.motivos.map(m => `• ${esc(m)}`).join("<br>")}</div>` : ""}`;
-}
-/* tabela com todos os bicos: rápida, lenta, 3ª (se houve) e situação */
-/* relatório no formato da folha RG-PST-0037: um bico por linha, cada item com OK/FORA, e assinatura de frentista e líder */
-function tabelaResumo(R){
+/* folha no mesmo formato do RG-PST-0037 (tela e PDF usam este mesmo desenho) */
+const FOLHA_CSS = `.folha{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;overflow-x:auto}
+.folha table{border-collapse:collapse;width:100%}
+.folha .cab td{border:1px solid #111;padding:6px 8px;vertical-align:middle}
+.folha .cab img{height:46px}
+.folha .cab .tit{text-align:center;font-size:15px;font-weight:800}
+.folha .cab .tit span{display:block;font-size:11px;color:#555;font-weight:normal;margin-top:2px}
+.folha .cab .cod{text-align:center;font-size:12px;font-weight:800;white-space:nowrap}
+.folha .cab .cod span{display:block;font-size:10px;color:#555;font-weight:normal}
+.folha .info{display:flex;justify-content:space-between;gap:10px;border:1px solid #111;border-top:0;padding:6px 8px;font-size:12px;flex-wrap:wrap}
+.folha .grade{margin-top:8px;min-width:880px}
+.folha .grade th{background:#1f2937;color:#fff;font-size:9px;padding:4px;border:1px solid #374151;text-align:center;line-height:1.15}
+.folha .grade td{border:1px solid #cbd5e1;padding:4px;font-size:10px;text-align:center;vertical-align:middle}
+.folha .grade tr:nth-child(even) td{background:#f8fafc}
+.folha .grade td.bico{text-align:left;font-weight:800;font-size:12px;white-space:nowrap}
+.folha .pill{display:inline-block;padding:2px 6px;border-radius:999px;font-weight:800;font-size:10px;white-space:nowrap}
+.folha .pill.ok{background:#dcfce7;color:#166534}
+.folha .pill.fora{background:#fee2e2;color:#991b1b}
+.folha .pill.man{background:#b91c1c;color:#fff}
+.folha .pill.bom{background:#15803d;color:#fff}
+.folha .ass{width:96px;height:36px;object-fit:contain}
+.folha .final{margin-top:10px;border-radius:8px;padding:10px 12px;color:#fff;font-size:15px;font-weight:800}
+.folha .final small{display:block;font-weight:normal;font-size:11px;margin-top:3px}
+.folha .final.man{background:#b91c1c}.folha .final.bom{background:#15803d}
+.folha .rodape{margin-top:10px}
+.folha .rodape td{border:1px solid #111;text-align:center;font-size:10px;height:54px;vertical-align:bottom;padding:4px;width:25%}
+.folha .rodape td span{display:block;border-top:1px solid #111;margin-top:4px;padding-top:2px}`;
+function folhaHTML(R){
   const itens = (R.lista[0] && R.lista[0].itens) || [];
-  const cel = m => m ? `<span class="${m.aceito ? "rel-ok" : "rel-fora"}">${fmt(m.valor)}<br>${m.aceito ? "OK" : "FORA"}</span>` : "—";
-  const st = t => t && t.status === "nok" ? `<span class="rel-fora">${t.tipo === "marca" ? "SIM" : "FORA"}</span>` : `<span class="rel-ok">${t && t.tipo === "marca" ? "NÃO" : "OK"}</span>`;
-  const ass = x => x ? `<img class="rel-ass" src="${x}" alt="">` : "—";
-  return `<div class="tbl-rel"><table class="tbl rel">
-    <tr><td><b>Bico</b></td><td><b>Rápida 20 L</b></td><td><b>Lenta 20 L</b></td><td><b>3ª</b></td>
-      ${itens.map(t => `<td><b>${esc(t.nome)}</b></td>`).join("")}
-      <td><b>Situação</b></td><td><b>Frentista</b></td><td><b>Líder</b></td></tr>
-    ${R.lista.map(e => { const reps = (e.tentativas || []).filter(t => t.n === 3); const A = e.assinaturas || {};
-      return `<tr><td class="esq"><b>Bico ${e.bico}</b><br><span class="meta">${esc(e.produto || "")}</span></td>
-        <td>${cel(e.medidas[0])}</td><td>${cel(e.medidas[1])}</td>
-        <td>${reps.length ? reps.map(r => `${esc(r.nome.split(" - ")[0])} ${fmt(r.valor)}`).join("<br>") : "—"}</td>
-        ${itens.map((t, i) => `<td>${st((e.itens || [])[i])}</td>`).join("")}
-        <td>${e.reparo ? '<span class="tag pen">MANUTENÇÃO</span>' : '<span class="tag ok">OK</span>'}</td>
-        <td>${ass(A.frentista)}<br><span class="meta">${esc(A.nome_frentista || "")}</span></td>
-        <td>${ass(A.lider)}<br><span class="meta">${esc(A.nome_lider || "")}</span></td></tr>`; }).join("")}</table></div>`;
+  const perfil = S.perfil || {}, filial = perfil.nome_filial || "";
+  const ruins = R.lista.filter(e => e.reparo), lider = (R.lista.find(e => e.assinaturas) || {}).assinaturas || {};
+  const cel = m => m ? `<span class="pill ${m.aceito ? "ok" : "fora"}">${fmt(m.valor)}</span>` : "—";
+  const st = t => { if (!t) return "—"; const marcado = t.status === "nok";
+    if (t.tipo === "marca") return marcado ? '<span class="pill fora">SIM</span>' : '<span class="pill ok">NÃO</span>';
+    return marcado ? '<span class="pill fora">FORA</span>' : '<span class="pill ok">OK</span>'; };
+  const img = x => x ? `<img class="ass" src="${x}" alt="">` : "—";
+  const rodada = R.rodada ? String(R.rodada).slice(0, 6).toUpperCase() : "";
+  return `<style>${FOLHA_CSS}</style><div class="folha">
+    <table class="cab"><tr>
+      <td style="width:18%"><img src="logo-aldo.png" alt="Posto Aldo"></td>
+      <td class="tit">CHECK LIST - AFERIÇÃO DE BOMBAS<span>Posto Aldo · ${esc(filial)}</span></td>
+      <td class="cod">RG-PST-0037<span>Nº ${esc(rodada)}</span></td></tr></table>
+    <div class="info"><span><b>UNIDADE:</b> ${esc(filial)}</span><span><b>DATA:</b> ${dataBr(R.dia)}</span><span><b>AFERIDO POR:</b> ${esc(R.nome)}</span><span><b>BICOS AFERIDOS:</b> ${R.lista.length}</span></div>
+    <table class="grade"><tr>
+      <th>BICO</th><th>PRODUTO</th><th>RÁPIDA<br>20 L</th><th>LENTA<br>20 L</th><th>3ª</th>
+      ${itens.map(t => `<th>${esc(t.nome)}</th>`).join("")}
+      <th>SITUAÇÃO</th><th>FRENTISTA</th><th>LÍDER</th></tr>
+      ${R.lista.map(e => { const reps = (e.tentativas || []).filter(t => t.n === 3), A = e.assinaturas || {};
+        return `<tr><td class="bico">Bico ${pad(e.bico)}</td><td>${esc(e.produto || "")}</td>
+          <td>${cel(e.medidas[0])}</td><td>${cel(e.medidas[1])}</td>
+          <td>${reps.length ? reps.map(r => `${esc(r.nome.split(" - ")[0])} ${fmt(r.valor)}`).join("<br>") : "—"}</td>
+          ${itens.map((t, i) => `<td>${st((e.itens || [])[i])}</td>`).join("")}
+          <td><span class="pill ${e.reparo ? "man" : "bom"}">${e.reparo ? "MANUTENÇÃO" : "OK"}</span></td>
+          <td>${img(A.frentista)}</td><td>${img(A.lider)}</td></tr>`; }).join("")}
+    </table>
+    <div class="final ${ruins.length ? "man" : "bom"}">${ruins.length ? "CHAMAR O TÉCNICO" : "NÃO PRECISA CHAMAR O TÉCNICO"}
+      <small>${ruins.length ? "Bicos para manutenção: " + ruins.map(e => "Bico " + pad(e.bico)).join(", ") : "Todos os " + R.lista.length + " bicos aferidos estão dentro da faixa normal do posto."}</small></div>
+    <table class="rodape"><tr><td><span>Frentista</span></td><td><span>Líder</span></td><td><span>Supervisor</span></td><td><span>Gestor</span></td></tr></table>
+  </div>`;
+}
+function laudoCorpo(R){
+  return R.lista.map(e => `<div class="reg"><b>Bico ${pad(e.bico)} · ${esc(e.produto || "")}</b> ${e.reparo ? '<span class="tag pen">MANUTENÇÃO</span>' : '<span class="tag ok">OK</span>'}
+    ${e.obs ? `<div class="meta">Observação: ${esc(e.obs)}</div>` : ""}
+    <div class="fotos">${(e.fotos || []).map(p => `<figure><img src="${(R.urls || {})[p] || ""}" alt=""></figure>`).join("")}</div></div>`).join("");
 }
 function viewResultado(){
   const R = TEC.resultado; if (!R) return viewAferCarros();
   const ruins = R.lista.filter(e => e.reparo);
   const topo = ruins.length
     ? `<div class="destaque-alerta"><h2>⚠️ CHAMAR O TÉCNICO</h2><p>${ruins.length} bico(s) para manutenção: ${ruins.map(e => "Bico " + e.bico).join(", ")}</p></div>`
-    : `<div class="destaque-ok"><h2>✅ NÃO PRECISA CHAMAR O TÉCNICO</h2><p>Todos os ${R.lista.length} bicos dentro do padrão.</p></div>`;
-  return `${topo}<div class="card"><h2>Relatório · ${R.lista.length} bico(s) aferidos</h2>${tabelaResumo(R)}</div>
-    <div class="card"><h2>Detalhe e fotos</h2>${laudoCorpo(R)}</div>
-    <button class="btn" onclick="imprimeLaudo()">🖨️ Baixar laudo em PDF</button>
-    <button class="btn sec" onclick="abreAfericao()">Voltar aos bicos</button>`;
-}
-function laudoCorpo(R){
-  return R.lista.map(e => `<div class="reg">${linhaBico(e)} ${e.reparo ? '<span class="tag pen">MANUTENÇÃO</span>' : '<span class="tag ok">OK</span>'}
-    <table class="tbl">${e.medidas.map(m => `<tr><td>${esc(m.nome)}</td><td class="${m.aceito ? "" : "v"}">${fmt(m.valor)} ${m.aceito ? "OK" : "FORA"}</td></tr>`).join("")}
-      ${(e.tentativas || []).filter(t => t.n === 3).map(t => `<tr><td>3ª aferição · ${esc(t.nome)}</td><td>${fmt(t.valor)}</td></tr>`).join("")}
-      ${e.itens.map(x => `<tr><td>${esc(x.nome)}</td><td class="${x.status === "nok" ? "v" : ""}">${x.tipo === "marca" ? (x.status === "nok" ? "SIM" : "NÃO") : (x.status === "nok" ? "FORA" : "OK")}</td></tr>`).join("")}</table>
-    ${e.obs ? `<p>${esc(e.obs)}</p>` : ""}
-    <div class="fotos">${e.fotos.map(p => `<figure><img src="${R.urls[p] || ""}" alt=""></figure>`).join("")}</div></div>`).join("")
-    + `<p class="meta">${esc(R.dia)} · responsável: ${esc(R.nome)}</p>`;
+    : `<div class="destaque-ok"><h2>✅ NÃO PRECISA CHAMAR O TÉCNICO</h2><p>Todos os ${R.lista.length} bicos dentro da faixa normal.</p></div>`;
+  return `${topo}<div class="card">${folhaHTML(R)}</div>
+    ${ruins.length ? `<div class="card"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls: R.urls})}</div>` : ""}
+    <button class="btn" onclick="imprimeLaudo()">🖨️ Baixar relatório em PDF</button>
+    <button class="btn sec" onclick="abreAfericao()">Voltar à aferição</button>`;
 }
 function imprimeLaudo(){
   const R = TEC.resultado; if (!R) return;
-  const ruins = R.lista.filter(e => e.reparo);
   const w = window.open("", "_blank");
   if (!w) return toast("O navegador bloqueou a janela. Permita pop-ups para baixar o PDF.");
-  const logo = new URL("logo-aldo.png", location.href).href;
-  const emitido = new Date().toLocaleString("pt-BR");
-  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Laudo de aferição ${esc(R.dia)}</title>
-    <style>
-      @page{size:A4 landscape;margin:8mm}
-      body{font-family:Arial,Helvetica,sans-serif;color:#1f2937;font-size:12px;margin:0}
-      .cab{display:flex;align-items:center;justify-content:space-between;border-bottom:4px solid #dc2626;padding-bottom:10px}
-      .cab img{height:70px}
-      .cab h1{margin:0;font-size:20px;color:#111;text-align:right}
-      .cab p{margin:2px 0;color:#555;text-align:right}
-      .info{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
-      .info div{background:#f3f4f6;border-radius:6px;padding:7px}
-      .info b{display:block;font-size:9px;color:#6b7280;text-transform:uppercase}
-      .dec{border-radius:8px;padding:12px;margin:10px 0;font-size:17px;font-weight:bold;color:#fff;background:${ruins.length ? "#b91c1c" : "#15803d"}}
-      .dec small{display:block;font-size:12px;font-weight:normal;margin-top:4px}
-      h2{font-size:14px;margin:14px 0 4px;color:#111}
-      table{width:100%;border-collapse:collapse;margin:6px 0}
-      table.rel td{padding:3px;font-size:9px;text-align:center} table.rel td.esq{text-align:left} .rel-ass{width:95px;height:36px;object-fit:contain}
-      .rel-ok{color:#15803d;font-weight:800} .rel-fora{color:#b91c1c;font-weight:900}
-      th{background:#111827;color:#fff;text-align:left;padding:6px;font-size:11px}
-      td{border-bottom:1px solid #e5e7eb;padding:5px;vertical-align:top}
-      .ok{color:#15803d;font-weight:bold} .v{color:#b91c1c;font-weight:bold}
-      .tag{padding:2px 6px;border-radius:4px;color:#fff;font-size:10px;font-weight:bold}
-      .tag.pen{background:#b91c1c} .tag.ok{background:#15803d}
-      .reg{page-break-inside:avoid;border:1px solid #e5e7eb;border-radius:8px;padding:10px;margin:10px 0}
-      .motivos{color:#b91c1c;font-size:11px;margin-top:4px}
-      .fotos{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-      .fotos img{width:170px;height:125px;object-fit:cover;border-radius:4px;border:1px solid #d1d5db}
-      .assin{margin-top:40px;display:flex;justify-content:space-between;gap:40px}
-      .assin div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center;font-size:11px}
-      .rod{margin-top:18px;border-top:1px solid #d1d5db;padding-top:6px;font-size:9px;color:#6b7280;display:flex;justify-content:space-between}
-    </style></head><body>
-    <div class="cab"><img src="${logo}" alt="Posto Aldo"><div><h1>Laudo de aferição das bombas</h1><p>Posto Aldo · Porto Franco</p><p>Data da aferição: ${esc(R.dia)}</p></div></div>
-    <div class="info"><div><b>Responsável</b>${esc(R.nome)}</div><div><b>Bicos aferidos</b>${R.lista.length}</div><div><b>Para manutenção</b>${ruins.length}</div><div><b>Emitido em</b>${esc(emitido)}</div></div>
-    <div class="dec">${ruins.length ? "CHAMAR O TÉCNICO" : "NÃO PRECISA CHAMAR O TÉCNICO"}<small>${ruins.length ? "Bicos para manutenção: " + ruins.map(e => "Bico " + pad(e.bico)).join(", ") : "Todos os bicos aferidos estão dentro do padrão do posto."}</small></div>
-    <h2>Resumo por bico</h2>${tabelaResumo(R)}
-    <h2>Detalhe por bico</h2>${laudoCorpo(R)}
-    <div class="assin"><div>${esc(R.nome)}<br>Responsável pela aferição</div><div>Técnico / Gerência</div></div>
-    <div class="rod"><span>Posto Aldo · Porto Franco</span><span>Desenvolvido por Luís Ricardo Menezes · Aldo Porto Franco</span></div>
+  const ruins = R.lista.filter(e => e.reparo);
+  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Aferição de bombas ${esc(R.dia)}</title>
+    <style>@page{size:A4 landscape;margin:8mm}body{margin:0;font-family:Arial,Helvetica,sans-serif}.quebra{page-break-before:always}
+    .reg{border:1px solid #e5e7eb;border-radius:8px;padding:8px;margin:8px 0;page-break-inside:avoid}.fotos{display:flex;gap:6px;flex-wrap:wrap}.fotos img{width:180px;height:135px;object-fit:cover;border-radius:4px}
+    .tag{padding:2px 6px;border-radius:4px;color:#fff;font-size:10px;font-weight:bold}.tag.pen{background:#b91c1c}.tag.ok{background:#15803d}</style></head><body>
+    ${folhaHTML(R)}
+    ${ruins.length ? `<div class="quebra"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls: R.urls})}</div>` : ""}
     </body></html>`);
   w.document.close(); setTimeout(() => w.print(), 700);
 }
 
-/* ---------- papel filtrante: calendário e bombas ---------- */
 async function salvaAgenda(){
   try { await api("POST", "/rest/v1/sv_config?on_conflict=filial", {filial: S.filial, agenda: S.agenda, atualizado_em: new Date().toISOString()}, {prefer: "resolution=merge-duplicates,return=minimal"}); }
   catch (e) { toast("Não foi possível salvar o calendário: " + e.message); }
