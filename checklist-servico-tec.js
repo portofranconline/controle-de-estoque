@@ -259,16 +259,8 @@ function fotoPar(cam, gal, cnt){
 }
 function contaFotos(a, b, cnt){ const n = fotosDe(a, b).length; document.getElementById(cnt).textContent = n ? n + " foto(s) escolhida(s)" : "nenhuma foto escolhida"; }
 function fotosDe(a, b){ const e = id => document.getElementById(id); return [...(e(a) ? e(a).files : []), ...(e(b) ? e(b).files : [])]; }
-function cardVeeder(){
-  const linha = (c, et, rot) => { const k = cntVeeder(c, et); return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #e2e8f0">
-      <div><b>${rot}</b><div class="meta" style="margin:2px 0 0">${k ? "✅ " + k + " foto(s) salva(s)" : "⏳ ainda não tirada"}</div></div>
-      ${camGal(`enviaVeeder('${et}', '${c}', this)`, `camVeeder('${et}', '${c}')`)}</div>`; };
-  const bloco = c => `<h3 style="margin:12px 0 0;font-size:16px">⛽ ${NOME_COMB[c]}</h3>${linha(c, "antes", "Início (antes de descarregar)")}${linha(c, "depois", "Final (terminou de descarregar)")}`;
-  return `<div class="card"><h2>🧾 Print do Veeder-Root</h2><p class="meta">Um print de <b>início</b> e um de <b>final</b> para cada combustível: antes de descarregar e quando terminar de devolver ao tanque.</p>${bloco("diesel")}${bloco("gasolina")}</div>`;
-}
 function viewAferCarros(){
   garantirTec();
-  if (!TEC.veederOk) { TEC.veederOk = true; carregaVeeder(false); }
   const feitos = new Map((TEC.rod || []).map(e => [e.bomba + "|" + e.bico, e]));
   const aberta = LS.get(RODADA_KEY, null);
   const tile = b => {
@@ -281,7 +273,7 @@ function viewAferCarros(){
   const grupo = (titulo, lista) => lista.length ? `<h3 class="grp">${titulo}</h3><div class="grade-bombas">${lista.map(tile).join("")}</div>` : "";
   const total = S.bombas.length, n = S.bombas.filter(b => feitos.has(b.nome + "|" + bicosDe(b)[0])).length, pct = total ? Math.round(n / total * 100) : 0;
   const man = (TEC.rod || []).filter(e => e.reparo).length;
-  return `${cardVeeder()}<div class="card"><h2>📏 Aferição das bombas</h2>
+  return `<div class="card"><h2>📏 Aferição das bombas</h2>
     <div class="prog"><i style="width:${pct}%"></i></div>
     <p class="meta"><b>${n} de ${total}</b> bicos aferidos${aberta ? ` · <b>${man}</b> precisam de manutenção` : ""}. Toque no bico para aferir. Rápida e lenta são obrigatórias; a terceira só se precisar.</p>
     ${aberta ? `<button class="btn" onclick="finalizaRodada()">✅ Finalizar aferição e gerar relatório</button>` : ""}
@@ -480,8 +472,12 @@ async function salvaFechamento(){
   if (!(TEC.form.ass || {}).gasolina) return toast("Falta a assinatura do frentista da gasolina.");
   if (!(TEC.form.ass || {}).lider) return toast("Falta a assinatura do líder.");
   const FUEL = ["diesel", "gasolina"];
-  const faltam = FUEL.filter(c => !cntVeeder(c, "antes") && !PEND[pk(c, "antes")].length);
-  if (faltam.length && !window.confirm("Não tem print do Veeder-Root de ANTES de descer o " + faltam.map(c => NOME_COMB[c].toLowerCase()).join(" e ") + ". Salvar mesmo assim?")) return;
+  const falta = [];
+  for (const c of FUEL) {
+    if (!cntVeeder(c, "antes") && !PEND[pk(c, "antes")].length) falta.push(NOME_COMB[c].toLowerCase() + " (início)");
+    if (!cntVeeder(c, "depois") && !PEND[pk(c, "depois")].length) falta.push(NOME_COMB[c].toLowerCase() + " (final)");
+  }
+  if (falta.length && !window.confirm("Falta print do Veeder-Root: " + falta.join(", ") + ". Salvar mesmo assim?")) return;
   LS.set(K.nome, nomeD); LS.set(LIDER_KEY, lider);
   try {
     const tanque = [];
