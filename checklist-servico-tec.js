@@ -322,7 +322,7 @@ function viewFechar(){
     <label class="f">Líder<input id="fLider" class="inp" value="${esc(LS.get(LIDER_KEY, ""))}"></label>
     <div class="ass-row">${assinaturaBox("frentista", "Assinatura do frentista")}${assinaturaBox("lider", "Assinatura do líder")}</div></div>
   <div class="card"><h2><span class="sec-num">2</span>Prova de devolução ao tanque</h2>
-    <p class="meta">Anexe os prints ou fotos do combustível devolvido ao tanque. É obrigatório pelo menos um.</p>
+    <p class="meta">Opcional: anexe prints ou fotos do combustível devolvido ao tanque, se quiser.</p>
     <input type="file" accept="image/*" multiple id="fTanque" class="inp"></div>
   <button class="btn" onclick="salvaFechamento()">💾 Salvar relatório</button>
   <button class="btn sec" onclick="S.aba='afericao';render()">Voltar à aferição</button>`;
@@ -335,7 +335,6 @@ async function salvaFechamento(){
   if (!lider) return toast("Digite o nome do líder.");
   if (!(TEC.form.ass || {}).frentista) return toast("Falta a assinatura do frentista.");
   if (!(TEC.form.ass || {}).lider) return toast("Falta a assinatura do líder.");
-  if (!fs.length) return toast("Anexe pelo menos uma foto da devolução ao tanque.");
   LS.set(K.nome, nome); LS.set(LIDER_KEY, lider);
   try {
     const tanque = []; for (const f of fs) tanque.push(await enviaFoto(f, "tanque"));
