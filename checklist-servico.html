@@ -59,23 +59,35 @@ label.f{display:block;font-size:14px;color:var(--muted);margin-top:10px}
 .rv{opacity:0;transform:translateY(18px);transition:opacity .55s cubic-bezier(.2,.8,.2,1),transform .55s cubic-bezier(.2,.8,.2,1)}
 .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dsem{font-size:12px;text-align:center;color:var(--muted)}
+.dia{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 0;font-size:14px;color:var(--ink);cursor:pointer}
+.dia.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:800}
+.dia.hoje{outline:2px solid var(--ink);outline-offset:1px}
+.fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.fotos img{width:140px;height:105px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.fotos figure{margin:0}.fotos figcaption{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="top"><div><h1>✅ Checklist de serviço</h1><p id="sub">Posto Aldo</p></div><span class="sp"></span><span id="acoes"></span></div>
 <div class="abas" id="abas" style="display:none">
   <button data-aba="checklist" onclick="mudaAba('checklist')">✅ Checklist do dia</button>
+  <button data-aba="tec" onclick="mudaAba('tec')">🔧 Papel e aferição</button>
+  <button data-aba="tecnico" onclick="mudaAba('tecnico')">🛠️ Técnico</button>
   <button data-aba="servicos" onclick="mudaAba('servicos')">⚙️ Serviços</button>
 </div>
 <div class="wrap" id="app"><p class="meta" style="padding:20px">Carregando…</p></div>
 <script src="supabase-config.js"></script>
+<script src="checklist-servico-tec.js"></script>
 <script>
 const C = window.ESTOQUE_SUPABASE || {}, AUTH = {url: String(C.url || "").replace(/\/$/, ""), key: C.anonKey || ""};
 /* mesmas chaves do Conferência de ferramentas: quem entrou lá não precisa entrar de novo */
 const K = {sess: "estoque.ch.sessao", fil: "estoque.ch.filial", user: "estoque.ch.login", nome: "estoque.sv.nome"};
 const LS = {get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
 const hojeISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-const S = {sess: null, perfil: null, filial: "", itens: [], marc: [], dia: hojeISO(), aba: "checklist", msg: ""};
+const S = {sess: null, perfil: null, filial: "", itens: [], marc: [], dia: hojeISO(), aba: "checklist", msg: "", agenda: {}, bombas: []};
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const agora = () => new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -143,8 +155,10 @@ async function entrou(){
 /* ---------- dados: lista de serviços (sv_config) e marcações do dia (sv_marcacoes) ---------- */
 async function carregaDados(){
   try {
-    const c = await api("GET", "/rest/v1/sv_config?select=itens&filial=eq." + encodeURIComponent(S.filial));
+    const c = await api("GET", "/rest/v1/sv_config?select=itens,agenda,bombas&filial=eq." + encodeURIComponent(S.filial));
     S.itens = Array.isArray(c && c[0] && c[0].itens) ? c[0].itens : [];
+    S.agenda = (c && c[0] && c[0].agenda) || {};
+    S.bombas = Array.isArray(c && c[0] && c[0].bombas) ? c[0].bombas : [];
     await carregaDia();
     S.msg = "";
   } catch (e) { console.error(e); S.msg = e.status === 404 || /sv_/.test(e.message) ? "Falta rodar o SQL 12 (12-checklist-servico.sql) no Supabase." : "Não consegui ler os dados: " + e.message; }
@@ -188,7 +202,7 @@ async function salvaServicos(){
 
 /* ---------- telas ---------- */
 function viewChecklist(){
-  const lista = ativos(), feitos = lista.filter(i => { const u = estado(i.id); return u && u.acao === "feito"; }).length;
+  const lista = autoItens().concat(ativos()), feitos = lista.filter(i => { const u = estado(i.id); return u && u.acao === "feito"; }).length;
   const pct = lista.length ? Math.round(feitos / lista.length * 100) : 0;
   return `<div class="card"><h2>Dia e responsável</h2>
     <label class="f">Dia<input type="date" class="inp" value="${S.dia}" onchange="mudaDia(this.value)"></label>
@@ -200,7 +214,7 @@ function viewChecklist(){
   <div class="card">
     ${lista.map(i => { const u = estado(i.id), ok = u && u.acao === "feito";
       return `<div class="item"><div class="nome" style="${ok ? "text-decoration:line-through;color:var(--muted)" : ""}">${esc(i.texto)}${ok ? `<div class="meta">✅ ${esc(u.nome)} · ${esc(u.hora_br || "")}</div>` : ""}</div>
-      <button class="t ${ok ? "p" : ""}" onclick="marca('${i.id}')">${ok ? "✅ Feito" : "Marcar feito"}</button></div>`; }).join("")}
+      <button class="t ${ok ? "p" : ""}" onclick="${i.abre ? "abreAfericao()" : `marca('${i.id}')`}">${ok ? "✅ Feito" : i.abre ? "Fazer aferição" : "Marcar feito"}</button></div>`; }).join("")}
   </div>`;
 }
 function viewServicos(){
@@ -213,7 +227,8 @@ function viewServicos(){
 function mudaAba(a){ S.aba = a; S.msg = ""; render(); window.scrollTo(0, 0); }
 function render(){
   document.querySelectorAll("#abas button").forEach(b => b.classList.toggle("on", b.dataset.aba === S.aba));
-  const corpo = S.aba === "servicos" ? viewServicos() : viewChecklist();
+  const V = {servicos: viewServicos, tec: viewTec, tecnico: viewTecnico, afericao: viewAfericao, laudo: viewLaudo};
+  const corpo = (V[S.aba] || viewChecklist)();
   document.getElementById("app").innerHTML = (S.msg ? `<div class="msg on">${esc(S.msg)}</div>` : "") + corpo;
   S.msg = "";
   animaCartoes();
