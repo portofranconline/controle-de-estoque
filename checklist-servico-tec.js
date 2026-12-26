@@ -183,7 +183,8 @@ async function anexaVeeder(etapa, input){
 }
 /* dois botões: câmera (tirar foto agora) e galeria (anexar foto já tirada) */
 function botaoFoto(txt, onch, cam, id){
-  return `<label class="btn sec" style="margin:0;width:auto;cursor:pointer;padding:10px 14px">${txt}<input ${id ? `id="${id}"` : ""} type="file" accept="image/*" ${cam ? 'capture="environment"' : "multiple"} style="display:none" onchange="${onch}"></label>`;
+  // o campo de arquivo cobre o botão (invisível), assim o toque abre o seletor em qualquer navegador
+  return `<label class="btn sec" style="margin:0;width:auto;cursor:pointer;padding:10px 14px;position:relative;overflow:hidden;display:inline-block">${txt}<input ${id ? `id="${id}"` : ""} type="file" accept="image/*" ${cam ? 'capture="environment"' : "multiple"} style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0" onchange="${onch}"></label>`;
 }
 function botoesFoto(onch){ return `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${botaoFoto("📸 Tirar foto", onch, true)}${botaoFoto("🖼️ Galeria", onch, false)}</div>`; }
 function fotoPar(cam, gal, cnt){
