@@ -212,7 +212,7 @@ async function entrar(){
 function sair(){ S.sess = null; LS.del(K.sess); location.reload(); }
 
 async function entrou(){
-  document.getElementById("sub").textContent = "Posto Aldo" + (S.perfil.nome_filial ? " · " + S.perfil.nome_filial : "");
+  document.getElementById("sub").textContent = "Posto Aldo" + (S.perfil.nome_filial ? " · " + S.perfil.nome_filial : "") + " · Código " + S.filial;
   document.getElementById("acoes").innerHTML = `<a href="index.html">📦 Estoque</a> <button onclick="sair()">🚪</button>`;
   document.getElementById("abas").style.display = "flex";
   document.querySelector('[data-aba="config"]').style.display = S.perfil.papel === "admin" ? "" : "none";
