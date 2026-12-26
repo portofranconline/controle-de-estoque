@@ -3,7 +3,7 @@
 // Limpeza automática: apaga caches antigos do app e mantém só as cópias mais recentes dos arquivos.
 // Não mexe em nenhum dado salvo no aparelho (filial, login, tema) nem no banco.
 const PREFIX = 'estoque:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v38';
+const CACHE = PREFIX + 'v36';
 const CORE = ['./', './index.html', './imagens.js', './ranking.js?v=35', './manifest.json', './supabase-config.js'];
 const MAX_ARQUIVOS = 40;
 self.addEventListener('install', e => e.waitUntil(
@@ -38,4 +38,20 @@ self.addEventListener('fetch', e => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy).then(() => aparar(c))); }
     return res;
   }).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
+});
+// v36: aviso de reparo no celular do administrador (push). Mostra a notificação e, ao tocar, abre o checklist.
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.titulo || 'Checklist de serviço', {
+    body: d.corpo || 'Um bico precisa de reparo.', tag: 'checklist-reparo', renotify: true, requireInteraction: true,
+    data: {url: new URL(d.url || 'checklist-servico.html', self.registration.scope).href}
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || new URL('checklist-servico.html', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
+    const w = list.find(c => c.url.startsWith(self.registration.scope));
+    return w ? w.focus() : self.clients.openWindow(url);
+  }));
 });
