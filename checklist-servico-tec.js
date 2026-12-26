@@ -168,27 +168,43 @@ async function enviaVeederArquivos(etapa, files){
 }
 /* câmera dentro do próprio app: funciona no tablet, onde o seletor de arquivo fecha sozinho */
 function abreCamera(cb){
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("Este navegador não libera a câmera. Use Galeria.");
   const ov = document.createElement("div");
   ov.style.cssText = "position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px";
-  ov.innerHTML = `<video playsinline autoplay muted style="max-width:100%;max-height:70vh;background:#000"></video>
+  ov.innerHTML = `<video playsinline autoplay muted style="max-width:100%;max-height:62vh;background:#000"></video>
+    <p id="camMsg" style="color:#fff;margin:0;font-family:Arial;text-align:center;max-width:520px;line-height:1.4">Abrindo a câmera…</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
-      <button id="camTirar" style="padding:14px 22px;border-radius:12px;border:0;font-weight:800;font-size:16px;background:#fff">⭕ Tirar foto</button>
-      <button id="camFechar" style="padding:14px 22px;border-radius:12px;border:0;font-weight:800;font-size:16px;background:#374151;color:#fff">✕ Fechar</button></div>
-    <p id="camMsg" style="color:#fff;margin:0;font-family:Arial;text-align:center">Aponte para o print e toque em Tirar foto.</p>`;
+      <button id="camTirar" disabled style="padding:14px 22px;border-radius:12px;border:0;font-weight:800;font-size:16px;background:#fff">⭕ Tirar foto</button>
+      <button id="camTentar" style="display:none;padding:14px 22px;border-radius:12px;border:0;font-weight:800;font-size:16px;background:#f97316;color:#fff">🔄 Tentar de novo</button>
+      <button id="camFechar" style="padding:14px 22px;border-radius:12px;border:0;font-weight:800;font-size:16px;background:#374151;color:#fff">✕ Fechar</button></div>`;
   document.body.appendChild(ov);
   const video = ov.querySelector("video"); let stream = null;
-  const fecha = () => { if (stream) stream.getTracks().forEach(t => t.stop()); ov.remove(); };
-  ov.querySelector("#camFechar").onclick = fecha;
-  navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}}, audio: false})
-    .then(st => { stream = st; video.srcObject = st; return video.play(); })
-    .catch(e => { fecha(); toast("Câmera não liberada (" + (e.name || "erro") + "). Libere a câmera do navegador ou use Galeria."); });
-  ov.querySelector("#camTirar").onclick = () => {
-    if (!video.videoWidth) return;
-    const c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight;
-    c.getContext("2d").drawImage(video, 0, 0);
-    c.toBlob(b => { if (!b) return; cb(new File([b], "foto-" + Date.now() + ".jpg", {type: "image/jpeg"})); ov.querySelector("#camMsg").textContent = "Foto guardada. Tire outra ou toque em Fechar."; toast("Foto guardada."); }, "image/jpeg", 0.92);
+  const para = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+  const fecha = () => { para(); ov.remove(); };
+  const msg = t => { ov.querySelector("#camMsg").innerHTML = t; };
+  const liga = async () => {
+    para(); ov.querySelector("#camTirar").disabled = true; ov.querySelector("#camTentar").style.display = "none";
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg("Este navegador não abre a câmera dentro do app. Feche e use 🖼️ Galeria."); ov.querySelector("#camTentar").style.display = ""; return; }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: "environment"}, width: {ideal: 1920}, height: {ideal: 1440}}});
+      video.srcObject = stream; await video.play().catch(() => {});
+      msg("Aponte para o print e toque em Tirar foto."); ov.querySelector("#camTirar").disabled = false;
+    } catch (e) {
+      const nome = e.name || "";
+      msg(nome === "NotAllowedError"
+        ? "A câmera está bloqueada para este site.<br>Toque no 🔒 ao lado do endereço → Permissões → Câmera → Permitir, e depois toque em 🔄 Tentar de novo.<br>Se o navegador não tiver essa opção, feche e use 🖼️ Galeria."
+        : "Não consegui abrir a câmera (" + (nome || e.message || "erro") + "). Toque em 🔄 Tentar de novo, ou feche e use 🖼️ Galeria.");
+      ov.querySelector("#camTentar").style.display = "";
+    }
   };
+  ov.querySelector("#camFechar").onclick = fecha;
+  ov.querySelector("#camTentar").onclick = liga;
+  ov.querySelector("#camTirar").onclick = () => {
+    const w = video.videoWidth, h = video.videoHeight; if (!w || !h) return toast("A câmera ainda está abrindo.");
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    c.getContext("2d").drawImage(video, 0, 0, w, h);
+    c.toBlob(b => { if (!b) return; cb(new File([b], "foto-" + Date.now() + ".jpg", {type: "image/jpeg"})); msg("Foto guardada. Tire outra ou toque em Fechar."); toast("Foto guardada."); }, "image/jpeg", 0.9);
+  };
+  liga();
 }
 /* fotos do fechamento (início e final) ficam guardadas até salvar */
 const PEND = {vInicio: [], vFinal: []};
@@ -422,7 +438,7 @@ async function finalizaRodada(){
   } catch (e) { toast("Não consegui finalizar: " + e.message); }
 }
 /* líderes que podem assinar o relatório */
-const LIDERES = ["Luís Ricardo", "Kaliel Saraiva", "Ana Raissa"];
+const LIDERES = ["Luís Ricardo", "Kaliel Saraiva", "Ana Raissa", "Célio"];
 function viewFechar(){
   if (!TEC.fech) return viewAferCarros();
   const F = TEC.fech;
