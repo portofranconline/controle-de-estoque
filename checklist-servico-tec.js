@@ -109,13 +109,28 @@ let arrasto = null;
 function giroDown(e){ arrasto = {x: e.clientX, r: TEC.rot}; }
 function giroMove(e){ if (!arrasto) return; giraPara(arrasto.r + Math.round((e.clientX - arrasto.x) / 12)); }
 function giroUp(){ arrasto = null; }
+/* foto real da bomba (11 a 20); outras bombas usam o giro 360 */
+const numBomba = b => parseInt(String(b.nome).replace(/\D/g, ""), 10);
+const temFoto = b => { const n = numBomba(b); return n >= 11 && n <= 20; };
+const fotoBomba = b => "bombas/fotos/p" + numBomba(b) + ".webp";
+/* arrastar para os lados troca de bomba; cada troca abre o holograma */
+let passa = null;
+function passaDown(e){ passa = {x: e.clientX}; }
+function passaUp(e){ if (!passa) return; const dx = e.clientX - passa.x; passa = null; if (Math.abs(dx) > 40) passaBomba(dx < 0 ? 1 : -1); }
+function passaBomba(d){
+  const n = S.bombas.length; if (!n) return;
+  TEC.pump = ((TEC.pump || 0) + d + n) % n; TEC.rot = 1; S.aba = "bomba"; render();
+}
+function quadroBomba(b, extra){
+  if (temFoto(b)) return `<div class="holo" onpointerdown="passaDown(event)" onpointerup="passaUp(event)"><img src="${fotoBomba(b)}" alt="${esc(b.nome)}" draggable="false" ${extra || ""}></div>`;
+  return `<div class="giro" onpointerdown="giroDown(event)" onpointermove="giroMove(event)" onpointerup="giroUp()" onpointerleave="giroUp()">
+      <img id="giroImg" src="bombas/360/f${pad(TEC.rot)}.webp" alt="${esc(b.nome)} em 360°" draggable="false"></div>`;
+}
 function viewBomba(){
   const b = S.bombas[TEC.pump]; if (!b) return viewAferCarros();
   return `<div class="card"><h2>${esc(b.nome)} · ${esc(b.produto)}</h2>
-    <div class="giro" onpointerdown="giroDown(event)" onpointermove="giroMove(event)" onpointerup="giroUp()" onpointerleave="giroUp()">
-      <img id="giroImg" src="bombas/360/f${pad(TEC.rot)}.webp" alt="${esc(b.nome)} em 360°" draggable="false"></div>
-    <input id="giroSl" type="range" min="1" max="${FRAMES}" value="${TEC.rot}" class="inp" oninput="giraPara(+this.value)">
-    <p class="meta">Arraste a imagem ou use a barra para girar a bomba.</p>
+    ${quadroBomba(b)}
+    ${temFoto(b) ? `<p class="meta">Arraste para o lado para ver outra bomba.</p>` : `<input id="giroSl" type="range" min="1" max="${FRAMES}" value="${TEC.rot}" class="inp" oninput="giraPara(+this.value)"><p class="meta">Arraste a imagem ou use a barra para girar a bomba.</p>`}
     <div class="bicos">${bicosDe(b).map(n => { const ab = reparoAberto(b.nome, n); return `<button class="t ${ab ? "f" : ""}" onclick="abreBico(${n})">Bico ${n} · ${esc(prodBico(b, n))} · ${ladoDo(n)}${ab ? " ⚠️" : ""}</button>`; }).join("")}</div>
     <button class="btn sec" onclick="abreAfericao()">← Voltar às bombas</button></div>`;
 }
@@ -132,7 +147,7 @@ function viewBico(){
     : `<div class="item2"><div class="nome">${esc(t.nome)}</div><div class="seg"><button class="${f.itens[i] === "ok" ? "on ok" : ""}" onclick="marcaItem(${i}, 'ok')">OK</button><button class="${f.itens[i] === "nok" ? "on nok" : ""}" onclick="marcaItem(${i}, 'nok')">Fora</button></div></div>`).join("");
   const prods = [...new Set([...PRODUTOS, prodBico(b, TEC.bico)])];
   return `<div class="card"><h2>${esc(b.nome)} · Bico ${TEC.bico} · ${ladoDo(TEC.bico)}</h2>
-    <img src="bombas/360/f${pad(TEC.rot)}.webp" alt="${esc(b.nome)} em 360°" style="width:100%;max-width:280px;display:block;margin:0 auto 8px">
+    ${quadroBomba(b, 'class="holo-bico"')}
     <label class="f">Produto deste bico<select class="inp" onchange="mudaProdBico(${TEC.bico}, this.value)">${prods.map(x => `<option ${x === prodBico(b, TEC.bico) ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
     <label class="f">Quem está fazendo<input id="afNome" class="inp" value="${esc(LS.get(K.nome, ""))}"></label></div>
     ${medidas}<div class="card">${itens}</div>
