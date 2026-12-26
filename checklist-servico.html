@@ -90,6 +90,22 @@ label.f{display:block;font-size:14px;color:var(--muted);margin-top:10px}
 .motivos{font-size:13px;margin-top:4px}
 .botoes-med{display:flex;flex-wrap:wrap;gap:8px}
 .botoes-med button{min-width:70px;padding:12px 8px;font-weight:800;font-size:16px}
+.botoes-med button.on.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.prod-fixo{display:flex;justify-content:space-between;align-items:center;background:#eef2ff;border-radius:12px;padding:12px 14px;margin:8px 0}
+.prod-fixo span{color:#475569;font-weight:700}
+.prod-fixo b{font-size:18px;color:#1e293b}
+.botoes-med button.on.nok{background:var(--bad);border-color:var(--bad);color:#fff}
+.asc{width:100%;height:160px;border:2px dashed #94a3b8;border-radius:12px;background:#fff;display:block;touch-action:none;margin:6px 0}
+.ass-img{width:100%;height:160px;object-fit:contain;border:2px solid #cbd5e1;border-radius:12px;background:#fff;display:block;margin:6px 0}
+.ass-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:600px){.ass-row{grid-template-columns:1fr}}
+.tbl-rel{overflow-x:auto}
+.tbl-rel table{font-size:12px;min-width:820px}
+.tbl-rel td{text-align:center;vertical-align:middle;padding:4px}
+.tbl-rel td.esq{text-align:left}
+.rel-ok{color:#15803d;font-weight:800}
+.rel-fora{color:#b91c1c;font-weight:900}
+.rel-ass{width:110px;height:44px;object-fit:contain}
 .holo{position:relative;overflow:hidden;border-radius:14px;background:radial-gradient(circle at 50% 40%,rgba(56,189,248,.18),transparent 70%);touch-action:pan-y;user-select:none}
 .holo img{width:100%;display:block;animation:holoIn .8s cubic-bezier(.2,.7,.2,1) both}
 .holo::before{content:"";position:absolute;inset:0;border-radius:14px;box-shadow:inset 0 0 0 2px rgba(56,189,248,.55),0 0 26px rgba(56,189,248,.45);animation:holoGlow 1s ease-out both;pointer-events:none}
@@ -181,6 +197,7 @@ async function entrou(){
   document.getElementById("sub").textContent = "Posto Aldo" + (S.perfil.nome_filial ? " · " + S.perfil.nome_filial : "");
   document.getElementById("acoes").innerHTML = `<a href="index.html">📦 Estoque</a> <button onclick="sair()">🚪</button>`;
   document.getElementById("abas").style.display = "flex";
+  if (location.hash === "#afericao") S.aba = "afericao";
   await carregaDados(); iniciaAvisos(); render();
 }
 
