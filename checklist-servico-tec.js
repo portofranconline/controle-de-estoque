@@ -356,19 +356,35 @@ function escolheRepValor(v){ TEC.form.rep = Object.assign({}, TEC.form.rep, {v})
 function semRep(){ TEC.form.rep = null; render(); }
 /* valor que vale: a 3ª aferição (se houver) substitui a 1ª/2ª daquela medida */
 const valorFinal = (f, k) => (f.rep && f.rep.k === k && f.rep.v !== undefined) ? f.rep.v : f.med[k];
+/* regra da manutenção (usada ao aferir e ao reler registros antigos):
+   a 1ª medida fora da faixa só conta se a 2ª (Lenta) estiver dentro e não for -40 nem +40 */
+function avaliaMedidas(meds, itens){
+  const fora = i => !!meds[i] && meds[i].valor !== undefined && !(meds[i].aceitos || []).includes(meds[i].valor);
+  const tolera = meds.length >= 2 && fora(0) && !fora(1) && meds[1].valor !== undefined && Math.abs(meds[1].valor) < 40;
+  const motivos = [];
+  meds.forEach((m, k) => { if (k === 0 && tolera) return; if (fora(k)) motivos.push(m.nome + ": " + fmt(m.valor) + " (correto: " + m.aceitos.map(fmt).join(", ") + ")"); });
+  (itens || []).forEach(t => { if (t.status === "nok") motivos.push(t.nome); });
+  return motivos;
+}
 function avaliaBico(f){
-  const A = AF(), faltam = [], motivos = [];
-  A.medidas.forEach((m, k) => {
-    const v = valorFinal(f, k);
-    if (v === undefined) faltam.push(m.nome);
-    else if (!m.aceitos.includes(v)) motivos.push(`${m.nome}: ${fmt(v)} (correto: ${m.aceitos.map(fmt).join(", ")})`);
-  });
+  const A = AF(), faltam = [];
+  A.medidas.forEach((m, k) => { if (valorFinal(f, k) === undefined) faltam.push(m.nome); });
   if (f.rep && f.rep.v === undefined) faltam.push("valor da 3ª aferição");
-  A.itens.forEach((t, i) => {
-    if (t.tipo !== "marca" && !f.itens[i]) faltam.push(t.nome);
-    else if (f.itens[i] === "nok") motivos.push(t.nome);
-  });
+  A.itens.forEach((t, i) => { if (t.tipo !== "marca" && !f.itens[i]) faltam.push(t.nome); });
+  const motivos = avaliaMedidas(A.medidas.map((m, k) => ({nome: m.nome, valor: valorFinal(f, k), aceitos: m.aceitos})), A.itens.map((t, i) => ({nome: t.nome, status: f.itens[i]})));
   return {faltam, motivos, reparo: motivos.length > 0};
+}
+/* registros já salvos: recalcula a manutenção com a mesma regra, sem gravar de novo */
+function recalcBico(e){
+  if (!Array.isArray(e.medidas) || e.medidas.length < 2) return;
+  e.motivos = avaliaMedidas(e.medidas.map(m => ({nome: m.nome, valor: m.valor, aceitos: m.aceitos || []})), e.itens);
+  e.reparo = e.motivos.length > 0;
+}
+function normAfericoes(lista){
+  for (const r of lista || []) for (const e of (r.bombas || [])) {
+    if (e.tipo === "fechamento") (e.lista || []).forEach(recalcBico);
+    else if (!e.tipo) recalcBico(e);
+  }
 }
 function bannerBico(f){
   const s = avaliaBico(f);
