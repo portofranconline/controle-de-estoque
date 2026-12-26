@@ -133,7 +133,7 @@ async function carregaRodada(){
   const id = LS.get(RODADA_KEY, null); if (!id) return [];
   const regs = await api("GET", "/rest/v1/sv_afericoes?select=*&filial=eq." + encodeURIComponent(S.filial) + filtroRodada(id) + "&order=criado_em.asc") || [];
   const mapa = new Map();
-  for (const r of regs) for (const e of r.bombas) { const k = e.bomba + "|" + e.bico; if (e.excluido) mapa.delete(k); else mapa.set(k, e); }
+  for (const r of regs) for (const e of r.bombas) { if (e.tipo === "fechamento") continue; const k = e.bomba + "|" + e.bico; if (e.excluido) mapa.delete(k); else mapa.set(k, e); }
   return [...mapa.values()].sort((a, b) => a.bico - b.bico);
 }
 async function excluiBico(bomba, bico){
@@ -242,11 +242,8 @@ function viewBico(){
       <div><h2>Bico ${pad(TEC.bico)}</h2><span class="prod-pill">${esc(prodBico(b))}</span></div></div></div>
     ${cartoes}${rep}${bannerBico(f)}
     <div class="card">${passo(4, "Itens do bico")}${itens}</div>
-    <div class="card">${passo(5, "Quem aferiu e assinaturas")}
-      <label class="f">Frentista (quem está fazendo)<input id="afNome" class="inp" value="${esc(LS.get(K.nome, ""))}"></label>
-      <label class="f">Líder<input id="afLider" class="inp" value="${esc(LS.get(LIDER_KEY, ""))}"></label>
-      <div class="ass-row">${assinaturaBox("frentista", "Assinatura do frentista")}${assinaturaBox("lider", "Assinatura do líder")}</div></div>
-    <div class="card">${passo(6, "Observação e fotos (opcionais)")}
+    <div class="card">${passo(5, "Quem aferiu")}<label class="f">Frentista (quem está fazendo)<input id="afNome" class="inp" value="${esc(LS.get(K.nome, ""))}"></label></div>
+    <div class="card">${passo(5, "Observação e fotos (opcionais)")}
       <label class="f">Observação<textarea class="inp" rows="3" oninput="TEC.form.obs = this.value">${esc(f.obs)}</textarea></label>
       <label class="f">Fotos (opcional)<input type="file" accept="image/*" multiple class="inp" onchange="TEC.form.fotos = [...this.files]"></label>
       <button class="btn" onclick="salvaBico()">💾 Salvar este bico</button>
@@ -285,11 +282,6 @@ function limpaAss(k){ if (TEC.form.ass) delete TEC.form.ass[k]; render(); }
 async function salvaBico(){
   const f = TEC.form, b = S.bombas[TEC.pump], A = AF(), nome = (document.getElementById("afNome").value || "").trim();
   if (!nome) return toast("Digite quem está fazendo.");
-  const lider = (document.getElementById("afLider").value || "").trim();
-  if (!lider) return toast("Digite o nome do líder.");
-  if (!(f.ass || {}).frentista) return toast("Falta a assinatura do frentista.");
-  if (!(f.ass || {}).lider) return toast("Falta a assinatura do líder.");
-  LS.set(LIDER_KEY, lider);
   const s = avaliaBico(f);
   if (s.faltam.length) return toast("Falta: " + s.faltam[0]);
   LS.set(K.nome, nome);
@@ -300,7 +292,7 @@ async function salvaBico(){
   const rodada = LS.get(RODADA_KEY, null) || uuid(); LS.set(RODADA_KEY, rodada);
   try {
     const fotos = []; for (const x of (f.fotos || [])) fotos.push(await enviaFoto(x, "afericao"));
-    const entrada = {bomba: b.nome, bico: TEC.bico, produto: prodBico(b), medidas, tentativas, itens, reparo: s.reparo, motivos: s.motivos, obs: (f.obs || "").trim(), fotos, rodada, assinaturas: {frentista: f.ass.frentista, lider: f.ass.lider, nome_frentista: nome, nome_lider: lider}};
+    const entrada = {bomba: b.nome, bico: TEC.bico, produto: prodBico(b), medidas, tentativas, itens, reparo: s.reparo, motivos: s.motivos, obs: (f.obs || "").trim(), fotos, rodada};
     await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "", bombas: [entrada]}, {prefer: "return=minimal"});
     if (s.reparo) avisaAdmin(b.nome, TEC.bico, s.motivos, nome);
     TEC.afs = null; TEC.rodLido = false; TEC.form = {}; S.aba = "afericao";
@@ -314,13 +306,80 @@ async function finalizaRodada(){
   try {
     const lista = await carregaRodada();
     if (!lista.length) return toast("Nenhum bico aferido nesta rodada.");
-    const urls = {};
-    for (const e of lista) for (const p of (e.fotos || [])) urls[p] = await urlFoto(p);
-    const nome = LS.get(K.nome, "");
-    await api("POST", "/rest/v1/sv_marcacoes", {id: uuid(), filial: S.filial, dia: S.dia, item_id: "afericao", acao: "feito", nome, hora_br: agora()}, {prefer: "return=minimal"});
-    LS.del(RODADA_KEY); TEC.rodN = 0; TEC.rod = []; TEC.rodLido = false; TEC.afs = null;
-    TEC.resultado = {dia: S.dia, nome, lista, urls, rodada: id}; S.aba = "resultado"; render(); window.scrollTo(0, 0);
+    TEC.fech = {lista, rodada: id};
+    TEC.form = {ass: {}, fotos: [], obs: ""}; AS.frentista = null; AS.lider = null;
+    S.aba = "fechar"; render(); window.scrollTo(0, 0);
   } catch (e) { toast("Não consegui finalizar: " + e.message); }
+}
+function viewFechar(){
+  if (!TEC.fech) return viewAferCarros();
+  const F = TEC.fech;
+  const folha = folhaHTML({lista: F.lista, dia: S.dia, nome: LS.get(K.nome, ""), rodada: F.rodada, urls: {}});
+  return `<div class="card"><h2>Fechamento da aferição</h2>
+    <p class="meta">Confira o relatório. Frentista e líder assinam uma vez só, no fim, e anexam a prova da devolução ao tanque.</p>${folha}</div>
+  <div class="card"><h2><span class="sec-num">1</span>Quem assina</h2>
+    <label class="f">Frentista<input id="fNome" class="inp" value="${esc(LS.get(K.nome, ""))}"></label>
+    <label class="f">Líder<input id="fLider" class="inp" value="${esc(LS.get(LIDER_KEY, ""))}"></label>
+    <div class="ass-row">${assinaturaBox("frentista", "Assinatura do frentista")}${assinaturaBox("lider", "Assinatura do líder")}</div></div>
+  <div class="card"><h2><span class="sec-num">2</span>Prova de devolução ao tanque</h2>
+    <p class="meta">Anexe os prints ou fotos do combustível devolvido ao tanque. É obrigatório pelo menos um.</p>
+    <input type="file" accept="image/*" multiple id="fTanque" class="inp"></div>
+  <button class="btn" onclick="salvaFechamento()">💾 Salvar relatório</button>
+  <button class="btn sec" onclick="S.aba='afericao';render()">Voltar à aferição</button>`;
+}
+async function salvaFechamento(){
+  const F = TEC.fech; if (!F) return;
+  const nome = (document.getElementById("fNome").value || "").trim(), lider = (document.getElementById("fLider").value || "").trim();
+  const fs = [...(document.getElementById("fTanque") ? document.getElementById("fTanque").files : [])];
+  if (!nome) return toast("Digite o nome do frentista.");
+  if (!lider) return toast("Digite o nome do líder.");
+  if (!(TEC.form.ass || {}).frentista) return toast("Falta a assinatura do frentista.");
+  if (!(TEC.form.ass || {}).lider) return toast("Falta a assinatura do líder.");
+  if (!fs.length) return toast("Anexe pelo menos uma foto da devolução ao tanque.");
+  LS.set(K.nome, nome); LS.set(LIDER_KEY, lider);
+  try {
+    const tanque = []; for (const f of fs) tanque.push(await enviaFoto(f, "tanque"));
+    const ass = {frentista: TEC.form.ass.frentista, lider: TEC.form.ass.lider};
+    const fech = {tipo: "fechamento", rodada: F.rodada, dia: S.dia, nome_frentista: nome, nome_lider: lider, assinaturas: ass, fotos_tanque: tanque, lista: F.lista};
+    await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "fechamento", bombas: [fech]}, {prefer: "return=minimal"});
+    await api("POST", "/rest/v1/sv_marcacoes", {id: uuid(), filial: S.filial, dia: S.dia, item_id: "afericao", acao: "feito", nome, hora_br: agora()}, {prefer: "return=minimal"});
+    const urls = {};
+    for (const e of F.lista) for (const p of (e.fotos || [])) urls[p] = await urlFoto(p);
+    for (const p of tanque) urls[p] = await urlFoto(p);
+    LS.del(RODADA_KEY); TEC.rod = []; TEC.rodN = 0; TEC.rodLido = false; TEC.afs = null; TEC.rels = null; TEC.relsOk = false; TEC.fech = null; TEC.form = {};
+    TEC.resultado = {dia: S.dia, nome, nomeLider: lider, lista: F.lista, urls, rodada: F.rodada, ass, tanque};
+    S.aba = "resultado"; render(); window.scrollTo(0, 0);
+  } catch (e) { toast("Não foi possível salvar: " + e.message); }
+}
+/* relatório geral: todo fechamento salvo fica aqui (registro permanente, sem apagar) */
+async function garantirRels(){
+  if (TEC.relsOk) return;
+  TEC.relsOk = true; TEC.rels = [];
+  try {
+    const q = "/rest/v1/sv_afericoes?select=id,criado_em,bombas&filial=eq." + encodeURIComponent(S.filial) + "&bombas=cs." + encodeURIComponent(JSON.stringify([{tipo: "fechamento"}])) + "&order=criado_em.desc&limit=200";
+    TEC.rels = ((await api("GET", q)) || []).map(r => ({id: r.id, f: r.bombas.find(b => b.tipo === "fechamento")})).filter(x => x.f);
+    render();
+  } catch (e) { toast("Não consegui ler os relatórios: " + e.message); }
+}
+function viewRelatorios(){
+  garantirRels();
+  if (!TEC.relsOk || !TEC.rels) return `<div class="card"><p class="meta">Carregando relatórios…</p></div>`;
+  if (!TEC.rels.length) return `<div class="card"><h2>📚 Relatórios gerais</h2><p class="meta">Nenhum relatório salvo ainda. Ao finalizar uma aferição, ele aparece aqui.</p></div>`;
+  return `<div class="card"><h2>📚 Relatórios gerais</h2><p class="meta">Todo relatório de aferição fica salvo aqui, permanentemente.</p>
+    ${TEC.rels.map(x => { const f = x.f, ruins = f.lista.filter(e => e.reparo).length;
+      return `<div class="item"><div class="nome"><b>${dataBr(f.dia)}</b> · Rodada ${esc(String(f.rodada).slice(0, 6).toUpperCase())}
+        <div class="meta">${esc(f.nome_frentista)} · líder ${esc(f.nome_lider)} · ${f.lista.length} bicos · ${ruins ? "⚠️ " + ruins + " para manutenção" : "✅ tudo OK"}</div></div>
+        <button class="t" onclick="abreRelatorio('${x.id}')">Abrir</button></div>`; }).join("")}</div>`;
+}
+async function abreRelatorio(id){
+  const x = (TEC.rels || []).find(r => r.id === id); if (!x) return;
+  const f = x.f, urls = {};
+  try {
+    for (const e of f.lista) for (const p of (e.fotos || [])) urls[p] = await urlFoto(p);
+    for (const p of (f.fotos_tanque || [])) urls[p] = await urlFoto(p);
+  } catch (e) { toast("Algumas fotos não carregaram: " + e.message); }
+  TEC.resultado = {dia: f.dia, nome: f.nome_frentista, nomeLider: f.nome_lider, lista: f.lista, urls, rodada: f.rodada, ass: f.assinaturas, tanque: f.fotos_tanque || []};
+  S.aba = "resultado"; render(); window.scrollTo(0, 0);
 }
 /* folha no mesmo formato do RG-PST-0037 (tela e PDF usam este mesmo desenho) */
 const FOLHA_CSS = `.folha{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;overflow-x:auto}
@@ -348,38 +407,43 @@ const FOLHA_CSS = `.folha{font-family:Arial,Helvetica,sans-serif;color:#111;back
 .folha .final.man{background:#b91c1c}.folha .final.bom{background:#15803d}
 .folha .rodape{margin-top:10px}
 .folha .rodape td{border:1px solid #111;text-align:center;font-size:10px;height:54px;vertical-align:bottom;padding:4px;width:25%}
-.folha .rodape td span{display:block;border-top:1px solid #111;margin-top:4px;padding-top:2px}`;
+.folha .rodape td span{display:block;border-top:1px solid #111;margin-top:4px;padding-top:2px}
+.folha .sigbox{height:44px;display:flex;align-items:flex-end;justify-content:center}
+.folha .ass-f{max-height:44px;max-width:160px;object-fit:contain}
+.folha .tanque{margin-top:12px}
+.folha .tgrid{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.folha .tgrid img{width:200px;height:150px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1}`;
 function folhaHTML(R){
   const itens = (R.lista[0] && R.lista[0].itens) || [];
   const perfil = S.perfil || {}, filial = perfil.nome_filial || "";
-  const ruins = R.lista.filter(e => e.reparo), lider = (R.lista.find(e => e.assinaturas) || {}).assinaturas || {};
+  const ruins = R.lista.filter(e => e.reparo), ass = R.ass || {};
   const cel = m => m ? `<span class="pill ${m.aceito ? "ok" : "fora"}">${fmt(m.valor)}</span>` : "—";
   const st = t => { if (!t) return "—"; const marcado = t.status === "nok";
     if (t.tipo === "marca") return marcado ? '<span class="pill fora">SIM</span>' : '<span class="pill ok">NÃO</span>';
     return marcado ? '<span class="pill fora">FORA</span>' : '<span class="pill ok">OK</span>'; };
-  const img = x => x ? `<img class="ass" src="${x}" alt="">` : "—";
   const rodada = R.rodada ? String(R.rodada).slice(0, 6).toUpperCase() : "";
+  const sig = (img, nome, rot) => `<td><div class="sigbox">${img ? `<img class="ass-f" src="${img}" alt="">` : ""}</div><span>${rot}${nome ? "<br><b>" + esc(nome) + "</b>" : ""}</span></td>`;
+  const tanque = (R.tanque || []).map(p => `<img src="${(R.urls || {})[p] || ""}" alt="">`).join("");
   return `<style>${FOLHA_CSS}</style><div class="folha">
     <table class="cab"><tr>
       <td style="width:18%"><img src="logo-aldo.png" alt="Posto Aldo"></td>
       <td class="tit">CHECK LIST - AFERIÇÃO DE BOMBAS<span>Posto Aldo · ${esc(filial)}</span></td>
       <td class="cod">RG-PST-0037<span>Nº ${esc(rodada)}</span></td></tr></table>
-    <div class="info"><span><b>UNIDADE:</b> ${esc(filial)}</span><span><b>DATA:</b> ${dataBr(R.dia)}</span><span><b>AFERIDO POR:</b> ${esc(R.nome)}</span><span><b>BICOS AFERIDOS:</b> ${R.lista.length}</span></div>
+    <div class="info"><span><b>UNIDADE:</b> ${esc(filial)}</span><span><b>DATA:</b> ${dataBr(R.dia)}</span><span><b>AFERIDO POR:</b> ${esc(R.nome || "")}</span><span><b>BICOS AFERIDOS:</b> ${R.lista.length}</span></div>
     <table class="grade"><tr>
       <th>BICO</th><th>PRODUTO</th><th>RÁPIDA<br>20 L</th><th>LENTA<br>20 L</th><th>3ª</th>
-      ${itens.map(t => `<th>${esc(t.nome)}</th>`).join("")}
-      <th>SITUAÇÃO</th><th>FRENTISTA</th><th>LÍDER</th></tr>
-      ${R.lista.map(e => { const reps = (e.tentativas || []).filter(t => t.n === 3), A = e.assinaturas || {};
+      ${itens.map(t => `<th>${esc(t.nome)}</th>`).join("")}<th>SITUAÇÃO</th></tr>
+      ${R.lista.map(e => { const reps = (e.tentativas || []).filter(t => t.n === 3);
         return `<tr><td class="bico">Bico ${pad(e.bico)}</td><td>${esc(e.produto || "")}</td>
           <td>${cel(e.medidas[0])}</td><td>${cel(e.medidas[1])}</td>
           <td>${reps.length ? reps.map(r => `${esc(r.nome.split(" - ")[0])} ${fmt(r.valor)}`).join("<br>") : "—"}</td>
           ${itens.map((t, i) => `<td>${st((e.itens || [])[i])}</td>`).join("")}
-          <td><span class="pill ${e.reparo ? "man" : "bom"}">${e.reparo ? "MANUTENÇÃO" : "OK"}</span></td>
-          <td>${img(A.frentista)}</td><td>${img(A.lider)}</td></tr>`; }).join("")}
+          <td><span class="pill ${e.reparo ? "man" : "bom"}">${e.reparo ? "MANUTENÇÃO" : "OK"}</span></td></tr>`; }).join("")}
     </table>
     <div class="final ${ruins.length ? "man" : "bom"}">${ruins.length ? "CHAMAR O TÉCNICO" : "NÃO PRECISA CHAMAR O TÉCNICO"}
       <small>${ruins.length ? "Bicos para manutenção: " + ruins.map(e => "Bico " + pad(e.bico)).join(", ") : "Todos os " + R.lista.length + " bicos aferidos estão dentro da faixa normal do posto."}</small></div>
-    <table class="rodape"><tr><td><span>Frentista</span></td><td><span>Líder</span></td><td><span>Supervisor</span></td><td><span>Gestor</span></td></tr></table>
+    <table class="rodape"><tr>${sig(ass.frentista, R.nome, "Frentista")}${sig(ass.lider, R.nomeLider, "Líder")}${sig(null, "", "Supervisor")}${sig(null, "", "Gestor")}</tr></table>
+    ${tanque ? `<div class="tanque"><b>Prova de devolução ao tanque</b><div class="tgrid">${tanque}</div></div>` : ""}
   </div>`;
 }
 function laudoCorpo(R){
@@ -396,7 +460,8 @@ function viewResultado(){
   return `${topo}<div class="card">${folhaHTML(R)}</div>
     ${ruins.length ? `<div class="card"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls: R.urls})}</div>` : ""}
     <button class="btn" onclick="imprimeLaudo()">🖨️ Baixar relatório em PDF</button>
-    <button class="btn sec" onclick="abreAfericao()">Voltar à aferição</button>`;
+    <button class="btn sec" onclick="S.aba='relatorios';render()">📚 Ver relatórios gerais</button>
+    <button class="btn sec" onclick="S.aba='afericao';render()">Nova aferição</button>`;
 }
 function imprimeLaudo(){
   const R = TEC.resultado; if (!R) return;
