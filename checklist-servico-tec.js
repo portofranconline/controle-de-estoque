@@ -309,7 +309,18 @@ function viewAferCarros(){
     ${grupo("⛽ Pista diesel", S.bombas.filter(b => b.produto !== GASOLINA))}
     ${grupo("⛽ Pista gasolina", S.bombas.filter(b => b.produto === GASOLINA))}</div>`;
 }
-function abreBico(i, n){ TEC.pump = i; TEC.bico = n; TEC.rot = 1; TEC.form = {itens: {}, med: {}, rep: null, fotos: [], obs: "", ass: {}}; AS.frentista = null; AS.lider = null; S.aba = "bico"; render(); window.scrollTo(0, 0); }
+/* bico com só 1 aferição feita: avisa qual falta, antes de sair dele (não perde o que já foi medido) */
+function avisoUmaAfericao(){
+  const f = TEC.form || {}, A = AF(), feitas = Object.keys(f.med || {}).length;
+  if (feitas >= 1 && feitas < A.medidas.length && !f.rep) {
+    toast("Só foi feita 1 aferição do Bico " + TEC.bico + " (falta a " + A.medidas[feitas].nome.split(" - ")[0] + "). Termine ou cancele este bico antes de passar para outro.");
+    return true;
+  }
+  return false;
+}
+function abreBico(i, n){
+  if (TEC.bico !== undefined && TEC.pump !== null && TEC.pump !== undefined && (i !== TEC.pump || n !== TEC.bico) && avisoUmaAfericao()) return;
+  TEC.pump = i; TEC.bico = n; TEC.rot = 1; TEC.form = {itens: {}, med: {}, rep: null, fotos: [], obs: "", ass: {}}; AS.frentista = null; AS.lider = null; S.aba = "bico"; render(); window.scrollTo(0, 0); }
 function abreBomba(i){ abreBico(i, bicosDe(S.bombas[i])[0]); }
 function giraPara(r){
   TEC.rot = ((r - 1) % FRAMES + FRAMES) % FRAMES + 1;
@@ -328,6 +339,7 @@ function passaUp(e){ if (!passa) return; const dx = e.clientX - passa.x; passa =
 function passaBomba(d){
   const n = S.bombas.length; if (!n) return;
   const f = TEC.form || {};
+  if (avisoUmaAfericao()) return;
   if (Object.keys(f.med || {}).length || Object.keys(f.itens || {}).length || (f.fotos || []).length) return toast("Salve ou cancele este bico antes de trocar.");
   const i = ((TEC.pump || 0) + d + n) % n; abreBico(i, bicosDe(S.bombas[i])[0]);
 }
