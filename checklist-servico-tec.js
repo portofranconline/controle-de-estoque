@@ -154,6 +154,7 @@ async function salvaBico(){
     const fotos = []; for (const x of (f.fotos || [])) fotos.push(await enviaFoto(x, "afericao"));
     const entrada = {bomba: b.nome, bico: TEC.bico, produto: b.produto, medidas, itens, reparo, motivos, obs: (f.obs || "").trim(), fotos, rodada};
     await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "", bombas: [entrada]}, {prefer: "return=minimal"});
+    if (reparo) avisaAdmin(b.nome, TEC.bico, motivos, nome);
     TEC.afs = null; TEC.rodN++; TEC.form = {}; S.aba = "bomba"; toast("✅ Bico salvo."); render();
   } catch (e) { toast("Não foi possível salvar: " + e.message); }
 }
@@ -294,4 +295,33 @@ async function salvaManutencao(){
     await api("POST", "/rest/v1/sv_manutencoes", {id: uuid(), filial: S.filial, dia: document.getElementById("mData").value || S.dia, hora_br: agora(), tecnico: tec, bomba: document.getElementById("mBomba").value, servico: serv, fotos}, {prefer: "return=minimal"});
     TEC.man = null; toast("✅ Visita registrada."); render();
   } catch (e) { toast("Não foi possível salvar: " + e.message); }
+}
+
+/* ---------- avisos de reparo para a administração (só admin vê; atualiza a cada 30 s sem redesenhar a tela) ---------- */
+TEC.avisos = [];
+TEC.avisosOn = false;
+const isAdmin = () => !!(S.perfil && S.perfil.papel === "admin");
+async function avisaAdmin(bomba, bico, motivos, quem){
+  try { await api("POST", "/rest/v1/sv_avisos", {id: uuid(), filial: S.filial, dia: S.dia, bomba, bico, motivos, quem}, {prefer: "return=minimal"}); toast("🚨 Administração avisada."); }
+  catch (e) { toast("Não consegui avisar a administração: " + e.message); }
+}
+function avisoBanner(){
+  if (!isAdmin() || !TEC.avisos.length) return "";
+  return TEC.avisos.map(a => `<div class="destaque-alerta"><h2>🚨 ${esc(a.bomba)} · Bico ${a.bico} fora do normal</h2>
+    <p>${(a.motivos || []).map(m => "• " + esc(m)).join("<br>")}</p><p class="meta">${esc(a.dia)} · feito por ${esc(a.quem)}</p>
+    <button class="btn sec" onclick="lerAviso('${a.id}')">✅ Visto</button></div>`).join("");
+}
+function atualizaAvisos(){ const box = document.getElementById("avisoBox"); if (box) box.innerHTML = avisoBanner(); }
+async function carregaAvisos(){
+  if (!isAdmin() || !S.filial) return;
+  try { TEC.avisos = await api("GET", "/rest/v1/sv_avisos?select=*&filial=eq." + encodeURIComponent(S.filial) + "&lido_em=is.null&order=criado_em.desc&limit=20") || []; atualizaAvisos(); }
+  catch (e) { /* sem internet: tenta de novo no próximo ciclo */ }
+}
+async function lerAviso(id){
+  try { await api("PATCH", "/rest/v1/sv_avisos?id=eq." + id, {lido_em: new Date().toISOString()}, {prefer: "return=minimal"}); TEC.avisos = TEC.avisos.filter(a => a.id !== id); atualizaAvisos(); }
+  catch (e) { toast("Não consegui marcar como visto: " + e.message); }
+}
+function iniciaAvisos(){
+  if (TEC.avisosOn) return; TEC.avisosOn = true;
+  carregaAvisos(); setInterval(carregaAvisos, 30000);
 }
