@@ -356,20 +356,36 @@ async function garantirRels(){
   if (TEC.relsOk) return;
   TEC.relsOk = true; TEC.rels = [];
   try {
-    const q = "/rest/v1/sv_afericoes?select=id,criado_em,bombas&filial=eq." + encodeURIComponent(S.filial) + "&bombas=cs." + encodeURIComponent(JSON.stringify([{tipo: "fechamento"}])) + "&order=criado_em.desc&limit=200";
+    const q = "/rest/v1/sv_afericoes?select=id,criado_em,bombas&filial=eq." + encodeURIComponent(S.filial) + "&bombas=cs." + encodeURIComponent(JSON.stringify([{tipo: "fechamento"}])) + "&order=criado_em.desc&limit=500";
     TEC.rels = ((await api("GET", q)) || []).map(r => ({id: r.id, f: r.bombas.find(b => b.tipo === "fechamento")})).filter(x => x.f);
     render();
   } catch (e) { toast("Não consegui ler os relatórios: " + e.message); }
+}
+/* domingo que começa a semana da data (aferição é feita aos domingos) */
+function domingoDa(iso){
+  const [a, m, d] = String(iso).slice(0, 10).split("-").map(Number);
+  const t = new Date(Date.UTC(a, m - 1, d)); t.setUTCDate(t.getUTCDate() - t.getUTCDay());
+  return t.toISOString().slice(0, 10);
 }
 function viewRelatorios(){
   garantirRels();
   if (!TEC.relsOk || !TEC.rels) return `<div class="card"><p class="meta">Carregando relatórios…</p></div>`;
   if (!TEC.rels.length) return `<div class="card"><h2>📚 Relatórios gerais</h2><p class="meta">Nenhum relatório salvo ainda. Ao finalizar uma aferição, ele aparece aqui.</p></div>`;
-  return `<div class="card"><h2>📚 Relatórios gerais</h2><p class="meta">Todo relatório de aferição fica salvo aqui, permanentemente.</p>
-    ${TEC.rels.map(x => { const f = x.f, ruins = f.lista.filter(e => e.reparo).length;
-      return `<div class="item"><div class="nome"><b>${dataBr(f.dia)}</b> · Rodada ${esc(String(f.rodada).slice(0, 6).toUpperCase())}
-        <div class="meta">${esc(f.nome_frentista)} · líder ${esc(f.nome_lider)} · ${f.lista.length} bicos · ${ruins ? "⚠️ " + ruins + " para manutenção" : "✅ tudo OK"}</div></div>
-        <button class="t" onclick="abreRelatorio('${x.id}')">Abrir</button></div>`; }).join("")}</div>`;
+  const semanas = new Map();
+  for (const x of TEC.rels) { const dom = domingoDa(x.f.dia); if (!semanas.has(dom)) semanas.set(dom, []); semanas.get(dom).push(x); }
+  const ordem = [...semanas.keys()].sort().reverse();
+  const bloco = x => { const f = x.f, ruins = f.lista.filter(e => e.reparo).length;
+    return `<div class="item"><div class="nome"><b>${dataBr(f.dia)}</b> · Rodada ${esc(String(f.rodada).slice(0, 6).toUpperCase())}
+      <div class="meta">${esc(f.nome_frentista)} · líder ${esc(f.nome_lider)} · ${f.lista.length} bicos · ${ruins ? "⚠️ " + ruins + " para manutenção" : "✅ tudo OK"}</div></div>
+      <button class="t" onclick="abreRelatorio('${x.id}')">Abrir</button></div>`; };
+  return `<div class="card"><h2>📚 Relatórios gerais</h2>
+    <p class="meta">Aferições salvas, agrupadas por semana (começa no domingo). Todas ficam guardadas.</p></div>
+    ${ordem.map(dom => { const lista = semanas.get(dom).sort((a, b) => a.f.dia < b.f.dia ? 1 : -1);
+      const ruins = lista.reduce((n, x) => n + x.f.lista.filter(e => e.reparo).length, 0);
+      const fim = new Date(dom + "T12:00:00Z"); fim.setUTCDate(fim.getUTCDate() + 6);
+      return `<div class="card"><h3 class="grp">Semana de ${dataBr(dom)} a ${dataBr(fim.toISOString().slice(0, 10))}</h3>
+        <p class="meta">${lista.length} aferição(ões) · ${ruins ? "⚠️ " + ruins + " bico(s) com manutenção" : "✅ nenhum bico com manutenção"}</p>
+        ${lista.map(bloco).join("")}</div>`; }).join("")}`;
 }
 async function abreRelatorio(id){
   const x = (TEC.rels || []).find(r => r.id === id); if (!x) return;
