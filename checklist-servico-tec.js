@@ -447,6 +447,29 @@ function dataHora(iso){
   const d = iso ? new Date(iso) : null;
   return d && !isNaN(d) ? d.toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"}) : "";
 }
+/* baixa o relatório como arquivo (funciona no celular); fotos viram parte do arquivo, não ficam como link */
+async function embutirFotos(urls){
+  const out = {};
+  for (const [k, u] of Object.entries(urls || {})) {
+    try { const b = await (await fetch(u)).blob(); out[k] = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); }
+    catch (e) { out[k] = u; }
+  }
+  return out;
+}
+async function baixarRelatorio(){
+  const R = TEC.resultado; if (!R) return;
+  toast("Preparando o arquivo…");
+  const urls = await embutirFotos(R.urls);
+  const RR = {...R, urls};
+  const ruins = R.lista.filter(e => e.reparo);
+  const corpo = folhaHTML(RR) + (ruins.length ? `<div style="page-break-before:always"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls})}</div>` : "");
+  const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Aferição de bombas ${esc(R.dia)}</title><style>@page{size:A4 landscape;margin:8mm}body{margin:12px;font-family:Arial,Helvetica,sans-serif}.reg{border:1px solid #e5e7eb;border-radius:8px;padding:8px;margin:8px 0}.fotos{display:flex;gap:6px;flex-wrap:wrap}.fotos img{width:180px;height:135px;object-fit:cover;border-radius:4px}.tag{padding:2px 6px;border-radius:4px;color:#fff;font-size:10px;font-weight:bold}.tag.pen{background:#b91c1c}.tag.ok{background:#15803d}</style></head><body>${corpo}</body></html>`;
+  const url = URL.createObjectURL(new Blob([html], {type: "text/html;charset=utf-8"}));
+  const a = document.createElement("a"); a.href = url; a.download = `afericao-${S.filial || "filial"}-${R.dia}.html`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast("Arquivo baixado. Para PDF: abra o arquivo e escolha Imprimir → Salvar como PDF.");
+}
 /* folha no mesmo formato do RG-PST-0037 (tela e PDF usam este mesmo desenho) */
 const FOLHA_CSS = `.folha{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;overflow-x:auto}
 .folha table{border-collapse:collapse;width:100%}
@@ -499,7 +522,7 @@ function folhaHTML(R){
       <td style="width:18%"><img src="logo-aldo.png" alt="Posto Aldo"></td>
       <td class="tit">CHECK LIST - AFERIÇÃO DE BOMBAS<span>Posto Aldo · ${esc(filial)}</span></td>
       <td class="cod">RG-PST-0037<span>Nº ${esc(rodada)}</span></td></tr></table>
-    <div class="info"><span><b>UNIDADE:</b> ${esc(filial)}</span><span><b>DATA DA AFERIÇÃO:</b> ${dataBr(R.dia)}</span><span><b>SALVO EM:</b> ${R.salvo ? dataHora(R.salvo) : "—"}</span><span><b>AFERIDO POR:</b> ${esc(R.nome || "")}</span><span><b>BICOS AFERIDOS:</b> ${R.lista.length}</span></div>
+    <div class="info"><span><b>UNIDADE:</b> ${esc(filial)}</span><span><b>CÓDIGO DA FILIAL:</b> ${esc(S.filial || "")}</span><span><b>DATA DA AFERIÇÃO:</b> ${dataBr(R.dia)}</span><span><b>SALVO EM:</b> ${R.salvo ? dataHora(R.salvo) : "—"}</span><span><b>AFERIDO POR:</b> ${esc(R.nome || "")}</span><span><b>BICOS AFERIDOS:</b> ${R.lista.length}</span></div>
     <table class="grade"><tr>
       <th>BICO</th><th>PRODUTO</th><th>RÁPIDA<br>20 L</th><th>LENTA<br>20 L</th><th>3ª</th>
       ${itens.map(t => `<th>${esc(t.nome)}</th>`).join("")}<th>SITUAÇÃO</th></tr>
@@ -532,7 +555,8 @@ function viewResultado(){
     : `<div class="destaque-ok"><h2>✅ NÃO PRECISA CHAMAR O TÉCNICO</h2><p>Todos os ${R.lista.length} bicos dentro da faixa normal.</p></div>`;
   return `${topo}<div class="card">${folhaHTML(R)}</div>
     ${ruins.length ? `<div class="card"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls: R.urls})}</div>` : ""}
-    <button class="btn" onclick="imprimeLaudo()">🖨️ Baixar PDF para anexar</button>
+    <button class="btn" onclick="baixarRelatorio()">⬇️ Baixar arquivo (para anexar)</button>
+    <button class="btn sec" onclick="imprimeLaudo()">🖨️ Imprimir / salvar como PDF</button>
     <button class="btn sec" onclick="S.aba='relatorios';render()">📚 Ver relatórios gerais</button>
     <button class="btn sec" onclick="S.aba='afericao';render()">Nova aferição</button>`;
 }
