@@ -123,14 +123,15 @@ async function garantirTec(){
 /* aferição aberta de hoje (sem fechamento e sem apagar): a nova não substitui esta, ela continua */
 async function rodadaAbertaDoDia(){
   const regs = await api("GET", "/rest/v1/sv_afericoes?select=bombas,criado_em&filial=eq." + encodeURIComponent(S.filial) + "&dia=eq." + encodeURIComponent(S.dia) + "&order=criado_em.asc") || [];
-  const abertas = new Map(), encerradas = new Set();
+  const estado = new Map();
   for (const r of regs) for (const e of (r.bombas || [])) {
     if (!e.rodada) continue;
-    if (e.tipo === "fechamento" || e.tipo === "apagada") encerradas.add(e.rodada);
-    else if (!e.tipo || e.tipo === "veeder") abertas.set(e.rodada, true);
+    if (e.tipo === "fechamento" || e.tipo === "apagada") estado.set(e.rodada, "fim");
+    else if (e.tipo === "reaberta") estado.set(e.rodada, "aberta");
+    else if (!e.tipo || e.tipo === "veeder") { if (!estado.has(e.rodada)) estado.set(e.rodada, "aberta"); }
   }
-  for (const id of encerradas) abertas.delete(id);
-  return [...abertas.keys()].pop() || null;
+  let ultima = null; for (const [id, st] of estado) if (st === "aberta") ultima = id;
+  return ultima;
 }
 /* rodada para gravar um bico: usa a do aparelho; sem ela, retoma a aberta do dia; só cria nova se não houver */
 async function rodadaParaSalvar(){
@@ -593,7 +594,8 @@ async function garantirRels(force){
     for (const r of regs) for (const e of (r.bombas || [])) {
       const rid = e.rodada; if (!rid) continue;
       if (e.tipo === "apagada") { apagadas.add(rid); continue; }
-      if (e.tipo === "fechamento") { if (!fech.has(rid)) fech.set(rid, {id: r.id, criado: r.criado_em, f: e}); continue; }
+      if (e.tipo === "fechamento") { fech.set(rid, {id: r.id, criado: r.criado_em, f: e}); continue; }
+      if (e.tipo === "reaberta") { fech.delete(rid); continue; }
       if (e.tipo === "veeder") { if (!veed.has(rid)) veed.set(rid, []); veed.get(rid).push(e); continue; }
       if (e.tipo) continue;
       if (!grupos.has(rid)) grupos.set(rid, {dia: r.dia, nome: r.nome, mapa: new Map()});
@@ -930,7 +932,10 @@ async function mudaPapelDias(v){
 function viewConfig(){
   if (!isAdmin()) return `<div class="card"><p class="meta">Só o administrador configura esta tela.</p></div>`;
   const A = AF();
-  return `<div class="card"><h2>📏 Faixa normal da aferição</h2>
+  return `<div class="card"><h2>📅 Aferições feitas</h2>
+    <p class="meta">Calendário com os dias em que houve aferição. Toque no dia para ver as aferições e excluir ou alterar.</p>
+    <button class="btn" onclick="abreCalAfer()">📅 Abrir calendário das aferições</button></div>
+  <div class="card"><h2>📏 Faixa normal da aferição</h2>
     <p class="meta">Dentro da faixa o bico está normal; fora dela precisa de manutenção. Ex.: de -40 a +40, os valores +20, 0 e -20 estão normais; +60 e -60 não.</p>
     ${A.medidas.map((m, k) => `<div class="ass-row"><label class="f">${esc(m.nome)} · mínimo<input id="fmin${k}" type="number" step="20" class="inp" value="${m.min}"></label><label class="f">máximo<input id="fmax${k}" type="number" step="20" class="inp" value="${m.max}"></label></div>`).join("")}
     <p class="meta">Itens da aferição (uma linha cada): <b>nome</b> para OK/Fora, ou <b>nome | marca</b> para marcar se houver.</p>
@@ -1188,3 +1193,55 @@ function ultimaAfericaoHTML(){
   </div>`;
 }
 
+/* ---------- calendário das aferições (só admin, em Configuração) ---------- */
+async function abreCalAfer(){
+  if (!isAdmin()) return toast("Só o administrador vê o calendário.");
+  TEC.calDia = null; TEC.calMes = (S.dia || "").slice(0, 7) || new Date().toISOString().slice(0, 7);
+  S.aba = "calAfer"; render(); window.scrollTo(0, 0);
+  await garantirRels(true);
+}
+function calItens(){
+  const itens = [];
+  for (const x of TEC.rels || []) itens.push({tipo: "fim", id: x.id, rodada: x.f.rodada, dia: x.f.dia, hora: x.criado, nome: x.f.nome_frentista || "", bicos: (x.f.lista || []).length});
+  for (const a of TEC.abertas || []) itens.push({tipo: "aberta", rodada: a.rodada, dia: a.dia, hora: "", nome: a.nome || "", bicos: a.lista.length});
+  return itens;
+}
+function viewCalAfericoes(){
+  if (!isAdmin()) return `<div class="card"><p class="meta">Só o administrador vê o calendário.</p></div>`;
+  const itens = calItens(), mes = TEC.calMes || (S.dia || "").slice(0, 7);
+  const [ano, m] = mes.split("-").map(Number), primeiro = new Date(ano, m - 1, 1).getDay(), dias = new Date(ano, m, 0).getDate();
+  const cont = d => itens.filter(i => i.dia === d).length;
+  const celulas = [...Array(primeiro).fill(""), ...Array.from({length: dias}, (_, i) => i + 1)].map(d => {
+    if (!d) return "<div></div>";
+    const iso = mes + "-" + String(d).padStart(2, "0"), n = cont(iso), sel = TEC.calDia === iso;
+    return `<button class="btn ${sel ? "" : "sec"}" style="margin:0;padding:8px 0;${n ? "background:#16a34a;color:#fff" : ""}" onclick="calDia('${iso}')">${d}${n ? `<br><small>${n} aferição${n > 1 ? "ões" : ""}</small>` : ""}</button>`;
+  }).join("");
+  const dia = TEC.calDia, lista = dia ? itens.filter(i => i.dia === dia) : [];
+  const acoes = i => i.tipo === "fim"
+    ? `<button class="btn sec" onclick="abreRelatorio('${i.id}')">📄 Ver relatório</button>
+       <button class="btn sec" onclick="alteraRelatorio('${i.rodada}')">✏️ Alterar</button>
+       <button class="btn sec" onclick="apagaRodada('${i.rodada}', false)">🗑️ Excluir</button>`
+    : `<button class="btn sec" onclick="continuaRodada('${i.rodada}')">▶️ Continuar (em aberto)</button>
+       <button class="btn sec" onclick="apagaRodada('${i.rodada}', true)">🗑️ Excluir</button>`;
+  return `<div class="card"><h2>📅 Aferições feitas</h2>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+      <button class="btn sec" style="margin:0;width:auto" onclick="calMes(-1)">◀</button><b>${mes.split("-").reverse().join("/")}</b><button class="btn sec" style="margin:0;width:auto" onclick="calMes(1)">▶</button></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px">
+      ${["D","S","T","Q","Q","S","S"].map(x => `<b style="text-align:center">${x}</b>`).join("")}${celulas}</div></div>
+  ${dia ? `<div class="card"><h2>Aferições de ${dataBr(dia)}</h2>
+    ${lista.length ? lista.map(i => `<div class="item2"><div class="nome"><b>${i.tipo === "fim" ? "Finalizada" : "Em aberto"}</b> · ${i.bicos} bico(s)${i.nome ? " · " + esc(i.nome) : ""}${i.hora ? " · " + esc(dataHora(i.hora)) : ""}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${acoes(i)}</div></div>`).join("") : '<p class="meta">Nenhuma aferição neste dia.</p>'}</div>` : '<p class="meta">Toque em um dia marcado para ver as aferições.</p>'}
+  <button class="btn sec" onclick="S.aba='config';render()">⚙️ Voltar à configuração</button>`;
+}
+function calMes(d){ const [a, m] = (TEC.calMes || S.dia.slice(0, 7)).split("-").map(Number); const x = new Date(a, m - 1 + d, 1); TEC.calMes = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0"); TEC.calDia = null; render(); }
+function calDia(iso){ TEC.calDia = TEC.calDia === iso ? null : iso; render(); }
+/* alterar: reabre a aferição finalizada (os mesmos bicos voltam para ajuste); ao finalizar de novo, o relatório novo passa a valer */
+async function alteraRelatorio(rid){
+  if (!window.confirm("Reabrir esta aferição para alterar? O relatório atual continua guardado; ao finalizar de novo, o novo relatório passa a valer.\n\nTem certeza?")) return;
+  const nome = LS.get(K.nome, "");
+  try {
+    const dia = ((TEC.rels || []).find(x => x.f.rodada === rid) || {}).f?.dia || S.dia;
+    await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia, nome, obs: "reaberta", bombas: [{tipo: "reaberta", rodada: rid, por: nome, quando: agora()}]}, {prefer: "return=minimal"});
+    TEC.relsOk = false; continuaRodada(rid);
+  } catch (e) { toast("Não foi possível reabrir: " + e.message); }
+}
