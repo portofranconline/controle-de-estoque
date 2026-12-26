@@ -115,9 +115,28 @@ const filtroRodada = id => "&bombas=cs." + encodeURIComponent(JSON.stringify([{r
 async function garantirTec(){
   if (TEC.afs === null) { TEC.afs = []; try { TEC.afs = await api("GET", "/rest/v1/sv_afericoes?select=*&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.desc&limit=200") || []; render(); } catch (e) { toast("Não consegui ler as aferições: " + e.message); } }
   TEC.rod = TEC.rod || [];
+  if (!LS.get(RODADA_KEY, null) && !TEC.rodChecada) { TEC.rodChecada = true; try { const rid = await rodadaAbertaDoDia(); if (rid) { LS.set(RODADA_KEY, rid); TEC.rodLido = false; } } catch (e) {} }
   if (LS.get(RODADA_KEY, null) && !TEC.rodLido) { TEC.rodLido = true; try { TEC.rod = await carregaRodada(); TEC.rodN = TEC.rod.length; render(); } catch (e) {} }
   if (!LS.get(RODADA_KEY, null)) { TEC.rod = []; TEC.rodN = 0; }
   if (TEC.man === null) { TEC.man = []; try { TEC.man = await api("GET", "/rest/v1/sv_manutencoes?select=*&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.desc&limit=100") || []; render(); } catch (e) { toast("Não consegui ler as visitas: " + e.message); } }
+}
+/* aferição aberta de hoje (sem fechamento e sem apagar): a nova não substitui esta, ela continua */
+async function rodadaAbertaDoDia(){
+  const regs = await api("GET", "/rest/v1/sv_afericoes?select=bombas,criado_em&filial=eq." + encodeURIComponent(S.filial) + "&dia=eq." + encodeURIComponent(S.dia) + "&order=criado_em.asc") || [];
+  const abertas = new Map(), encerradas = new Set();
+  for (const r of regs) for (const e of (r.bombas || [])) {
+    if (!e.rodada) continue;
+    if (e.tipo === "fechamento" || e.tipo === "apagada") encerradas.add(e.rodada);
+    else if (!e.tipo || e.tipo === "veeder") abertas.set(e.rodada, true);
+  }
+  for (const id of encerradas) abertas.delete(id);
+  return [...abertas.keys()].pop() || null;
+}
+/* rodada para gravar um bico: usa a do aparelho; sem ela, retoma a aberta do dia; só cria nova se não houver */
+async function rodadaParaSalvar(){
+  let rid = LS.get(RODADA_KEY, null);
+  if (!rid) { rid = await rodadaAbertaDoDia() || uuid(); LS.set(RODADA_KEY, rid); TEC.rodLido = false; }
+  return rid;
 }
 /* registro mais recente de uma bomba+bico (lista vem do mais novo para o mais antigo) */
 function ultimoBico(nome, bico){
@@ -425,7 +444,7 @@ async function salvaBico(){
   const tentativas = A.medidas.map((m, k) => ({nome: m.nome, valor: f.med[k], n: 1}))
     .concat(f.rep ? [{nome: A.medidas[f.rep.k].nome, valor: f.rep.v, n: 3}] : []);
   const itens = A.itens.map((t, i) => ({nome: t.nome, tipo: t.tipo, status: f.itens[i] || "ok"}));
-  const rodada = LS.get(RODADA_KEY, null) || uuid(); LS.set(RODADA_KEY, rodada);
+  let rodada; try { rodada = await rodadaParaSalvar(); } catch (e) { return toast("Não consegui conferir a aferição aberta: " + e.message); }
   try {
     const fotos = []; for (const x of (f.fotos || [])) fotos.push(await enviaFoto(x, "afericao"));
     for (const x of (f.fotosVaz || [])) fotos.push(await enviaFoto(x, "afericao"));
