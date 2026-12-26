@@ -153,8 +153,9 @@ async function carregaVeeder(silencioso){
   } catch (e) { toast("Não consegui ler os prints: " + e.message); } }
   if (!silencioso) render();
 }
-async function enviaVeeder(etapa, input){
-  const files = [...input.files]; if (!files.length) return;
+async function enviaVeeder(etapa, input){ const arq = [...input.files]; input.value = ""; return enviaVeederArquivos(etapa, arq); }
+async function enviaVeederArquivos(etapa, files){
+  if (!files.length) return;
   let rid = LS.get(RODADA_KEY, null); if (!rid) { rid = uuid(); LS.set(RODADA_KEY, rid); }
   const nome = LS.get(K.nome, "");
   try {
@@ -165,10 +166,49 @@ async function enviaVeeder(etapa, input){
     toast("Print salvo (" + (etapa === "antes" ? "antes" : "depois") + " de descer o combustível).");
   } catch (e) { toast("Não consegui enviar o print: " + e.message); }
 }
+/* câmera dentro do próprio app: funciona no tablet, onde o seletor de arquivo fecha sozinho */
+function abreCamera(cb){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("Este navegador não libera a câmera. Use Galeria.");
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px";
+  ov.innerHTML = `<video playsinline autoplay muted style="max-width:100%;max-height:70vh;background:#000"></video>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button id="camTirar" style="padding:14px 22px;border-radius:12px;border:0;font-weight:800;font-size:16px;background:#fff">⭕ Tirar foto</button>
+      <button id="camFechar" style="padding:14px 22px;border-radius:12px;border:0;font-weight:800;font-size:16px;background:#374151;color:#fff">✕ Fechar</button></div>
+    <p id="camMsg" style="color:#fff;margin:0;font-family:Arial;text-align:center">Aponte para o print e toque em Tirar foto.</p>`;
+  document.body.appendChild(ov);
+  const video = ov.querySelector("video"); let stream = null;
+  const fecha = () => { if (stream) stream.getTracks().forEach(t => t.stop()); ov.remove(); };
+  ov.querySelector("#camFechar").onclick = fecha;
+  navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}}, audio: false})
+    .then(st => { stream = st; video.srcObject = st; return video.play(); })
+    .catch(e => { fecha(); toast("Câmera não liberada (" + (e.name || "erro") + "). Libere a câmera do navegador ou use Galeria."); });
+  ov.querySelector("#camTirar").onclick = () => {
+    if (!video.videoWidth) return;
+    const c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext("2d").drawImage(video, 0, 0);
+    c.toBlob(b => { if (!b) return; cb(new File([b], "foto-" + Date.now() + ".jpg", {type: "image/jpeg"})); ov.querySelector("#camMsg").textContent = "Foto guardada. Tire outra ou toque em Fechar."; toast("Foto guardada."); }, "image/jpeg", 0.92);
+  };
+}
+/* fotos do fechamento (início e final) ficam guardadas até salvar */
+const PEND = {vInicio: [], vFinal: []};
+function pendAdd(k, f){ PEND[k].push(f); const el = document.getElementById("cnt_" + k); if (el) el.textContent = PEND[k].length + " nova(s) foto(s)"; }
+function pendGaleria(k, input){ for (const f of input.files) pendAdd(k, f); input.value = ""; }
+function camPend(k){ abreCamera(f => pendAdd(k, f)); }
+function camVeeder(et){ abreCamera(f => enviaVeederArquivos(et, [f])); }
+function camAnexa(et){ abreCamera(f => anexaVeederArquivos(et, [f])); }
+function camGal(onGal, onCam){ return `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sec" style="margin:0;width:auto;padding:10px 14px" onclick="${onCam}">📸 Tirar foto</button>${botaoFoto("🖼️ Galeria", onGal, false)}</div>`; }
+function linhaPend(k, rot, salvas){
+  return `<div style="padding:10px 0;border-top:1px solid #e2e8f0"><b>${rot}</b>
+    <div class="meta" style="margin:2px 0 8px">${salvas ? "✅ " + salvas + " já salva(s) · " : ""}<span id="cnt_${k}">${PEND[k].length ? PEND[k].length + " nova(s) foto(s)" : "nenhuma foto nova"}</span></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn sec" style="margin:0;width:auto;padding:10px 14px" onclick="camPend('${k}')">📸 Tirar foto</button>
+      ${botaoFoto("🖼️ Galeria", `pendGaleria('${k}', this)`, false)}</div></div>`;
+}
 /* anexa print do Veeder-Root a um relatório já visto (vai para o dia e o relatório daquela aferição) */
-async function anexaVeeder(etapa, input){
-  const R = TEC.resultado; if (!R || !R.rodada) return;
-  const files = [...input.files]; if (!files.length) return;
+async function anexaVeeder(etapa, input){ const arq = [...input.files]; input.value = ""; return anexaVeederArquivos(etapa, arq); }
+async function anexaVeederArquivos(etapa, files){
+  const R = TEC.resultado; if (!R || !R.rodada || !files.length) return;
   const chave = etapa === "antes" ? "antes" : "depois";
   try {
     toast("Anexando print…");
@@ -197,7 +237,7 @@ function cardVeeder(){
   const n = et => (TEC.veeder || []).filter(v => v.etapa === et).reduce((k, v) => k + (v.fotos || []).length, 0);
   const linha = (et, rot) => { const k = n(et); return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #e2e8f0">
       <div><b>${rot}</b><div class="meta" style="margin:2px 0 0">${k ? "✅ " + k + " foto(s) salva(s)" : "⏳ ainda não tirada"}</div></div>
-      ${botoesFoto(`enviaVeeder('${et}', this)`)}</div>`; };
+      ${camGal(`enviaVeeder('${et}', this)`, `camVeeder('${et}')`)}</div>`; };
   return `<div class="card"><h2>🧾 Print do Veeder-Root</h2><p class="meta">Print do Veeder-Root: o <b>início</b>, antes de descarregar o combustível, e o <b>final</b>, quando terminar de descarregar. Ficam anexados ao relatório deste dia.</p>${linha("antes", "Início (antes de descarregar)")}${linha("depois", "Final (terminou de descarregar)")}</div>`;
 }
 function viewAferCarros(){
@@ -376,7 +416,7 @@ async function finalizaRodada(){
     const lista = await carregaRodada();
     if (!lista.length) return toast("Nenhum bico aferido nesta rodada.");
     await carregaVeeder(true);
-    TEC.fech = {lista, rodada: id};
+    TEC.fech = {lista, rodada: id}; PEND.vInicio = []; PEND.vFinal = [];
     TEC.form = {ass: {}, fotos: [], obs: ""}; AS.frentista = null; AS.lider = null;
     S.aba = "fechar"; render(); window.scrollTo(0, 0);
   } catch (e) { toast("Não consegui finalizar: " + e.message); }
@@ -388,7 +428,7 @@ function viewFechar(){
   const F = TEC.fech;
   const folha = folhaHTML({lista: F.lista, dia: S.dia, nome: LS.get(K.nome, ""), rodada: F.rodada, urls: {}});
   return `<div class="card"><h2>Fechamento da aferição</h2>
-    <p class="meta">Confira o relatório. Frentista e líder assinam uma vez só, no fim, e anexam a prova da devolução ao tanque.</p>${folha}</div>
+    <p class="meta">Confira o relatório, assine e anexe os prints do Veeder-Root (início e final).</p>${folha}</div>
   <div class="card"><h2><span class="sec-num">1</span>Quem assina</h2>
     <p class="meta">Dois frentistas: um da pista do diesel e outro da pista da gasolina.</p>
     <div class="ass-row">
@@ -396,12 +436,10 @@ function viewFechar(){
       <div><label class="f">Frentista · GASOLINA<input id="fNomeG" class="inp" value="${esc(LS.get(K.nome, ""))}"></label>${assinaturaBox("gasolina", "Assinatura do frentista da gasolina")}</div>
       <div><label class="f">Líder<select id="fLider" class="inp">${LIDERES.map(n => `<option value="${esc(n)}" ${n === LS.get(LIDER_KEY, "") ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>${assinaturaBox("lider", "Assinatura do líder")}</div>
     </div></div>
-  <div class="card"><h2><span class="sec-num">2</span>Prova de devolução ao tanque</h2>
-    <p class="meta">Opcional: anexe prints ou fotos do combustível devolvido ao tanque, se quiser.</p>
-    ${fotoPar("fTanqueCam", "fTanqueGal", "cntTanque")}</div>
-  <div class="card"><h2><span class="sec-num">3</span>Print do Veeder-Root (final)</h2>
-    <p class="meta">Antes: ${(TEC.veeder || []).filter(v => v.etapa === "antes").reduce((k, v) => k + (v.fotos || []).length, 0)} foto(s) · Depois já salvo: ${(TEC.veeder || []).filter(v => v.etapa === "depois").reduce((k, v) => k + (v.fotos || []).length, 0)} foto(s)</p>
-    ${fotoPar("fVeederCam", "fVeederGal", "cntVeeder")}</div>
+  <div class="card"><h2><span class="sec-num">2</span>Print do Veeder-Root</h2>
+    <p class="meta">Início: print antes de descarregar o combustível. Final: print quando terminar de descarregar. Ficam anexados ao relatório deste dia.</p>
+    ${linhaPend("vInicio", "Início (antes de descarregar)", (TEC.veeder || []).filter(v => v.etapa === "antes").reduce((k, v) => k + (v.fotos || []).length, 0))}
+    ${linhaPend("vFinal", "Final (terminou de descarregar)", (TEC.veeder || []).filter(v => v.etapa === "depois").reduce((k, v) => k + (v.fotos || []).length, 0))}</div>
   <button class="btn" onclick="salvaFechamento()">💾 Salvar relatório</button>
   <button class="btn sec" onclick="S.aba='afericao';render()">Voltar à aferição</button>`;
 }
@@ -409,19 +447,19 @@ async function salvaFechamento(){
   const F = TEC.fech; if (!F) return;
   const nomeD = (document.getElementById("fNomeD").value || "").trim(), nomeG = (document.getElementById("fNomeG").value || "").trim(), lider = (document.getElementById("fLider").value || "").trim();
   const nome = nomeD + " (diesel) · " + nomeG + " (gasolina)";
-  const fs = fotosDe("fTanqueCam", "fTanqueGal");
   if (!nomeD || !nomeG) return toast("Digite o nome dos dois frentistas (diesel e gasolina).");
   if (!lider) return toast("Digite o nome do líder.");
   if (!(TEC.form.ass || {}).diesel) return toast("Falta a assinatura do frentista do diesel.");
   if (!(TEC.form.ass || {}).gasolina) return toast("Falta a assinatura do frentista da gasolina.");
   if (!(TEC.form.ass || {}).lider) return toast("Falta a assinatura do líder.");
   const vAntes = (TEC.veeder || []).filter(v => v.etapa === "antes").flatMap(v => v.fotos || []);
-  if (!vAntes.length && !window.confirm("Não tem print do Veeder-Root de ANTES de descer o combustível. Salvar mesmo assim?")) return;
+  if (!vAntes.length && !PEND.vInicio.length && !window.confirm("Não tem print do Veeder-Root de ANTES de descer o combustível. Salvar mesmo assim?")) return;
   LS.set(K.nome, nomeD); LS.set(LIDER_KEY, lider);
   try {
-    const tanque = []; for (const f of fs) tanque.push(await enviaFoto(f, "tanque"));
+    const tanque = [];
+    for (const f of PEND.vInicio) vAntes.push(await enviaFoto(f, "veeder"));
     const vDepois = (TEC.veeder || []).filter(v => v.etapa === "depois").flatMap(v => v.fotos || []);
-    for (const f of fotosDe("fVeederCam", "fVeederGal")) vDepois.push(await enviaFoto(f, "veeder"));
+    for (const f of PEND.vFinal) vDepois.push(await enviaFoto(f, "veeder"));
     const veeder = {antes: vAntes, depois: vDepois};
     const ass = {diesel: TEC.form.ass.diesel, gasolina: TEC.form.ass.gasolina, lider: TEC.form.ass.lider};
     const fech = {tipo: "fechamento", rodada: F.rodada, dia: S.dia, nome_frentista: nome, nomes: {diesel: nomeD, gasolina: nomeG}, nome_lider: lider, assinaturas: ass, fotos_tanque: tanque, lista: F.lista, veeder};
@@ -431,7 +469,7 @@ async function salvaFechamento(){
     for (const e of F.lista) for (const p of (e.fotos || [])) urls[p] = await urlFoto(p);
     for (const p of tanque) urls[p] = await urlFoto(p);
     for (const p of [...vAntes, ...vDepois]) urls[p] = await urlFoto(p);
-    LS.del(RODADA_KEY); TEC.rod = []; TEC.rodN = 0; TEC.rodLido = false; TEC.afs = null; TEC.rels = null; TEC.relsOk = false; TEC.fech = null; TEC.form = {}; TEC.veederOk = false; TEC.veeder = [];
+    LS.del(RODADA_KEY); TEC.rod = []; TEC.rodN = 0; TEC.rodLido = false; TEC.afs = null; TEC.rels = null; TEC.relsOk = false; TEC.fech = null; TEC.form = {}; TEC.veederOk = false; TEC.veeder = []; PEND.vInicio = []; PEND.vFinal = [];
     TEC.resultado = {dia: S.dia, nome, nomes: {diesel: nomeD, gasolina: nomeG}, nomeLider: lider, lista: F.lista, urls, rodada: F.rodada, ass, tanque, veeder, salvo: new Date().toISOString()};
     S.aba = "resultado"; render(); window.scrollTo(0, 0);
   } catch (e) { toast("Não foi possível salvar: " + e.message); }
@@ -703,8 +741,8 @@ function viewResultado(){
     ${ruins.length ? `<div class="card"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls: R.urls})}</div>` : ""}
     <div class="card"><h2>🧾 Prints do Veeder-Root deste dia</h2>
       <p class="meta">Início (antes de descarregar) e final (terminou de descarregar). Os prints ficam anexados ao relatório e aparecem na impressão.</p>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #e2e8f0"><b>Início · ${((TEC.resultado.veeder || {}).antes || []).length} print(s)</b>${botoesFoto("anexaVeeder('antes', this)")}</div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #e2e8f0"><b>Final · ${((TEC.resultado.veeder || {}).depois || []).length} print(s)</b>${botoesFoto("anexaVeeder('depois', this)")}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #e2e8f0"><b>Início · ${((TEC.resultado.veeder || {}).antes || []).length} print(s)</b>${camGal("anexaVeeder('antes', this)", "camAnexa('antes')")}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #e2e8f0"><b>Final · ${((TEC.resultado.veeder || {}).depois || []).length} print(s)</b>${camGal("anexaVeeder('depois', this)", "camAnexa('depois')")}</div>
     </div>
     <p class="meta" style="font-weight:700">📌 Este relatório fica salvo no sistema. Guarde o papel: baixe o PDF e imprima, ou salve o arquivo.</p>
     <button class="btn" onclick="baixarRelatorio()">⬇️ Baixar PDF (para anexar)</button>
