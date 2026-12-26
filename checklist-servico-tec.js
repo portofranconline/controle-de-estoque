@@ -1,10 +1,10 @@
-// Checklist de serviço: aferição por bomba e bico (com giro em 360°), papel filtrante e visitas do técnico.
+// Checklist de serviço: aferição por rodada (bomba → bico), resultado com destaque, papel filtrante e visitas do técnico.
 // Usa as variáveis e funções do checklist-servico.html (S, api, token, AUTH, LS, K, esc, uuid, toast, estado, render, carregaDia, agora, mudaAba).
-const TEC = {afs: null, man: null, calMes: null, pump: null, bico: null, rot: 1, form: {}, laudo: null};
+const TEC = {afs: null, man: null, calMes: null, pump: null, bico: null, rot: 1, form: {}, resultado: null, rodN: 0};
 const FRAMES = 36;
-const ITENS_AFERICAO = ["Equipamento de combate a incêndio", "Utilização de EPI's", "Rápido - 20 L", "Lenta - 20 L",
-  "Plano de selagem - lacres cabeça bomba", "Plano de selagem - lacres bloco", "Iluminação do dispositivo (lâmpada cabeça bomba)",
-  "Dispositivo medidor - vazamento bloco", "Dispositivo medidor - vazamento flexível", "Vazamento - mangueira", "Vazamento - bico", "Necessidade de calibragem"];
+const RODADA_KEY = "estoque.sv.rodada";
+const FAIXA = {min: -40, max: 20};
+const ITENS_AFERICAO = ["Lacres - cabeça da bomba", "Lacre - bloco", "Iluminação (lâmpada da cabeça)", "Vazamento - mangueira", "Vazamento - bloco"];
 
 /* bombas 11 a 20: 11, 13, 15, 17 e 19 são S500; as demais S10. Cada bomba tem 2 bicos (ajustável em Papel filtrante) */
 function bombasPadrao(){ return [11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(n => ({nome: "Bomba " + n, produto: [11, 13, 15, 17, 19].includes(n) ? "S500" : "S10", bicos: 2})); }
@@ -48,9 +48,13 @@ async function urlFoto(path){
   const j = await r.json().catch(() => ({})); return j.signedURL ? AUTH.url + "/storage/v1" + j.signedURL : "";
 }
 
-/* ---------- dados: aferições e visitas ---------- */
+/* ---------- dados ---------- */
+/* aferições da rodada aberta: cada bico salvo é uma linha em sv_afericoes com o id da rodada dentro de bombas */
+const filtroRodada = id => "&bombas=cs." + encodeURIComponent(JSON.stringify([{rodada: id}]));
 async function garantirTec(){
   if (TEC.afs === null) { TEC.afs = []; try { TEC.afs = await api("GET", "/rest/v1/sv_afericoes?select=*&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.desc&limit=200") || []; render(); } catch (e) { toast("Não consegui ler as aferições: " + e.message); } }
+  const rid = LS.get(RODADA_KEY, null);
+  if (rid && !TEC.rodLido) { TEC.rodLido = true; try { TEC.rodN = ((await api("GET", "/rest/v1/sv_afericoes?select=id,bombas&filial=eq." + encodeURIComponent(S.filial) + filtroRodada(rid))) || []).reduce((n, r) => n + r.bombas.length, 0); render(); } catch (e) {} }
   if (TEC.man === null) { TEC.man = []; try { TEC.man = await api("GET", "/rest/v1/sv_manutencoes?select=*&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.desc&limit=100") || []; render(); } catch (e) { toast("Não consegui ler as visitas: " + e.message); } }
 }
 /* registro mais recente de uma bomba+bico (lista vem do mais novo para o mais antigo) */
@@ -60,11 +64,13 @@ function ultimoBico(nome, bico){
 }
 const reparoAberto = (nome, bico) => { const u = ultimoBico(nome, bico); return !!(u && u.b.reparo); };
 
-/* ---------- aferição: bombas → 360° → bico → formulário → laudo ---------- */
+/* ---------- aferição: bombas → 360° → bico → formulário ---------- */
 function abreAfericao(){ TEC.pump = null; S.aba = "afericao"; render(); window.scrollTo(0, 0); }
 function viewAferCarros(){
   garantirTec();
-  return `<div class="card"><h2>📏 Aferição das bombas</h2><p class="meta">Toque na bomba para ver em 360° e escolher o bico aferido. Bico com ⚠️ está para reparo.</p>
+  const aberta = LS.get(RODADA_KEY, null);
+  return `${aberta ? `<div class="card destaque-rodada"><b>Aferição em andamento</b> · ${TEC.rodN} bico(s) salvo(s)<button class="btn" onclick="finalizaRodada()">✅ Finalizar aferição</button></div>` : ""}
+  <div class="card"><h2>📏 Aferição das bombas</h2><p class="meta">Toque na bomba para ver em 360° e escolher o bico. Bico com ⚠️ está para reparo desde a última aferição.</p>
     <div class="grade-bombas">${S.bombas.map((b, i) => { const ab = bicosDe(b).some(n => reparoAberto(b.nome, n));
       return `<button class="bomba-btn ${ab ? "alerta" : ""}" onclick="abreBomba(${i})"><b>${esc(b.nome)}</b><span>${esc(b.produto)}</span>${ab ? "<em>⚠️ reparo</em>" : ""}</button>`; }).join("")}</div></div>`;
 }
@@ -89,67 +95,94 @@ function viewBomba(){
     <div class="bicos">${bicosDe(b).map(n => { const ab = reparoAberto(b.nome, n); return `<button class="t ${ab ? "f" : ""}" onclick="abreBico(${n})">Bico ${n}${ab ? " ⚠️" : ""}</button>`; }).join("")}</div>
     <button class="btn sec" onclick="abreAfericao()">← Voltar às bombas</button></div>`;
 }
-function abreBico(n){ TEC.bico = n; TEC.form = {itens: {}, fotos: [], obs: ""}; S.aba = "bico"; render(); window.scrollTo(0, 0); }
+function abreBico(n){ TEC.bico = n; TEC.form = {itens: {}, fotos: [], obs: "", rapida: "", lenta: "", calibragem: false}; S.aba = "bico"; render(); window.scrollTo(0, 0); }
 function marcaItem(i, s){ TEC.form.itens[i] = s; render(); }
 function viewBico(){
   const b = S.bombas[TEC.pump], f = TEC.form;
+  const medida = (campo, rotulo) => `<label class="f">${rotulo} (mL)<input type="number" inputmode="numeric" class="inp" value="${esc(f[campo])}" oninput="TEC.form.${campo} = this.value"></label>
+    <p class="meta">Normal: entre -40 e +20. Fora disso, o bico vai para reparo.</p>`;
   return `<div class="card"><h2>${esc(b.nome)} · Bico ${TEC.bico}</h2>
-    <p class="meta">Marque cada item do papel. Se algum estiver fora, o bico fica para reparo e precisa de foto.</p>
     <label class="f">Quem está fazendo<input id="afNome" class="inp" value="${esc(LS.get(K.nome, ""))}"></label></div>
+    <div class="card">${medida("rapida", "Rápida - 20 L")}${medida("lenta", "Lenta - 20 L")}</div>
     <div class="card">${ITENS_AFERICAO.map((t, i) => `<div class="item2"><div class="nome">${esc(t)}</div>
-      <div class="seg"><button class="${f.itens[i] === "ok" ? "on ok" : ""}" onclick="marcaItem(${i}, 'ok')">OK</button><button class="${f.itens[i] === "nok" ? "on nok" : ""}" onclick="marcaItem(${i}, 'nok')">Fora</button></div></div>`).join("")}</div>
+      <div class="seg"><button class="${f.itens[i] === "ok" ? "on ok" : ""}" onclick="marcaItem(${i}, 'ok')">OK</button><button class="${f.itens[i] === "nok" ? "on nok" : ""}" onclick="marcaItem(${i}, 'nok')">Fora</button></div></div>`).join("")}
+      <label class="f"><input type="checkbox" ${f.calibragem ? "checked" : ""} onchange="TEC.form.calibragem = this.checked; render()"> <b>Necessidade de calibragem</b></label></div>
     <div class="card"><label class="f">Observação<textarea class="inp" rows="3" oninput="TEC.form.obs = this.value">${esc(f.obs)}</textarea></label>
-      <label class="f">Fotos (obrigatórias se algum item estiver fora)<input type="file" accept="image/*" multiple class="inp" onchange="TEC.form.fotos = [...this.files]"></label>
-      <button class="btn" onclick="salvaBico()">📄 Salvar aferição e gerar laudo</button>
+      <label class="f">Fotos (obrigatórias se houver reparo)<input type="file" accept="image/*" multiple class="inp" onchange="TEC.form.fotos = [...this.files]"></label>
+      <button class="btn" onclick="salvaBico()">💾 Salvar este bico</button>
       <button class="btn sec" onclick="abreBomba(TEC.pump)">Cancelar</button></div>`;
 }
 async function salvaBico(){
   const f = TEC.form, b = S.bombas[TEC.pump], nome = (document.getElementById("afNome").value || "").trim();
   if (!nome) return toast("Digite quem está fazendo.");
+  if (f.rapida === undefined || f.rapida === "" || f.lenta === undefined || f.lenta === "") return toast("Preencha a Rápida e a Lenta.");
+  const rap = Number(f.rapida), len = Number(f.lenta);
   const itens = ITENS_AFERICAO.map((t, i) => ({nome: t, status: f.itens[i] || ""}));
   if (itens.some(x => !x.status)) return toast("Marque OK ou Fora em todos os itens.");
-  const reparo = itens.some(x => x.status === "nok");
-  if (reparo && !(f.fotos || []).length) return toast("Há item fora: tire pelo menos uma foto.");
+  const motivos = [];
+  if (rap < FAIXA.min || rap > FAIXA.max) motivos.push(`Rápida ${rap} mL (normal de -40 a +20)`);
+  if (len < FAIXA.min || len > FAIXA.max) motivos.push(`Lenta ${len} mL (normal de -40 a +20)`);
+  itens.filter(x => x.status === "nok").forEach(x => motivos.push(x.nome));
+  if (f.calibragem) motivos.push("Necessidade de calibragem");
+  const reparo = motivos.length > 0;
+  if (reparo && !(f.fotos || []).length) return toast("Há item para reparo: tire pelo menos uma foto.");
   LS.set(K.nome, nome);
+  const rodada = LS.get(RODADA_KEY, null) || uuid(); LS.set(RODADA_KEY, rodada);
   try {
     const fotos = []; for (const x of (f.fotos || [])) fotos.push(await enviaFoto(x, "afericao"));
-    const reg = {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "", bombas: [{bomba: b.nome, bico: TEC.bico, produto: b.produto, itens, reparo, obs: (f.obs || "").trim(), fotos}]};
-    await api("POST", "/rest/v1/sv_afericoes", reg, {prefer: "return=minimal"});
-    await api("POST", "/rest/v1/sv_marcacoes", {id: uuid(), filial: S.filial, dia: S.dia, item_id: "afericao", acao: "feito", nome, hora_br: agora()}, {prefer: "return=minimal"});
-    TEC.afs = null; TEC.form = {}; await carregaDia(); await abreLaudo(reg.id, reg);
+    const entrada = {bomba: b.nome, bico: TEC.bico, produto: b.produto, rapida: rap, lenta: len, itens, calibragem: !!f.calibragem, reparo, motivos, obs: (f.obs || "").trim(), fotos, rodada};
+    await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "", bombas: [entrada]}, {prefer: "return=minimal"});
+    TEC.afs = null; TEC.rodN++; TEC.form = {}; S.aba = "bomba"; toast("✅ Bico salvo."); render();
   } catch (e) { toast("Não foi possível salvar: " + e.message); }
 }
 
-/* ---------- laudo: tela e PDF ---------- */
-async function abreLaudo(id, af){
+/* ---------- finalizar: lista de reparo em destaque e laudo com a decisão ---------- */
+async function finalizaRodada(){
+  const id = LS.get(RODADA_KEY, null); if (!id) return toast("Nenhuma aferição em andamento.");
   try {
-    if (!af) { const r = await api("GET", "/rest/v1/sv_afericoes?select=*&id=eq." + id); af = r && r[0]; }
-    if (!af) return toast("Laudo não encontrado.");
+    const regs = await api("GET", "/rest/v1/sv_afericoes?select=*&filial=eq." + encodeURIComponent(S.filial) + filtroRodada(id) + "&order=criado_em.asc") || [];
+    const lista = regs.flatMap(r => r.bombas);
+    if (!lista.length) return toast("Nenhum bico foi salvo nesta aferição.");
     const urls = {};
-    for (const b of af.bombas) for (const p of b.fotos) urls[p] = await urlFoto(p);
-    TEC.laudo = {af, urls}; S.aba = "laudo"; render(); window.scrollTo(0, 0);
-  } catch (e) { toast("Não consegui abrir o laudo: " + e.message); }
+    for (const e of lista) for (const p of e.fotos) urls[p] = await urlFoto(p);
+    const nome = LS.get(K.nome, "");
+    await api("POST", "/rest/v1/sv_marcacoes", {id: uuid(), filial: S.filial, dia: S.dia, item_id: "afericao", acao: "feito", nome, hora_br: agora()}, {prefer: "return=minimal"});
+    LS.del(RODADA_KEY); TEC.rodN = 0; TEC.afs = null;
+    TEC.resultado = {dia: S.dia, nome, lista, urls}; S.aba = "resultado"; render(); window.scrollTo(0, 0);
+  } catch (e) { toast("Não consegui finalizar: " + e.message); }
 }
-function laudoCorpo(a, urls){
-  return a.bombas.map(b => `<div class="reg"><b>${esc(b.bomba)} · Bico ${b.bico}</b> ${esc(b.produto)} ${b.reparo ? '<span class="tag pen">⚠️ PARA REPARO</span>' : '<span class="tag ok">sem reparo</span>'}
-      <table class="tbl">${b.itens.map(x => `<tr><td>${esc(x.nome)}</td><td class="${x.status === "nok" ? "v" : ""}">${x.status === "nok" ? "FORA" : "OK"}</td></tr>`).join("")}</table>
-      ${b.obs ? `<p>${esc(b.obs)}</p>` : ""}
-      <div class="fotos">${b.fotos.map(p => `<figure><img src="${urls[p] || ""}" alt=""></figure>`).join("")}</div></div>`).join("")
-    + `<p class="meta">${esc(a.dia)} · responsável: ${esc(a.nome)}</p>`;
+function linhaBico(e){
+  return `<b>${esc(e.bomba)} · Bico ${e.bico}</b> ${esc(e.produto)} · rápida ${e.rapida} mL · lenta ${e.lenta} mL
+    ${e.motivos.length ? `<div class="motivos">${e.motivos.map(m => `• ${esc(m)}`).join("<br>")}</div>` : ""}`;
 }
-function viewLaudo(){
-  const L = TEC.laudo; if (!L) { S.aba = "afericao"; return viewAferCarros(); }
-  return `<div class="card"><h2>📄 Laudo da aferição</h2>${laudoCorpo(L.af, L.urls)}
+function viewResultado(){
+  const R = TEC.resultado; if (!R) return viewAferCarros();
+  const ruins = R.lista.filter(e => e.reparo);
+  const topo = ruins.length
+    ? `<div class="destaque-alerta"><h2>⚠️ CHAMAR O TÉCNICO</h2><p>${ruins.length} bico(s) precisam de reparo:</p>${ruins.map(e => `<div class="reg">${linhaBico(e)}</div>`).join("")}</div>`
+    : `<div class="destaque-ok"><h2>✅ Não precisa chamar o técnico</h2><p>Todos os bicos dentro do normal.</p></div>`;
+  return `${topo}<div class="card"><h2>Laudo completo</h2>${laudoCorpo(R)}
     <button class="btn" onclick="imprimeLaudo()">🖨️ Baixar laudo em PDF</button>
     <button class="btn sec" onclick="abreAfericao()">Voltar às bombas</button></div>`;
 }
+function laudoCorpo(R){
+  return R.lista.map(e => `<div class="reg">${linhaBico(e)} ${e.reparo ? '<span class="tag pen">REPARO</span>' : '<span class="tag ok">OK</span>'}
+    <table class="tbl">${e.itens.map(x => `<tr><td>${esc(x.nome)}</td><td class="${x.status === "nok" ? "v" : ""}">${x.status === "nok" ? "FORA" : "OK"}</td></tr>`).join("")}
+      <tr><td>Necessidade de calibragem</td><td class="${e.calibragem ? "v" : ""}">${e.calibragem ? "SIM" : "NÃO"}</td></tr></table>
+    ${e.obs ? `<p>${esc(e.obs)}</p>` : ""}
+    <div class="fotos">${e.fotos.map(p => `<figure><img src="${R.urls[p] || ""}" alt=""></figure>`).join("")}</div></div>`).join("")
+    + `<p class="meta">${esc(R.dia)} · responsável: ${esc(R.nome)}</p>`;
+}
 function imprimeLaudo(){
-  const L = TEC.laudo; if (!L) return;
+  const R = TEC.resultado; if (!R) return;
+  const ruins = R.lista.filter(e => e.reparo).length;
   const w = window.open("", "_blank");
   if (!w) return toast("O navegador bloqueou a janela. Permita pop-ups para baixar o PDF.");
-  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Laudo de aferição ${esc(L.af.dia)}</title>
-    <style>body{font-family:Arial,sans-serif;margin:24px;color:#111}table.tbl{width:100%;border-collapse:collapse;margin:8px 0}td{border:1px solid #bbb;padding:5px;font-size:13px}.v{color:#b91c1c;font-weight:bold}.fotos img{width:220px;height:160px;object-fit:cover;border:1px solid #ccc;margin:4px}.tag{font-weight:bold}@media print{body{margin:12mm}}</style></head><body>
-    <h1>Laudo de aferição das bombas · Posto Aldo</h1>${laudoCorpo(L.af, L.urls)}</body></html>`);
+  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Laudo de aferição ${esc(R.dia)}</title>
+    <style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px}.dec{font-size:18px;font-weight:bold;padding:10px;border:2px solid #111;margin:10px 0}table.tbl{width:100%;border-collapse:collapse;margin:8px 0}td{border:1px solid #bbb;padding:5px;font-size:13px}.v{color:#b91c1c;font-weight:bold}.fotos img{width:220px;height:160px;object-fit:cover;border:1px solid #ccc;margin:4px}@media print{body{margin:12mm}}</style></head><body>
+    <h1>Laudo de aferição das bombas · Posto Aldo</h1>
+    <div class="dec">${ruins ? `CHAMAR O TÉCNICO: ${ruins} bico(s) para reparo` : "NÃO PRECISA CHAMAR O TÉCNICO"}</div>
+    ${laudoCorpo(R)}</body></html>`);
   w.document.close(); setTimeout(() => w.print(), 600);
 }
 
