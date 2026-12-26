@@ -23,8 +23,12 @@ const fmt = v => (v > 0 ? "+" : "") + v;
 function bombasPadrao(){ return [11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(n => ({nome: "Bomba " + n, produto: [11, 13, 15, 17, 19].includes(n) ? "S500" : "S10", bicos: 2})); }
 function normBombas(lista){
   if (!Array.isArray(lista) || !lista.length) return bombasPadrao();
-  return lista.map(x => typeof x === "string" ? {nome: x, produto: "", bicos: 2} : {nome: x.nome, produto: x.produto || "", bicos: x.bicos || 2});
+  return lista.map(x => typeof x === "string" ? {nome: x, produto: "", bicos: 2} : {nome: x.nome, produto: x.produto || "", bicos: x.bicos || 2, pb: x.pb || null});
 }
+/* produto de cada bico: o do bico (pb) se foi trocado, senão o da bomba. Lado: 1 = esquerdo, 2 = direito */
+const prodBico = (b, n) => (b.pb && b.pb[n]) || b.produto;
+const ladoDo = n => n === 1 ? "lado esquerdo" : n === 2 ? "lado direito" : "bico " + n;
+const PRODUTOS = ["S500", "S10"];
 const bicosDe = b => Array.from({length: b.bicos || 2}, (_, i) => i + 1);
 const pad = n => String(n).padStart(2, "0");
 function agendaPapel(){ return (S.agenda && Array.isArray(S.agenda.papel)) ? S.agenda.papel : []; }
@@ -105,7 +109,7 @@ function viewBomba(){
       <img id="giroImg" src="bombas/360/f${pad(TEC.rot)}.webp" alt="${esc(b.nome)} em 360°" draggable="false"></div>
     <input id="giroSl" type="range" min="1" max="${FRAMES}" value="${TEC.rot}" class="inp" oninput="giraPara(+this.value)">
     <p class="meta">Arraste a imagem ou use a barra para girar a bomba.</p>
-    <div class="bicos">${bicosDe(b).map(n => { const ab = reparoAberto(b.nome, n); return `<button class="t ${ab ? "f" : ""}" onclick="abreBico(${n})">Bico ${n}${ab ? " ⚠️" : ""}</button>`; }).join("")}</div>
+    <div class="bicos">${bicosDe(b).map(n => { const ab = reparoAberto(b.nome, n); return `<button class="t ${ab ? "f" : ""}" onclick="abreBico(${n})">Bico ${n} · ${esc(prodBico(b, n))} · ${ladoDo(n)}${ab ? " ⚠️" : ""}</button>`; }).join("")}</div>
     <button class="btn sec" onclick="abreAfericao()">← Voltar às bombas</button></div>`;
 }
 function abreBico(n){ TEC.bico = n; TEC.form = {itens: {}, med: {}, fotos: [], obs: ""}; S.aba = "bico"; render(); window.scrollTo(0, 0); }
@@ -119,7 +123,10 @@ function viewBico(){
   const itens = A.itens.map((t, i) => t.tipo === "marca"
     ? `<label class="f item2"><input type="checkbox" ${f.itens[i] === "nok" ? "checked" : ""} onchange="marcaItem(${i}, this.checked ? 'nok' : 'ok')"> <b>${esc(t.nome)}</b> (marque se houver)</label>`
     : `<div class="item2"><div class="nome">${esc(t.nome)}</div><div class="seg"><button class="${f.itens[i] === "ok" ? "on ok" : ""}" onclick="marcaItem(${i}, 'ok')">OK</button><button class="${f.itens[i] === "nok" ? "on nok" : ""}" onclick="marcaItem(${i}, 'nok')">Fora</button></div></div>`).join("");
-  return `<div class="card"><h2>${esc(b.nome)} · Bico ${TEC.bico}</h2>
+  const prods = [...new Set([...PRODUTOS, prodBico(b, TEC.bico)])];
+  return `<div class="card"><h2>${esc(b.nome)} · Bico ${TEC.bico} · ${ladoDo(TEC.bico)}</h2>
+    <img src="bombas/360/f${pad(TEC.rot)}.webp" alt="${esc(b.nome)} em 360°" style="width:100%;max-width:280px;display:block;margin:0 auto 8px">
+    <label class="f">Produto deste bico<select class="inp" onchange="mudaProdBico(${TEC.bico}, this.value)">${prods.map(x => `<option ${x === prodBico(b, TEC.bico) ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
     <label class="f">Quem está fazendo<input id="afNome" class="inp" value="${esc(LS.get(K.nome, ""))}"></label></div>
     ${medidas}<div class="card">${itens}</div>
     <div class="card"><label class="f">Observação<textarea class="inp" rows="3" oninput="TEC.form.obs = this.value">${esc(f.obs)}</textarea></label>
@@ -152,7 +159,7 @@ async function salvaBico(){
   const rodada = LS.get(RODADA_KEY, null) || uuid(); LS.set(RODADA_KEY, rodada);
   try {
     const fotos = []; for (const x of (f.fotos || [])) fotos.push(await enviaFoto(x, "afericao"));
-    const entrada = {bomba: b.nome, bico: TEC.bico, produto: b.produto, medidas, itens, reparo, motivos, obs: (f.obs || "").trim(), fotos, rodada};
+    const entrada = {bomba: b.nome, bico: TEC.bico, produto: prodBico(b, TEC.bico), medidas, itens, reparo, motivos, obs: (f.obs || "").trim(), fotos, rodada};
     await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "", bombas: [entrada]}, {prefer: "return=minimal"});
     if (reparo) avisaAdmin(b.nome, TEC.bico, motivos, nome);
     TEC.afs = null; TEC.rodN++; TEC.form = {}; S.aba = "bomba"; toast("✅ Bico salvo."); render();
@@ -260,12 +267,19 @@ async function salvaAfericaoCfg(){
   try { await api("POST", "/rest/v1/sv_config?on_conflict=filial", {filial: S.filial, afericao: S.afericao, atualizado_em: new Date().toISOString()}, {prefer: "resolution=merge-duplicates,return=minimal"}); toast("✅ Checklist salvo."); render(); }
   catch (e) { toast("Não foi possível salvar: " + e.message); }
 }
+async function mudaProdBico(n, prod){
+  const b = S.bombas[TEC.pump]; if (!b) return;
+  b.pb = Object.assign({}, b.pb || {}, {[n]: prod});
+  try { await api("POST", "/rest/v1/sv_config?on_conflict=filial", {filial: S.filial, bombas: S.bombas, atualizado_em: new Date().toISOString()}, {prefer: "resolution=merge-duplicates,return=minimal"}); toast("✅ " + b.nome + " · bico " + n + ": " + prod); render(); }
+  catch (e) { toast("Não foi possível salvar: " + e.message); }
+}
 async function salvaBombas(){
   const lista = document.getElementById("txtBombas").value.split("\n").map(s => s.trim()).filter(Boolean).map(l => {
     const p = l.split(";").map(x => x.trim());
     return {nome: p[0], produto: p[1] || "", bicos: Math.max(1, parseInt(p[2], 10) || 2)};
   }).filter(b => b.nome);
   if (!lista.length) return toast("Cadastre pelo menos uma bomba.");
+  lista.forEach(b => { const antes = S.bombas.find(o => o.nome === b.nome); if (antes && antes.pb) b.pb = antes.pb; });
   S.bombas = lista;
   try { await api("POST", "/rest/v1/sv_config?on_conflict=filial", {filial: S.filial, bombas: lista, atualizado_em: new Date().toISOString()}, {prefer: "resolution=merge-duplicates,return=minimal"}); toast("✅ Bombas salvas."); render(); }
   catch (e) { toast("Não foi possível salvar: " + e.message); }
@@ -355,4 +369,21 @@ async function ativaPush(){
     if (!ja || !ja.length) await api("POST", "/rest/v1/sv_push", {id: uuid(), filial: S.filial, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth_key: j.keys.auth}, {prefer: "return=minimal"});
     TEC.push = true; atualizaAvisos(); toast("🔔 Avisos no celular ativados.");
   } catch (e) { toast("Não consegui ativar: " + e.message); }
+}
+
+/* ---------- início: resultado da última aferição, bico por bico ---------- */
+const sentidoMed = m => { const ref = m.aceitos.reduce((a, c) => Math.abs(c - m.valor) < Math.abs(a - m.valor) ? c : a, m.aceitos[0]); return m.valor < ref ? "a menos" : "a mais"; };
+function ultimaAfericaoHTML(){
+  garantirTec();
+  const linhas = [];
+  for (const a of (TEC.afs || [])) for (const b of a.bombas) linhas.push({...b, dia: a.dia, quem: a.nome});
+  if (!linhas.length) return "";
+  const rid = linhas[0].rodada, ult = linhas.filter(x => x.rodada === rid);
+  const pior = ult.some(x => x.reparo);
+  return `<div class="card ${pior ? "destaque-alerta" : "destaque-ok"}"><h2>📏 Última aferição · ${esc(ult[0].dia)}</h2>
+    <p class="meta">Feita por ${esc(ult[0].quem)}. ${pior ? "⚠️ Tem bico para reparo: chamar o técnico." : "✅ Todos os bicos dentro do normal."}</p>
+    ${ult.map(x => `<div class="item2"><div class="nome"><b>${esc(x.bomba)} · Bico ${x.bico} · ${esc(x.produto || "")}</b> ${x.reparo ? "⚠️ para reparo" : "✅ OK"}</div>
+      <div class="meta">${x.medidas.map(m => `${esc(m.nome)}: ${fmt(m.valor)} ${m.aceito ? "✅" : "⚠️ " + sentidoMed(m)}`).join(" · ")}</div>
+      ${x.reparo ? `<div class="motivos">${x.motivos.map(m => "• " + esc(m)).join("<br>")}</div>` : ""}</div>`).join("")}
+  </div>`;
 }
