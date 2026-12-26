@@ -20,10 +20,17 @@ const AF = () => S.afericao || DEFAULT_AFERICAO;
 const fmt = v => (v > 0 ? "+" : "") + v;
 
 /* bombas 11 a 20: 11, 13, 15, 17 e 19 são S500; as demais S10. Cada bomba tem 2 bicos (ajustável em Papel filtrante) */
-function bombasPadrao(){ return [11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(n => ({nome: "Bomba " + n, produto: [11, 13, 15, 17, 19].includes(n) ? "S500" : "S10", bicos: 2})); }
+/* pista diesel (bombas 11 a 20): cada bomba tem 1 bico S500 (lado esquerdo) e 1 bico S10 (lado direito) */
+const DIESEL_PB = {1: "S500", 2: "S10"};
+const ehDiesel = nome => /^Bomba (1[1-9]|20)$/.test(nome);
+function bombasPadrao(){ return [11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(n => ({nome: "Bomba " + n, produto: "S500 / S10", bicos: 2, pb: {...DIESEL_PB}})); }
 function normBombas(lista){
   if (!Array.isArray(lista) || !lista.length) return bombasPadrao();
-  return lista.map(x => typeof x === "string" ? {nome: x, produto: "", bicos: 2} : {nome: x.nome, produto: x.produto || "", bicos: x.bicos || 2, pb: x.pb || null});
+  return lista.map(x => {
+    if (typeof x === "string") return {nome: x, produto: "", bicos: 2, pb: null};
+    if (!x.pb && ehDiesel(x.nome)) return {nome: x.nome, produto: "S500 / S10", bicos: x.bicos || 2, pb: {...DIESEL_PB}};
+    return {nome: x.nome, produto: x.produto || "", bicos: x.bicos || 2, pb: x.pb || null};
+  });
 }
 /* produto de cada bico: o do bico (pb) se foi trocado, senão o da bomba. Lado: 1 = esquerdo, 2 = direito */
 const prodBico = (b, n) => (b.pb && b.pb[n]) || b.produto;
