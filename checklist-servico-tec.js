@@ -456,19 +456,42 @@ async function embutirFotos(urls){
   }
   return out;
 }
+/* carrega a biblioteca de PDF só quando o usuário pede (não pesa na abertura) */
+function carregaScript(src){
+  return new Promise((ok, erro) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => erro(new Error("sem internet para gerar o PDF")); document.head.appendChild(e); });
+}
+async function garantePdfLib(){
+  if (!window.jspdf) await carregaScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+  if (!window.html2canvas) await carregaScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+}
+/* gera o PDF (A4 deitado) no próprio aparelho e entrega: compartilhar (salvar em Arquivos/Downloads) ou baixar */
 async function baixarRelatorio(){
   const R = TEC.resultado; if (!R) return;
-  toast("Preparando o arquivo…");
-  const urls = await embutirFotos(R.urls);
-  const RR = {...R, urls};
-  const ruins = R.lista.filter(e => e.reparo);
-  const corpo = folhaHTML(RR) + (ruins.length ? `<div style="page-break-before:always"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls})}</div>` : "");
-  const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Aferição de bombas ${esc(R.dia)}</title><style>@page{size:A4 landscape;margin:8mm}body{margin:12px;font-family:Arial,Helvetica,sans-serif}.reg{border:1px solid #e5e7eb;border-radius:8px;padding:8px;margin:8px 0}.fotos{display:flex;gap:6px;flex-wrap:wrap}.fotos img{width:180px;height:135px;object-fit:cover;border-radius:4px}.tag{padding:2px 6px;border-radius:4px;color:#fff;font-size:10px;font-weight:bold}.tag.pen{background:#b91c1c}.tag.ok{background:#15803d}</style></head><body>${corpo}</body></html>`;
-  const url = URL.createObjectURL(new Blob([html], {type: "text/html;charset=utf-8"}));
-  const a = document.createElement("a"); a.href = url; a.download = `afericao-${S.filial || "filial"}-${R.dia}.html`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  toast("Arquivo baixado. Para PDF: abra o arquivo e escolha Imprimir → Salvar como PDF.");
+  toast("Gerando o PDF…");
+  let box = null;
+  try {
+    await garantePdfLib();
+    const urls = await embutirFotos(R.urls);
+    const ruins = R.lista.filter(e => e.reparo);
+    box = document.createElement("div");
+    box.style.cssText = "position:fixed;left:-10000px;top:0;width:1000px;background:#fff;padding:12px;font-family:Arial,Helvetica,sans-serif;color:#111";
+    box.innerHTML = folhaHTML({...R, urls}) + (ruins.length ? `<div style="margin-top:14px"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls})}</div>` : "");
+    document.body.appendChild(box);
+    const pdf = new window.jspdf.jsPDF({orientation: "landscape", unit: "mm", format: "a4"});
+    await pdf.html(box, {margin: [8, 8, 8, 8], autoPaging: "text", width: 281, windowWidth: 1000, html2canvas: {scale: 0.9, useCORS: true, backgroundColor: "#ffffff"}});
+    const nome = `afericao-${S.filial || "filial"}-${R.dia}.pdf`;
+    const arq = new File([pdf.output("blob")], nome, {type: "application/pdf"});
+    if (navigator.canShare && navigator.canShare({files: [arq]})) {
+      try { await navigator.share({files: [arq], title: nome}); toast("PDF pronto. Escolha Salvar em Arquivos ou Downloads."); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const url = URL.createObjectURL(arq);
+    const a = document.createElement("a"); a.href = url; a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    toast("PDF baixado.");
+  } catch (e) { toast("Não consegui gerar o PDF: " + e.message); }
+  finally { if (box) box.remove(); }
 }
 /* folha no mesmo formato do RG-PST-0037 (tela e PDF usam este mesmo desenho) */
 const FOLHA_CSS = `.folha{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;overflow-x:auto}
