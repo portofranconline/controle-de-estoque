@@ -240,10 +240,28 @@ const PEND = {obs: [], vis: []};
 for (const c of VEEDER_COMB) { PEND[c + "I"] = []; PEND[c + "F"] = []; PEND["v" + c + "I"] = []; PEND["v" + c + "F"] = []; }
 const pk = (c, et) => c + (et === "antes" ? "I" : "F");
 function resetPend(){ for (const k in PEND) PEND[k] = []; }
-function pintaPend(k){
+/* miniatura pequena em dataURL (240 px): não some ao rolar a tela, como acontece com foto grande em blob no iPhone/iPad */
+const MINI = new WeakMap();
+function miniatura(f){
+  if (!MINI.has(f)) MINI.set(f, new Promise(res => {
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const m = 240 / Math.max(im.width, im.height, 1), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(im.width * m)); c.height = Math.max(1, Math.round(im.height * m));
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg", 0.8));
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); res(""); };
+    im.src = u;
+  }));
+  return MINI.get(f);
+}
+async function pintaPend(k){
   const el = document.getElementById("cnt_" + k); if (el) el.textContent = PEND[k].length ? PEND[k].length + " nova(s) foto(s)" : "nenhuma foto nova";
   const th = document.getElementById("th_" + k); if (!th) return;
-  th.innerHTML = PEND[k].map((f, i) => `<div style="position:relative;width:84px;height:84px"><img src="${URL.createObjectURL(f)}" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1"><button onclick="pendTira('${k}', ${i})" style="position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-weight:800;cursor:pointer">✕</button></div>`).join("");
+  const fotos = PEND[k].slice();
+  const srcs = await Promise.all(fotos.map(miniatura));
+  if (th.isConnected === false || PEND[k].length !== fotos.length) return;
+  th.innerHTML = srcs.map((src, i) => `<div style="position:relative;width:84px;height:84px"><img src="${src}" alt="Foto ${i + 1}" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1"><button onclick="pendTira('${k}', ${i})" style="position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-weight:800;cursor:pointer">✕</button></div>`).join("");
 }
 function pendTira(k, i){ PEND[k].splice(i, 1); pintaPend(k); }
 function pendAdd(k, f){ PEND[k].push(f); pintaPend(k); }
