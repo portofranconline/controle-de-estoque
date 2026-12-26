@@ -3,8 +3,21 @@
 const TEC = {afs: null, man: null, calMes: null, pump: null, bico: null, rot: 1, form: {}, resultado: null, rodN: 0};
 const FRAMES = 36;
 const RODADA_KEY = "estoque.sv.rodada";
-const FAIXA = {min: -40, max: 20};
-const ITENS_AFERICAO = ["Lacres - cabeça da bomba", "Lacre - bloco", "Iluminação (lâmpada da cabeça)", "Vazamento - mangueira", "Vazamento - bloco"];
+const DEFAULT_AFERICAO = {
+  medidas: [
+    {nome: "Rápida - 20 L", valores: [100, 80, 60, 40, 20, 0, -20, -40, -60, -80, -100], aceitos: [-40, 0, 20]},
+    {nome: "Lenta - 20 L", valores: [100, 80, 60, 40, 20, 0, -20, -40, -60, -80, -100], aceitos: [-40, 0, 20]}
+  ],
+  itens: [{nome: "Lacres - cabeça da bomba", tipo: "ok_fora"}, {nome: "Lacre - bloco", tipo: "ok_fora"},
+    {nome: "Iluminação (lâmpada da cabeça)", tipo: "ok_fora"}, {nome: "Vazamento - mangueira", tipo: "ok_fora"},
+    {nome: "Vazamento - bloco", tipo: "ok_fora"}, {nome: "Necessidade de calibragem", tipo: "marca"}]
+};
+/* checklist 100% dinâmico: vem da configuração da filial; sem configuração usa o padrão acima */
+function normAfericao(x){
+  return {medidas: (x && x.medidas && x.medidas.length) ? x.medidas : DEFAULT_AFERICAO.medidas, itens: (x && x.itens && x.itens.length) ? x.itens : DEFAULT_AFERICAO.itens};
+}
+const AF = () => S.afericao || DEFAULT_AFERICAO;
+const fmt = v => (v > 0 ? "+" : "") + v;
 
 /* bombas 11 a 20: 11, 13, 15, 17 e 19 são S500; as demais S10. Cada bomba tem 2 bicos (ajustável em Papel filtrante) */
 function bombasPadrao(){ return [11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(n => ({nome: "Bomba " + n, produto: [11, 13, 15, 17, 19].includes(n) ? "S500" : "S10", bicos: 2})); }
@@ -95,42 +108,51 @@ function viewBomba(){
     <div class="bicos">${bicosDe(b).map(n => { const ab = reparoAberto(b.nome, n); return `<button class="t ${ab ? "f" : ""}" onclick="abreBico(${n})">Bico ${n}${ab ? " ⚠️" : ""}</button>`; }).join("")}</div>
     <button class="btn sec" onclick="abreAfericao()">← Voltar às bombas</button></div>`;
 }
-function abreBico(n){ TEC.bico = n; TEC.form = {itens: {}, fotos: [], obs: "", rapida: "", lenta: "", calibragem: false}; S.aba = "bico"; render(); window.scrollTo(0, 0); }
+function abreBico(n){ TEC.bico = n; TEC.form = {itens: {}, med: {}, fotos: [], obs: ""}; S.aba = "bico"; render(); window.scrollTo(0, 0); }
 function marcaItem(i, s){ TEC.form.itens[i] = s; render(); }
+function escolheMedida(k, v){ TEC.form.med[k] = v; render(); }
 function viewBico(){
-  const b = S.bombas[TEC.pump], f = TEC.form;
-  const medida = (campo, rotulo) => `<label class="f">${rotulo} (mL)<input type="number" inputmode="numeric" class="inp" value="${esc(f[campo])}" oninput="TEC.form.${campo} = this.value"></label>
-    <p class="meta">Normal: entre -40 e +20. Fora disso, o bico vai para reparo.</p>`;
+  const b = S.bombas[TEC.pump], f = TEC.form, A = AF();
+  const medidas = A.medidas.map((m, k) => { const sel = f.med[k];
+    return `<div class="card"><h2>${esc(m.nome)}</h2><p class="meta">Correto: ${m.aceitos.map(fmt).join(", ")}. Qualquer outro valor deixa o bico fora.</p>
+      <div class="botoes-med">${m.valores.map(v => `<button class="${sel === v ? (m.aceitos.includes(v) ? "on ok" : "on nok") : ""}" onclick="escolheMedida(${k}, ${v})">${fmt(v)}</button>`).join("")}</div></div>`; }).join("");
+  const itens = A.itens.map((t, i) => t.tipo === "marca"
+    ? `<label class="f item2"><input type="checkbox" ${f.itens[i] === "nok" ? "checked" : ""} onchange="marcaItem(${i}, this.checked ? 'nok' : 'ok')"> <b>${esc(t.nome)}</b> (marque se houver)</label>`
+    : `<div class="item2"><div class="nome">${esc(t.nome)}</div><div class="seg"><button class="${f.itens[i] === "ok" ? "on ok" : ""}" onclick="marcaItem(${i}, 'ok')">OK</button><button class="${f.itens[i] === "nok" ? "on nok" : ""}" onclick="marcaItem(${i}, 'nok')">Fora</button></div></div>`).join("");
   return `<div class="card"><h2>${esc(b.nome)} · Bico ${TEC.bico}</h2>
     <label class="f">Quem está fazendo<input id="afNome" class="inp" value="${esc(LS.get(K.nome, ""))}"></label></div>
-    <div class="card">${medida("rapida", "Rápida - 20 L")}${medida("lenta", "Lenta - 20 L")}</div>
-    <div class="card">${ITENS_AFERICAO.map((t, i) => `<div class="item2"><div class="nome">${esc(t)}</div>
-      <div class="seg"><button class="${f.itens[i] === "ok" ? "on ok" : ""}" onclick="marcaItem(${i}, 'ok')">OK</button><button class="${f.itens[i] === "nok" ? "on nok" : ""}" onclick="marcaItem(${i}, 'nok')">Fora</button></div></div>`).join("")}
-      <label class="f"><input type="checkbox" ${f.calibragem ? "checked" : ""} onchange="TEC.form.calibragem = this.checked; render()"> <b>Necessidade de calibragem</b></label></div>
+    ${medidas}<div class="card">${itens}</div>
     <div class="card"><label class="f">Observação<textarea class="inp" rows="3" oninput="TEC.form.obs = this.value">${esc(f.obs)}</textarea></label>
       <label class="f">Fotos (obrigatórias se houver reparo)<input type="file" accept="image/*" multiple class="inp" onchange="TEC.form.fotos = [...this.files]"></label>
       <button class="btn" onclick="salvaBico()">💾 Salvar este bico</button>
       <button class="btn sec" onclick="abreBomba(TEC.pump)">Cancelar</button></div>`;
 }
 async function salvaBico(){
-  const f = TEC.form, b = S.bombas[TEC.pump], nome = (document.getElementById("afNome").value || "").trim();
+  const f = TEC.form, b = S.bombas[TEC.pump], A = AF(), nome = (document.getElementById("afNome").value || "").trim();
   if (!nome) return toast("Digite quem está fazendo.");
-  if (f.rapida === undefined || f.rapida === "" || f.lenta === undefined || f.lenta === "") return toast("Preencha a Rápida e a Lenta.");
-  const rap = Number(f.rapida), len = Number(f.lenta);
-  const itens = ITENS_AFERICAO.map((t, i) => ({nome: t, status: f.itens[i] || ""}));
-  if (itens.some(x => !x.status)) return toast("Marque OK ou Fora em todos os itens.");
-  const motivos = [];
-  if (rap < FAIXA.min || rap > FAIXA.max) motivos.push(`Rápida ${rap} mL (normal de -40 a +20)`);
-  if (len < FAIXA.min || len > FAIXA.max) motivos.push(`Lenta ${len} mL (normal de -40 a +20)`);
-  itens.filter(x => x.status === "nok").forEach(x => motivos.push(x.nome));
-  if (f.calibragem) motivos.push("Necessidade de calibragem");
+  const medidas = [];
+  for (let k = 0; k < A.medidas.length; k++) {
+    const m = A.medidas[k];
+    if (f.med[k] === undefined) return toast("Escolha o valor de: " + m.nome);
+    medidas.push({nome: m.nome, valor: f.med[k], aceitos: m.aceitos, aceito: m.aceitos.includes(f.med[k])});
+  }
+  const itens = [];
+  for (let i = 0; i < A.itens.length; i++) {
+    const t = A.itens[i];
+    if (t.tipo !== "marca" && !f.itens[i]) return toast("Marque OK ou Fora em: " + t.nome);
+    itens.push({nome: t.nome, tipo: t.tipo, status: f.itens[i] || "ok"});
+  }
+  const motivos = [
+    ...medidas.filter(m => !m.aceito).map(m => `${m.nome}: ${fmt(m.valor)} (correto: ${m.aceitos.map(fmt).join(", ")})`),
+    ...itens.filter(x => x.status === "nok").map(x => x.nome)
+  ];
   const reparo = motivos.length > 0;
   if (reparo && !(f.fotos || []).length) return toast("Há item para reparo: tire pelo menos uma foto.");
   LS.set(K.nome, nome);
   const rodada = LS.get(RODADA_KEY, null) || uuid(); LS.set(RODADA_KEY, rodada);
   try {
     const fotos = []; for (const x of (f.fotos || [])) fotos.push(await enviaFoto(x, "afericao"));
-    const entrada = {bomba: b.nome, bico: TEC.bico, produto: b.produto, rapida: rap, lenta: len, itens, calibragem: !!f.calibragem, reparo, motivos, obs: (f.obs || "").trim(), fotos, rodada};
+    const entrada = {bomba: b.nome, bico: TEC.bico, produto: b.produto, medidas, itens, reparo, motivos, obs: (f.obs || "").trim(), fotos, rodada};
     await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "", bombas: [entrada]}, {prefer: "return=minimal"});
     TEC.afs = null; TEC.rodN++; TEC.form = {}; S.aba = "bomba"; toast("✅ Bico salvo."); render();
   } catch (e) { toast("Não foi possível salvar: " + e.message); }
@@ -152,7 +174,7 @@ async function finalizaRodada(){
   } catch (e) { toast("Não consegui finalizar: " + e.message); }
 }
 function linhaBico(e){
-  return `<b>${esc(e.bomba)} · Bico ${e.bico}</b> ${esc(e.produto)} · rápida ${e.rapida} mL · lenta ${e.lenta} mL
+  return `<b>${esc(e.bomba)} · Bico ${e.bico}</b> ${esc(e.produto)} · ${e.medidas.map(m => `${esc(m.nome)} ${fmt(m.valor)}`).join(" · ")}
     ${e.motivos.length ? `<div class="motivos">${e.motivos.map(m => `• ${esc(m)}`).join("<br>")}</div>` : ""}`;
 }
 function viewResultado(){
@@ -167,8 +189,8 @@ function viewResultado(){
 }
 function laudoCorpo(R){
   return R.lista.map(e => `<div class="reg">${linhaBico(e)} ${e.reparo ? '<span class="tag pen">REPARO</span>' : '<span class="tag ok">OK</span>'}
-    <table class="tbl">${e.itens.map(x => `<tr><td>${esc(x.nome)}</td><td class="${x.status === "nok" ? "v" : ""}">${x.status === "nok" ? "FORA" : "OK"}</td></tr>`).join("")}
-      <tr><td>Necessidade de calibragem</td><td class="${e.calibragem ? "v" : ""}">${e.calibragem ? "SIM" : "NÃO"}</td></tr></table>
+    <table class="tbl">${e.medidas.map(m => `<tr><td>${esc(m.nome)}</td><td class="${m.aceito ? "" : "v"}">${fmt(m.valor)} ${m.aceito ? "OK" : "FORA"}</td></tr>`).join("")}
+      ${e.itens.map(x => `<tr><td>${esc(x.nome)}</td><td class="${x.status === "nok" ? "v" : ""}">${x.tipo === "marca" ? (x.status === "nok" ? "SIM" : "NÃO") : (x.status === "nok" ? "FORA" : "OK")}</td></tr>`).join("")}</table>
     ${e.obs ? `<p>${esc(e.obs)}</p>` : ""}
     <div class="fotos">${e.fotos.map(p => `<figure><img src="${R.urls[p] || ""}" alt=""></figure>`).join("")}</div></div>`).join("")
     + `<p class="meta">${esc(R.dia)} · responsável: ${esc(R.nome)}</p>`;
@@ -212,10 +234,30 @@ function calendarioHTML(){
     <p class="meta">Toque no dia da troca. Nesse dia o item aparece sozinho no checklist.</p>`;
 }
 function viewPapel(){
+  const A = AF();
   return `<div class="card"><h2>🔧 Troca do papel filtrante</h2>${calendarioHTML()}</div>
-  <div class="card"><h2>Bombas e bicos</h2><p class="meta">Uma bomba por linha: <b>nome; produto; número de bicos</b>. Ex.: Bomba 11; S500; 2</p>
+  <div class="card"><h2>📏 Checklist da aferição</h2>
+    <p class="meta">Medidas (viram botões). Uma por linha: <b>nome | valores | valores corretos</b>. Ex.: Rápida - 20 L | 100,80,60,40,20,0,-20,-40,-60,-80,-100 | -40,0,20</p>
+    <textarea id="txtMedidas" class="inp" rows="4">${esc(A.medidas.map(m => `${m.nome} | ${m.valores.join(",")} | ${m.aceitos.join(",")}`).join("\n"))}</textarea>
+    <p class="meta">Itens (uma linha cada): <b>nome</b> para OK/Fora, ou <b>nome | marca</b> para marcar se houver.</p>
+    <textarea id="txtItens" class="inp" rows="8">${esc(A.itens.map(t => t.tipo === "marca" ? `${t.nome} | marca` : t.nome).join("\n"))}</textarea>
+    <button class="btn" onclick="salvaAfericaoCfg()">💾 Salvar checklist da aferição</button></div>
+  <div class="card"><h2>🔧 Troca do papel filtrante · bombas</h2><p class="meta">Bombas: nome; produto; número de bicos.</p>
     <textarea id="txtBombas" class="inp" rows="11">${esc(S.bombas.map(b => `${b.nome}; ${b.produto}; ${b.bicos}`).join("\n"))}</textarea>
     <button class="btn" onclick="salvaBombas()">💾 Salvar bombas</button></div>`;
+}
+async function salvaAfericaoCfg(){
+  const nums = s => (s || "").split(",").filter(x => x.trim() !== "").map(Number).filter(x => !isNaN(x));
+  const medidas = document.getElementById("txtMedidas").value.split("\n").map(s => s.trim()).filter(Boolean).map(l => {
+    const p = l.split("|").map(x => x.trim()); return {nome: p[0], valores: nums(p[1]), aceitos: nums(p[2])};
+  }).filter(m => m.nome && m.valores.length);
+  const itens = document.getElementById("txtItens").value.split("\n").map(s => s.trim()).filter(Boolean).map(l => {
+    const p = l.split("|").map(x => x.trim()); return {nome: p[0], tipo: /marca/i.test(p[1] || "") ? "marca" : "ok_fora"};
+  });
+  if (!medidas.length || !itens.length) return toast("Cadastre pelo menos uma medida e um item.");
+  S.afericao = {medidas, itens};
+  try { await api("POST", "/rest/v1/sv_config?on_conflict=filial", {filial: S.filial, afericao: S.afericao, atualizado_em: new Date().toISOString()}, {prefer: "resolution=merge-duplicates,return=minimal"}); toast("✅ Checklist salvo."); render(); }
+  catch (e) { toast("Não foi possível salvar: " + e.message); }
 }
 async function salvaBombas(){
   const lista = document.getElementById("txtBombas").value.split("\n").map(s => s.trim()).filter(Boolean).map(l => {
