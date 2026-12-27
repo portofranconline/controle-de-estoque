@@ -605,10 +605,10 @@ function viewFechar(){
   return `<div class="card"><h2>Fechamento da aferição</h2>
     <p class="meta">Confira o relatório, assine e anexe os prints do Veeder-Root (início e final de cada combustível).</p>${folha}</div>
   <div class="card"><h2><span class="sec-num">1</span>Quem assina</h2>
-    <p class="meta">Dois frentistas: um da pista do diesel e outro da pista da gasolina.</p>
+    <p class="meta">Assinatura obrigatória: frentista do diesel e líder. A da gasolina é opcional.</p>
     <div class="ass-row">
       <div><label class="f">Frentista · DIESEL<input id="fNomeD" class="inp" value="${esc(nomeIni("diesel"))}"></label>${assinaturaBox("diesel", "Assinatura do frentista do diesel")}</div>
-      <div><label class="f">Frentista · GASOLINA<input id="fNomeG" class="inp" value="${esc(nomeIni("gasolina"))}"></label>${assinaturaBox("gasolina", "Assinatura do frentista da gasolina")}</div>
+      <div><label class="f">Frentista · GASOLINA<input id="fNomeG" class="inp" value="${esc(nomeIni("gasolina"))}"></label>${assinaturaBox("gasolina", "Assinatura do frentista da gasolina (opcional)")}</div>
       <div><label class="f">Líder<select id="fLider" class="inp">${LIDERES.map(n => `<option value="${esc(n)}" ${n === liderIni ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>${assinaturaBox("lider", "Assinatura do líder")}</div>
     </div></div>
   <div class="card"><h2><span class="sec-num">2</span>Print do Veeder-Root</h2>
@@ -631,7 +631,6 @@ async function salvaFechamento(){
   if (!nomeD || !nomeG) return toast("Digite o nome dos dois frentistas (diesel e gasolina).");
   if (!lider) return toast("Digite o nome do líder.");
   if (!(TEC.form.ass || {}).diesel) return toast("Falta a assinatura do frentista do diesel.");
-  if (!(TEC.form.ass || {}).gasolina) return toast("Falta a assinatura do frentista da gasolina.");
   if (!(TEC.form.ass || {}).lider) return toast("Falta a assinatura do líder.");
   const FUEL = slotsDaLista(F.lista).map(sl => sl.k), CARRY = LEGADOS.filter(c => cntVeeder(c));
   const falta = [];
