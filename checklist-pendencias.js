@@ -90,6 +90,8 @@ async function salvaManutencao(){
   if (V.itens.some(x => !(x.servico || "").trim())) return toast("Descreva o que foi feito em cada bico marcado.");
   if (!pend.length && !V.itens.length) return toast("Nenhuma bomba para registrar.");
   if (!(TEC.form.ass || {}).tecnico) return toast("Falta a assinatura do técnico.");
+  if (!V.lider) return toast("Escolha o líder que acompanhou a visita.");
+  if (!(TEC.form.ass || {}).liderVis) return toast("Falta a assinatura do líder.");
   try {
     /* bombas da fila que ainda não estavam no banco entram agora (com a decisão) */
     for (let i = 0; i < pend.length; i++) if (pend[i].virtual) {
@@ -105,7 +107,7 @@ async function salvaManutencao(){
       for (const f of PEND["v" + c + "I"]) veeder[c].antes.push(await caminhoFoto(f, "veeder"));
       for (const f of PEND["v" + c + "F"]) veeder[c].depois.push(await caminhoFoto(f, "veeder"));
     }
-    const assinatura = TEC.form.ass.tecnico, obs = (V.obs || "").trim();
+    const assinatura = TEC.form.ass.tecnico, assinaturaLider = TEC.form.ass.liderVis, lider = V.lider, obs = (V.obs || "").trim();
     /* bico marcado na grade que também está na fila: conta como arrumado com o texto da grade */
     const doGrade = k => V.itens.find(x => x.bomba === k.bomba && x.bico === k.bico);
     const linhas = pend.map(p => {
@@ -131,13 +133,13 @@ async function salvaManutencao(){
     }
     const docId = uuid();
     const doc = linhas.map(({bomba, bico, estado, servico}) => ({bomba, bico, estado, servico}));
-    await api("POST", "/rest/v1/sv_afericoes", {id: docId, filial: S.filial, dia, nome: tec, obs: "visita do técnico", bombas: [{tipo: "visita", dia, hora, tecnico: tec, linhas: doc, obs_geral: obs, fotos, veeder, assinatura}]}, {prefer: "return=minimal"});
+    await api("POST", "/rest/v1/sv_afericoes", {id: docId, filial: S.filial, dia, nome: tec, obs: "visita do técnico", bombas: [{tipo: "visita", dia, hora, tecnico: tec, linhas: doc, obs_geral: obs, fotos, veeder, assinatura, lider, assinatura_lider: assinaturaLider}]}, {prefer: "return=minimal"});
     const urls = {};
     for (const p of [...fotos, ...VEEDER_COMB.flatMap(c => [...veeder[c].antes, ...veeder[c].depois])]) urls[p] = await urlFoto(p);
-    TEC.visitaRel = {id: docId, dia, hora, tec, linhas: doc, obs, fotos, veeder, assinatura, urls};
+    TEC.visitaRel = {id: docId, dia, hora, tec, linhas: doc, obs, fotos, veeder, assinatura, lider, assinatura_lider: assinaturaLider, urls};
     await fotosLimpaGrupos("pend:");   // visita gravada: fotos do aparelho saem
     await encerraRascunhoTela("visita").catch(() => {});
-    TEC.visita = null; TEC.man = null; TEC.pend = null; resetPend(); delete TEC.form.ass.tecnico;
+    TEC.visita = null; TEC.man = null; TEC.pend = null; resetPend(); delete TEC.form.ass.tecnico; delete TEC.form.ass.liderVis;
     render(); window.scrollTo(0, 0);
   } catch (e) { toast("Não foi possível salvar: " + e.message); }
 }
