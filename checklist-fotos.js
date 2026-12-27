@@ -48,11 +48,20 @@ function sobeFoto(rec, file){
   const p = enviaFoto(file, "rascunho").then(async path => {
     FOTO_CAM.set(file, path); rec.path = path;
     await fotoTx("readwrite", st => st.put(rec));
-    return path;
+    return vinculaFotoRec(rec);
   });
   FOTO_UP.set(file, p);
   p.catch(() => FOTO_UP.delete(file));   // falhou: fica na fila e tenta de novo
   return p;
+}
+/* registro no sistema ligando a foto à bomba (tipo "foto"; relatórios e a fila ignoram) */
+async function vinculaFotoRec(rec){
+  if (rec.vinc) return rec.path;
+  const m = String(rec.grupo || "").match(/^bico:(.+)\|(\d+):(bfotos|bvaz)$/);
+  const rid = LS.get(RODADA_KEY, null);
+  await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome: LS.get(K.nome, "") || "", obs: "foto", bombas: [{tipo: "foto", rodada: rid, grupo: rec.grupo, bomba: m ? m[1] : null, bico: m ? +m[2] : null, campo: m ? m[3] : null, path: rec.path, quando: agora()}]}, {prefer: "return=minimal"});
+  rec.vinc = true; await fotoTx("readwrite", st => st.put(rec));
+  return rec.path;
 }
 /* caminho da foto no sistema, pronto para o registro (sobe agora se ainda não subiu) */
 async function caminhoFoto(file, pasta){
@@ -65,9 +74,9 @@ async function caminhoFoto(file, pasta){
 /* fotos que ainda não subiram (sem internet na hora): tenta de novo */
 async function sobeFilaPendente(){
   const linhas = (await fotoTx("readonly", st => st.getAll())) || [];
-  for (const r of linhas) if (!r.path) {
-    const f = arquivoDe(r);
-    sobeFoto(r, f).catch(() => {});
+  for (const r of linhas) {
+    if (!r.path) sobeFoto(r, arquivoDe(r)).catch(() => {});
+    else if (!r.vinc) vinculaFotoRec(r).catch(() => {});
   }
 }
 async function fotoTira(file){
@@ -120,4 +129,31 @@ function garantirFotos(){
   if (FOTOS_RESTAURADAS) return; FOTOS_RESTAURADAS = true;
   restauraPend().catch(e => toast("Não consegui recuperar as fotos guardadas: " + e.message));
   sobeFilaPendente().catch(() => {});
+}
+
+/* ---------- rascunho da bomba no sistema (tipo "rascunho"; o leitor ignora, só volta se a bomba for reaberta) ---------- */
+let RASC_T = null;
+function rascunhoBico(){
+  if (TEC.pump === null || TEC.pump === undefined) return;
+  const snap = {bomba: S.bombas[TEC.pump] && S.bombas[TEC.pump].nome, bico: TEC.bico, med: {...(TEC.form.med || {})}, rep: TEC.form.rep ? {...TEC.form.rep} : null, itens: {...(TEC.form.itens || {})}, obs: TEC.form.obs || "", nome: (document.getElementById("afNome") || {}).value || ""};
+  clearTimeout(RASC_T); RASC_T = setTimeout(() => enviaRascunhoBico(snap), 1200);
+}
+async function enviaRascunhoBico(snap){
+  try {
+    const rid = await rodadaParaSalvar();
+    await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome: snap.nome || LS.get(K.nome, ""), obs: "rascunho", bombas: [{tipo: "rascunho", rodada: rid, bomba: snap.bomba, bico: snap.bico, med: snap.med, rep: snap.rep, itens: snap.itens, obs: snap.obs, quando: agora()}]}, {prefer: "return=minimal"});
+  } catch (e) { RASC_T = setTimeout(() => enviaRascunhoBico(snap), 15000); }   // sem internet: tenta de novo
+}
+/* ao abrir uma bomba ainda não salva: volta o último rascunho dela (se o formulário estiver vazio) */
+async function restauraRascunhoBico(){
+  const chave = bicoChave(), rid = LS.get(RODADA_KEY, null); if (!chave || !rid) return;
+  const regs = await api("GET", "/rest/v1/sv_afericoes?select=criado_em,bombas&filial=eq." + encodeURIComponent(S.filial) + filtroRodada(rid) + "&order=criado_em.desc&limit=300") || [];
+  let ult = null;
+  for (const r of regs) { for (const e of (r.bombas || [])) if (e.tipo === "rascunho" && e.bomba + "|" + e.bico === chave) { ult = e; break; } if (ult) break; }
+  if (!ult || bicoChave() !== chave) return;
+  if ((TEC.rod || []).some(e => e.bomba + "|" + e.bico === chave)) return;   // já tem registro salvo: vale o salvo
+  const f = TEC.form;
+  if (Object.keys(f.med || {}).length || Object.keys(f.itens || {}).length || f.rep) return;   // já está mexendo
+  f.med = ult.med || {}; f.rep = ult.rep || null; f.itens = ult.itens || {}; f.obs = ult.obs || "";
+  render();
 }
