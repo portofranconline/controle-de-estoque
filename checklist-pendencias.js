@@ -98,12 +98,12 @@ async function salvaManutencao(){
       dec[nid] = dec[pend[i].id]; pend[i] = {...pend[i], id: nid, virtual: false};
     }
     const hora = agora();
-    const fotos = []; for (const f of PEND.vis) fotos.push(await enviaFoto(f, "manutencao"));
+    const fotos = []; for (const f of PEND.vis) fotos.push(await caminhoFoto(f, "manutencao"));
     const veeder = {};
     for (const c of VEEDER_COMB) {
       veeder[c] = {antes: [], depois: []};
-      for (const f of PEND["v" + c + "I"]) veeder[c].antes.push(await enviaFoto(f, "veeder"));
-      for (const f of PEND["v" + c + "F"]) veeder[c].depois.push(await enviaFoto(f, "veeder"));
+      for (const f of PEND["v" + c + "I"]) veeder[c].antes.push(await caminhoFoto(f, "veeder"));
+      for (const f of PEND["v" + c + "F"]) veeder[c].depois.push(await caminhoFoto(f, "veeder"));
     }
     const assinatura = TEC.form.ass.tecnico, obs = (V.obs || "").trim();
     /* bico marcado na grade que também está na fila: conta como arrumado com o texto da grade */
