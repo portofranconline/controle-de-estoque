@@ -6,11 +6,19 @@ TEC.pend = null; TEC.pendAf = null;
 const encF = v => encodeURIComponent(v);
 
 /* ---------- área do técnico: bombas para mexer ---------- */
-async function carregaPend(){
-  TEC.pend = [];
+const AFER_DIAS_OK = 5;
+/* data da última aferição com relatório nos últimos 5 dias (null se não houver) */
+function aferidaRecente(bomba, bico){
+  const P = TEC.pendAf;
+  if (!P || !P.pronto) return null;
+  const d = P.feitos.get(bomba + "|" + bico);
+  return d && d >= addDias(S.dia, -(AFER_DIAS_OK - 1)) ? d : null;
+}
+async function carregaPend(silencioso){
+  if (!TEC.pend) TEC.pend = [];
   try { TEC.pend = await api("GET", "/rest/v1/sv_pendencias?select=*&filial=eq." + encF(S.filial) + "&tipo=eq.reparo&resolvida_em=is.null&order=criado_em.asc&limit=300") || []; }
-  catch (e) { toast("Não consegui ler as bombas para mexer: " + e.message); }
-  render();
+  catch (e) { if (!silencioso) toast("Não consegui ler as bombas para mexer: " + e.message); }
+  if (silencioso && typeof atualizaAvisos === "function") atualizaAvisos(); else render();
 }
 /* chamada ao gerar o aviso de reparo: uma pendência por bico (se já houver aberta, atualiza) */
 async function criaPendReparo(bomba, bico, motivos, quem){
@@ -20,20 +28,22 @@ async function criaPendReparo(bomba, bico, motivos, quem){
 }
 function pendTecHTML(V){
   if (TEC.pend === null) return "";
-  if (!TEC.pend.length) return `<div class="card"><h2>🔧 Bombas para mexer</h2><p class="meta">Nenhuma bomba pendente.</p></div>`;
+  if (!TEC.pend.length) return `<div class="card"><h2>🔧 Bombas para mexer</h2><p class="meta">Nenhuma bomba pendente. ✅</p></div>`;
   const dec = V.dec || {};
   return `<div class="card" style="border:2px solid #dc2626"><h2>🔧 Bombas para mexer (${TEC.pend.length})</h2>
-    <p class="meta">Olhe bomba por bomba. Marque o que foi arrumado; o que não der para mexer agora fica pendente para outro dia. Toda bomba precisa de uma escolha antes de salvar.</p>
+    <p class="meta">Toque na bomba: marque <b>Está OK</b> ou <b>Não finalizou</b> e escreva a observação (o que fez ou o que faltou). Quem não finalizou fica pendente para outro dia.</p>
     ${TEC.pend.map(p => {
       const d = dec[p.id] || {}, ok = d.estado === "arrumado", pe = d.estado === "pendente";
+      const ant = aferidaRecente(p.bomba, p.bico);
       return `<div style="border-top:1px solid #e2e8f0;padding:8px 0">
         <b>${esc(p.bomba)} · Bico ${p.bico}</b> <span class="meta">desde ${dataBr(p.dia)}</span>
+        ${ant ? `<div style="color:#166534;font-weight:700;font-size:13px">✅ Já aferida em ${dataBr(ant)} (com relatório)</div>` : ""}
         <div class="meta">${esc((p.motivos || []).join(" · "))}</div>
         ${p.ultima_visita ? `<div class="meta">Última visita: ${esc(p.ultima_visita)}</div>` : ""}
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">
-          <button class="btn ${ok ? "" : "sec"}" style="margin:0;width:auto;${ok ? "background:#16a34a;color:#fff" : ""}" onclick="decidePend('${p.id}','arrumado')">✅ Arrumada</button>
-          <button class="btn ${pe ? "" : "sec"}" style="margin:0;width:auto;${pe ? "background:#d97706;color:#fff" : ""}" onclick="decidePend('${p.id}','pendente')">⏳ Fica pendente</button></div>
-        ${d.estado ? `<textarea class="inp" rows="2" placeholder="${ok ? "O que foi arrumado (obrigatório)" : "Motivo / o que falta (opcional)"}" oninput="setPendTxt('${p.id}', this.value)">${esc(d.texto || "")}</textarea>` : ""}
+          <button class="btn ${ok ? "" : "sec"}" style="margin:0;width:auto;${ok ? "background:#16a34a;color:#fff" : ""}" onclick="decidePend('${p.id}','arrumado')">✅ Está OK</button>
+          <button class="btn ${pe ? "" : "sec"}" style="margin:0;width:auto;${pe ? "background:#d97706;color:#fff" : ""}" onclick="decidePend('${p.id}','pendente')">⏳ Não finalizou</button></div>
+        ${d.estado ? `<textarea class="inp" rows="2" placeholder="${pe ? "O que fez e o que faltou (obrigatório)" : "O que foi feito (opcional)"}" oninput="setPendTxt('${p.id}', this.value)">${esc(d.texto || "")}</textarea>` : ""}
       </div>`;
     }).join("")}</div>`;
 }
@@ -47,8 +57,8 @@ async function salvaManutencao(){
   if (!tec) return toast("Digite o nome do técnico.");
   const sem = pend.find(p => !dec[p.id] || !dec[p.id].estado);
   if (sem) return toast("Falta decidir: " + sem.bomba + " · Bico " + sem.bico + " (arrumada ou fica pendente).");
-  const semTxt = pend.find(p => dec[p.id].estado === "arrumado" && !((dec[p.id].texto || "").trim()));
-  if (semTxt) return toast("Escreva o que foi arrumado em " + semTxt.bomba + " · Bico " + semTxt.bico + ".");
+  const semTxt = pend.find(p => dec[p.id].estado === "pendente" && !((dec[p.id].texto || "").trim()));
+  if (semTxt) return toast("Escreva o que fez e o que faltou em " + semTxt.bomba + " · Bico " + semTxt.bico + ".");
   if (V.itens.some(x => !(x.servico || "").trim())) return toast("Descreva o que foi feito em cada bico marcado.");
   if (!pend.length && !V.itens.length) return toast("Nenhuma bomba para registrar.");
   if (!(TEC.form.ass || {}).tecnico) return toast("Falta a assinatura do técnico.");
@@ -73,6 +83,7 @@ async function salvaManutencao(){
       .forEach(x => linhas.push({bomba: x.bomba, bico: x.bico, estado: "arrumado", servico: x.servico.trim(), pend: null}));
     const rows = linhas.map(x => ({id: uuid(), filial: S.filial, dia, hora_br: hora, tecnico: tec, bomba: x.bomba + " · Bico " + x.bico,
       servico: x.estado === "pendente" ? "FICA PENDENTE" + (x.servico ? ": " + x.servico : "") : x.servico, fotos}));
+    rows.forEach((r, i) => { if (!r.servico) r.servico = "Está OK"; });
     await api("POST", "/rest/v1/sv_manutencoes", rows, {prefer: "return=minimal"});
     for (const x of linhas) {
       if (!x.pend) continue;
@@ -102,9 +113,11 @@ async function garantirPendAf(){
   TEC.pendAf = {chave, feitos: new Map(), marcas: [], pronto: false};
   const ini = addDias(S.dia, -(PEND_DIAS - 1));
   try {
-    const regs = await api("GET", "/rest/v1/sv_afericoes?select=dia,bombas&filial=eq." + encF(S.filial) + "&and=(dia.gte." + ini + ",dia.lte." + S.dia + ")&limit=1000") || [];
+    const regs = await api("GET", "/rest/v1/sv_afericoes?select=dia,bombas,criado_em&filial=eq." + encF(S.filial) + "&and=(dia.gte." + ini + ",dia.lte." + S.dia + ")&order=criado_em.asc&limit=1000") || [];
+    const comRel = new Set();   // rodadas com relatório (fechamento) e não reabertas
+    for (const r of regs) for (const e of (r.bombas || [])) { if (e.tipo === "fechamento") comRel.add(e.rodada); if (e.tipo === "reaberta") comRel.delete(e.rodada); }
     for (const r of regs) for (const e of (r.bombas || [])) {
-      if (e.tipo || e.excluido || !Array.isArray(e.medidas)) continue;
+      if (e.tipo || e.excluido || !Array.isArray(e.medidas) || !comRel.has(e.rodada)) continue;
       const k = e.bomba + "|" + e.bico, prev = TEC.pendAf.feitos.get(k);
       if (!prev || r.dia > prev) TEC.pendAf.feitos.set(k, r.dia);
     }
@@ -121,8 +134,8 @@ function pendAfHTML(){
   const P = TEC.pendAf;
   if (!P) return "";
   if (!P.pronto) return `<div class="card"><h2>📌 Pendentes de aferição</h2><p class="meta">Carregando…</p></div>`;
-  const auto = [];
-  for (const b of S.bombas) for (const n of bicosDe(b)) if (!P.feitos.has(b.nome + "|" + n)) auto.push({b, n});
+  const auto = [], emAndamento = new Set((TEC.rod || []).map(e => e.bomba + "|" + e.bico));
+  for (const b of S.bombas) for (const n of bicosDe(b)) { const k = b.nome + "|" + n; if (!P.feitos.has(k) && !emAndamento.has(k)) auto.push({b, n}); }
   const idxB = nome => S.bombas.findIndex(b => b.nome === nome);
   const linhaAuto = x => `<div class="reg" style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #e2e8f0;padding:6px 0">
       <span><b>${esc(x.b.nome)} · Bico ${pad(x.n)}</b><br><small class="meta">${esc(prodBico(x.b))} · sem aferição nos últimos ${PEND_DIAS} dias</small></span>
