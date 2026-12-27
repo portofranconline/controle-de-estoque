@@ -172,3 +172,62 @@ async function cancelaMarca(id){
     TEC.pendAf = null; garantirPendAf();
   } catch (e) { toast("Não consegui cancelar: " + e.message); }
 }
+
+/* ---------- leitura da bomba já aferida (aferição finalizada) ---------- */
+function abreAntAfer(bomba, bico){
+  TEC.antDet = {bomba, bico}; S.aba = "antAfer"; render(); window.scrollTo(0, 0);
+  if (!TEC.relsOk) garantirRels();
+}
+function viewAferAnt(){
+  const D = TEC.antDet || {}, volta = `<button class="btn sec" onclick="S.aba='afericao';render();window.scrollTo(0,0)">⬅️ Voltar à aferição</button>`;
+  let achado = null;
+  for (const x of TEC.rels || []) for (const e of (x.f.lista || [])) if (e.bomba === D.bomba && e.bico === D.bico && (!achado || (x.f.dia || "") >= achado.x.f.dia)) achado = {x, e};
+  if (!achado) return `<div class="card"><p class="meta">${TEC.relsOk ? "Não encontrei a aferição desta bomba." : "Carregando a aferição…"}</p>${volta}</div>`;
+  const {x, e} = achado, f = x.f;
+  /* mesmo formato que viewResultado usa (campos gravados no fechamento) */
+  const R = {dia: f.dia, nome: f.nome_frentista, nomeLider: f.nome_lider, lista: [e], urls: {}, rodada: f.rodada, ass: f.assinaturas || {}, tanque: f.fotos_tanque || [], veeder: f.veeder || {}, obs: f.obs_geral || "", fotosObs: f.fotos_obs || [], nomes: f.nomes};
+  const n = S.bombas.findIndex(b => b.nome === D.bomba);
+  return `<div class="card"><h2>📋 ${esc(D.bomba)} · Bico ${D.bico}</h2>
+    <p class="meta">Dados guardados da aferição de ${dataBr(f.dia)}. Só para ver; para mudar, aferir de novo.</p>
+    ${n >= 0 ? `<button class="btn" onclick="abreBico(${n}, ${D.bico})">🔁 Aferir de novo</button>` : ""} ${volta}</div>
+    <div>${folhaHTML(R)}</div>`;
+}
+
+/* ---------- bombas fora do normal das aferições antigas entram na fila do técnico ---------- */
+let SYNC_EM_CURSO = false;
+function iniciaSync(silencioso){
+  if (TEC.syncOk) return; TEC.syncOk = true;
+  garantirRels().then(() => sincronizaPend(silencioso)).catch(() => {});
+}
+async function sincronizaPend(silencioso){
+  if (SYNC_EM_CURSO || !TEC.rels || !TEC.pend) return;
+  SYNC_EM_CURSO = true;
+  try {
+    const ult = new Map();   // última leitura de cada bico nas aferições com relatório
+    for (const x of TEC.rels) for (const e of (x.f.lista || [])) {
+      const k = e.bomba + "|" + e.bico, dia = x.f.dia || "", prev = ult.get(k);
+      if (!prev || dia >= prev.dia) ult.set(k, {dia, e, quem: x.f.nome_frentista || ""});
+    }
+    const todas = await api("GET", "/rest/v1/sv_pendencias?select=id,bomba,bico,dia,resolvida_em&filial=eq." + encF(S.filial) + "&tipo=eq.reparo&order=criado_em.desc&limit=1000") || [];
+    const abertas = new Map(), baixadas = new Map();
+    for (const p of todas) {
+      const k = p.bomba + "|" + p.bico;
+      if (!p.resolvida_em) abertas.set(k, p);
+      else { const d = String(p.resolvida_em).slice(0, 10); if (!baixadas.has(k) || d > baixadas.get(k)) baixadas.set(k, d); }
+    }
+    let mudou = false;
+    for (const [k, u] of ult) {
+      const [bomba, bico] = k.split("|");
+      if (u.e.reparo) {
+        if (abertas.has(k) || (baixadas.has(k) && baixadas.get(k) >= u.dia)) continue;
+        await api("POST", "/rest/v1/sv_pendencias", {id: uuid(), filial: S.filial, dia: u.dia, tipo: "reparo", bomba, bico: +bico, motivos: u.e.motivos || [], quem: u.quem}, {prefer: "return=minimal"});
+        mudou = true;
+      } else if (abertas.has(k) && abertas.get(k).dia <= u.dia) {
+        await api("PATCH", "/rest/v1/sv_pendencias?id=eq." + abertas.get(k).id, {resolvida_em: new Date().toISOString(), resolvida_por: "sistema", resolvida_obs: "aferida OK em " + dataBr(u.dia)}, {prefer: "return=minimal"});
+        mudou = true;
+      }
+    }
+    if (mudou) await carregaPend(silencioso);
+  } catch (e) { toast("Não consegui atualizar as bombas para mexer: " + e.message); }
+  finally { SYNC_EM_CURSO = false; }
+}
