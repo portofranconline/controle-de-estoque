@@ -254,6 +254,17 @@ for (const c of VEEDER_COMB) { PEND[c + "I"] = []; PEND[c + "F"] = []; PEND["v" 
 const pk = (c, et) => c + (et === "antes" ? "I" : "F");
 function resetPend(){ for (const k in PEND) PEND[k] = []; }
 /* miniatura pequena em dataURL (240 px): não some ao rolar a tela, como acontece com foto grande em blob no iPhone/iPad */
+/* fotos do relatório: quem não tem URL pronta busca depois de a tela montar (cache por caminho) */
+const URL_FOTO = new Map();
+async function preencheFotos(){
+  for (const el of document.querySelectorAll("img[data-p]")) {
+    if (el.getAttribute("src")) continue;
+    const p = el.dataset.p;
+    if (!URL_FOTO.has(p)) URL_FOTO.set(p, urlFoto(p).catch(() => ""));
+    const u = await URL_FOTO.get(p);
+    if (u) el.src = u;
+  }
+}
 const MINI = new WeakMap();
 function miniatura(f){
   if (!MINI.has(f)) MINI.set(f, new Promise(res => {
@@ -494,7 +505,7 @@ function asMove(ev, k){
 function asUp(ev, k){
   const st = AS[k]; if (!st || !st.d) return;
   st.d = false;
-  if (st.riscou) { TEC.form.ass = TEC.form.ass || {}; TEC.form.ass[k] = ev.currentTarget.toDataURL("image/png"); }
+  if (st.riscou) { TEC.form.ass = TEC.form.ass || {}; TEC.form.ass[k] = ev.currentTarget.toDataURL("image/png"); atualizaPrevia(); }
 }
 function limpaAssCanvas(k){
   const c = document.querySelector(`canvas[data-k="${k}"]`);
@@ -540,6 +551,18 @@ async function finalizaRodada(){
 }
 /* líderes que podem assinar o relatório */
 const LIDERES = ["Luís Ricardo", "Kaliel Saraiva", "Ana Raissa", "Célio"];
+/* prévia do relatório com o que está na tela agora (assinaturas já feitas, nomes, líder, observação) */
+function previaFech(){
+  const F = TEC.fech, RB = TEC.reab || null, ass = (TEC.form && TEC.form.ass) || {};
+  const val = (id, d) => { const el = document.getElementById(id); return el ? el.value : d; };
+  const veeder = {};
+  for (const c of [...VEEDER_COMB, ...LEGADOS]) { const a = vDe(c, "antes"), d = vDe(c, "depois"); if (a.length || d.length) veeder[c] = {antes: a, depois: d}; }
+  return folhaHTML({lista: F.lista, dia: S.dia, nome: val("fNomeD", LS.get(K.nome, "")), rodada: F.rodada, urls: {}, ass,
+    nomes: {diesel: val("fNomeD", RB && RB.nomes ? RB.nomes.diesel || "" : LS.get(K.nome, "")), gasolina: val("fNomeG", RB && RB.nomes ? RB.nomes.gasolina || "" : "")},
+    nomeLider: val("fLider", RB ? RB.nome_lider || "" : LS.get(LIDER_KEY, "")), obs: val("fObs", TEC.obsTxt || ""),
+    fotosObs: RB ? (RB.fotos_obs || []) : [], tanque: [], veeder});
+}
+function atualizaPrevia(){ const el = document.getElementById("previaRel"); if (el) { el.innerHTML = previaFech(); preencheFotos(); } }
 function viewFechar(){
   if (!TEC.fech) return viewAferCarros();
   const F = TEC.fech, RB = TEC.reab || null, slots = slotsDaLista(F.lista);
@@ -548,7 +571,7 @@ function viewFechar(){
   if (RB && TEC.obsTxt === undefined) TEC.obsTxt = RB.obs_geral || "";
   const nomeIni = k => RB && RB.nomes ? (RB.nomes[k] || "") : LS.get(K.nome, "");
   const liderIni = RB ? (RB.nome_lider || "") : LS.get(LIDER_KEY, "");
-  const folha = folhaHTML({lista: F.lista, dia: S.dia, nome: LS.get(K.nome, ""), rodada: F.rodada, urls: {}});
+  const folha = '<div id="previaRel">' + previaFech() + '</div>';
   return `<div class="card"><h2>Fechamento da aferição</h2>
     <p class="meta">Confira o relatório, assine e anexe os prints do Veeder-Root (início e final de cada combustível).</p>${folha}</div>
   <div class="card"><h2><span class="sec-num">1</span>Quem assina</h2>
@@ -560,9 +583,9 @@ function viewFechar(){
     </div></div>
   <div class="card"><h2><span class="sec-num">2</span>Print do Veeder-Root</h2>
     <p class="meta">Só aparecem os tanques dos combustíveis aferidos neste dia. Um print de início e um de final para cada tanque.</p>
-    ${slots.map(sl => `<h3 style="margin:12px 0 0;font-size:16px">⛽ ${sl.nome}</h3>`
+    ${slots.map(sl => `<div style="border:2px solid #94a3b8;border-radius:12px;padding:4px 12px 2px;margin:12px 0;background:#f8fafc"><h3 style="margin:8px 0 0;font-size:16px">⛽ ${sl.nome}</h3>`
       + linhaPend(pk(sl.k, "antes"), "Início (antes de descarregar)", vDe(sl.k, "antes"))
-      + linhaPend(pk(sl.k, "depois"), "Final (terminou de descarregar)", vDe(sl.k, "depois"))).join("") || '<p class="meta">Nenhum combustível aferido nesta rodada.</p>'}</div>
+      + linhaPend(pk(sl.k, "depois"), "Final (terminou de descarregar)", vDe(sl.k, "depois")) + "</div>").join("") || '<p class="meta">Nenhum combustível aferido nesta rodada.</p>'}</div>
   <div class="card"><h2><span class="sec-num">3</span>Observação</h2>
     <p class="meta">Escreva o que aconteceu na aferição. Se não teve nada, deixe em branco. Se tiver algo para fotografar, anexe a foto.</p>
     <textarea id="fObs" class="inp" rows="3" style="width:100%" placeholder="Ex.: bico 06 com vazamento na mangueira; técnico avisado" oninput="TEC.obsTxt=this.value">${esc(TEC.obsTxt || "")}</textarea>
@@ -790,7 +813,7 @@ async function baixarRelatorio(kind){
   } catch (e) { ov.remove(); toast("Não consegui gerar o PDF: " + e.message); }
 }
 function veederHTML(R){
-  const im = p => `<img src="${(R.urls || {})[p] || ""}" alt="">`;
+  const im = p => `<img data-p="${p}" src="${(R.urls || {})[p] || ""}" alt="">`;
   const v = R.veeder || {};
   const blocos = slotsComPrint(v).map(c => {
     const a = (v[c] || {}).antes || [], d = (v[c] || {}).depois || [];
@@ -837,7 +860,7 @@ const FOLHA_CSS = `.folha{font-family:Arial,Helvetica,sans-serif;color:#111;back
 .folha .tgrid img{width:200px;height:150px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1}`;
 /* observações e fotos: observação geral do fechamento + motivos, observações e fotos de cada bico */
 function obsHTML(R){
-  const im = p => `<img src="${(R.urls || {})[p] || ""}" alt="">`;
+  const im = p => `<img data-p="${p}" src="${(R.urls || {})[p] || ""}" alt="">`;
   const motivo = e => Array.isArray(e.motivos) ? e.motivos.join(", ") : (e.motivos || "");
   const bicos = R.lista.filter(e => e.obs || motivo(e) || (e.fotos || []).length).map(e =>
     `<div class="reg"><b>Bico ${pad(e.bico)} · ${esc(e.produto || "")}</b>${motivo(e) ? `<div class="meta">Motivo: ${esc(motivo(e))}</div>` : ""}${e.obs ? `<div class="meta">Observação: ${esc(e.obs)}</div>` : ""}${(e.fotos || []).length ? `<div class="tgrid">${(e.fotos || []).map(im).join("")}</div>` : ""}</div>`).join("");
@@ -854,7 +877,7 @@ function folhaHTML(R){
     return marcado ? '<span class="pill fora">FORA</span>' : '<span class="pill ok">OK</span>'; };
   const rodada = R.rodada ? String(R.rodada).slice(0, 6).toUpperCase() : "";
   const sig = (img, nome, rot) => `<td><div class="sigbox">${img ? `<img class="ass-f" src="${img}" alt="">` : ""}</div><span>${rot}${nome ? "<br><b>" + esc(nome) + "</b>" : ""}</span></td>`;
-  const tanque = (R.tanque || []).map(p => `<img src="${(R.urls || {})[p] || ""}" alt="">`).join("");
+  const tanque = (R.tanque || []).map(p => `<img data-p="${p}" src="${(R.urls || {})[p] || ""}" alt="">`).join("");
   return `<style>${FOLHA_CSS}</style><div class="folha">
     <table class="cab"><tr>
       <td style="width:18%"><img src="logo-aldo.png" alt="Posto Aldo"></td>
@@ -885,7 +908,7 @@ function folhaHTML(R){
 function laudoCorpo(R){
   return R.lista.map(e => `<div class="reg"><b>Bico ${pad(e.bico)} · ${esc(e.produto || "")}</b> ${e.reparo ? '<span class="tag pen">MANUTENÇÃO</span>' : '<span class="tag ok">OK</span>'}
     ${e.obs ? `<div class="meta">Observação: ${esc(e.obs)}</div>` : ""}
-    <div class="fotos">${(e.fotos || []).map(p => `<figure><img src="${(R.urls || {})[p] || ""}" alt=""></figure>`).join("")}</div></div>`).join("");
+    <div class="fotos">${(e.fotos || []).map(p => `<figure><img data-p="${p}" src="${(R.urls || {})[p] || ""}" alt=""></figure>`).join("")}</div></div>`).join("");
 }
 function viewResultado(){
   const R = TEC.resultado; if (!R) return viewAferCarros();
@@ -1124,7 +1147,7 @@ function relatorioVisita(){
 function novaVisita(){ TEC.visitaRel = null; TEC.visita = null; render(); }
 /* documento da visita: mesmo cabeçalho e layout do relatório da aferição */
 function visitaHTML(R){
-  const im = p => `<img src="${(R.urls || {})[p] || ""}" alt="">`;
+  const im = p => `<img data-p="${p}" src="${(R.urls || {})[p] || ""}" alt="">`;
   const filial = (S.perfil || {}).nome_filial || "";
   const v = R.veeder || {};
   const blocos = slotsComPrint(v).map(c => {
