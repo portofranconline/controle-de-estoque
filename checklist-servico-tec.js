@@ -347,7 +347,8 @@ function viewAferCarros(){
   const aberta = LS.get(RODADA_KEY, null);
   const tile = b => {
     const id = bicosDe(b)[0], e = feitos.get(b.nome + "|" + id);
-    const st = !e ? "pend" : (e.reparo ? "man" : "ok"), lbl = !e ? "Pendente" : (e.reparo ? "⚠️ Manutenção" : "✅ Dentro do padrão");
+    const ant = !e ? aferidaRecente(b.nome, id) : null;
+    const st = e ? (e.reparo ? "man" : "ok") : (ant ? "ok" : "pend"), lbl = e ? (e.reparo ? "⚠️ Manutenção" : "✅ Dentro do padrão") : (ant ? "✅ Aferida em " + dataBr(ant) : "Pendente");
     return `<div class="bomba-tile st-${st}" role="button" tabindex="0" onclick="abreBico(${S.bombas.indexOf(b)}, ${id})">
       <div class="bt-top"><b>Bico ${pad(numBomba(b))}</b>${e ? `<button class="bt-x" title="Excluir desta aferição" onclick="event.stopPropagation();excluiBico('${esc(b.nome)}', ${id})">✕</button>` : ""}</div>
       <span class="bt-prod">${esc(prodBico(b))}</span><em>${lbl}</em></div>`;
@@ -1101,6 +1102,7 @@ function visitaAtual(){ if (!TEC.visita) TEC.visita = {dia: S.dia, tec: LS.get(K
 function viewTecnico(){
   garantirTec();
   if (TEC.pend === null) carregaPend();
+  garantirPendAf();
   if (TEC.visitaRel) return relatorioVisita();
   const V = visitaAtual();
   const marcado = (b, n) => V.itens.some(x => x.bomba === b.nome && x.bico === n);
@@ -1185,24 +1187,27 @@ async function avisaAdmin(bomba, bico, motivos, quem){
 function avisoBanner(){
   if (!isAdmin()) return "";
   const aviso = pushOk() && TEC.push === false ? `<div class="destaque-rodada"><div><b>🔔 Receber avisos no celular</b><div class="meta">Ative neste celular para ser avisado mesmo com o app fechado.</div></div><button class="btn" onclick="ativaPush()">Ativar</button></div>` : "";
-  const n = TEC.avisos.length;
+  const n = (TEC.pend || []).length;
   const linha = n ? `<button class="btn" style="background:#dc2626;color:#fff;margin:0 0 10px" onclick="S.aba='manut';render();window.scrollTo(0,0)">🔧 ${n} bomba${n > 1 ? "s" : ""} para manutenção · ver lista</button>` : "";
   return aviso + linha;
 }
 /* tela própria: bombas para manutenção, uma linha cada, para ver em sequência */
 function viewManut(){
   if (!isAdmin()) return `<div class="card"><p class="meta">Só o administrador vê esta lista.</p></div>`;
-  const lista = TEC.avisos || [];
+  const lista = TEC.pend || [];
   return `<div class="card"><h2>🔧 Bombas para manutenção</h2>
-    <p class="meta">${lista.length ? lista.length + " pendente(s). Toque em ✅ depois de avisar o técnico." : "Nenhuma bomba pendente."}</p>
-    ${lista.map(a => `<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #e2e8f0;font-size:14px">
-      <div style="flex:1;min-width:0"><b>${esc(a.bomba)} · Bico ${a.bico}</b><div class="meta" style="margin:0">${esc((a.motivos || []).join(" · "))}</div><div class="meta" style="margin:0">${esc(a.dia)} · ${esc(a.quem)}</div></div>
-      <button class="btn sec" style="margin:0;width:auto;padding:8px 12px" onclick="lerAviso('${a.id}')">✅</button></div>`).join("")}
+    <p class="meta">${lista.length ? lista.length + " pendente(s). Toque na bomba para abrir a área do técnico e registrar o que foi feito." : "Nenhuma bomba pendente."}</p>
+    ${lista.map(p => { const ant = aferidaRecente(p.bomba, p.bico); return `<div onclick="S.aba='tecnico';render();window.scrollTo(0,0)" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #e2e8f0;font-size:14px;cursor:pointer">
+      <div style="flex:1;min-width:0"><b>${esc(p.bomba)} · Bico ${p.bico}</b>${ant ? ` <span style="color:#166534;font-weight:700">· ✅ aferida em ${dataBr(ant)}</span>` : ""}
+      <div class="meta" style="margin:0">${esc((p.motivos || []).join(" · "))}</div>
+      <div class="meta" style="margin:0">${dataBr(p.dia)} · ${esc(p.quem)}${p.ultima_visita ? " · última visita: " + esc(p.ultima_visita) : ""}</div></div>
+      <span style="font-size:18px">›</span></div>`; }).join("")}
     <button class="btn sec" onclick="S.aba='afericao';render()">⬅️ Voltar</button></div>`;
 }
 function atualizaAvisos(){ const box = document.getElementById("avisoBox"); if (box) box.innerHTML = avisoBanner(); }
 async function carregaAvisos(){
   if (!isAdmin() || !S.filial) return;
+  carregaPend(true);
   try { TEC.avisos = await api("GET", "/rest/v1/sv_avisos?select=*&filial=eq." + encodeURIComponent(S.filial) + "&lido_em=is.null&order=criado_em.desc&limit=20") || []; atualizaAvisos(); }
   catch (e) { /* sem internet: tenta de novo no próximo ciclo */ }
 }
