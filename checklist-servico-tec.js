@@ -374,7 +374,21 @@ function avisoUmaAfericao(){
 }
 function abreBico(i, n){
   if (TEC.bico !== undefined && TEC.pump !== null && TEC.pump !== undefined && (i !== TEC.pump || n !== TEC.bico) && avisoUmaAfericao()) return;
-  TEC.pump = i; TEC.bico = n; TEC.rot = 1; TEC.form = {itens: {}, med: {}, rep: null, fotos: [], obs: "", ass: {}}; AS.frentista = null; AS.lider = null; S.aba = "bico"; render(); window.scrollTo(0, 0); }
+  TEC.pump = i; TEC.bico = n; TEC.rot = 1; TEC.form = {itens: {}, med: {}, rep: null, fotos: [], obs: "", ass: {}}; AS.frentista = null; AS.lider = null;
+  /* bico já aferido nesta rodada: mostra o que foi gravado (valores, itens, observação) já marcado */
+  const b = S.bombas[i], ja = b && (TEC.rod || []).find(e => e.bomba === b.nome && e.bico === n);
+  if (ja) TEC.form = prefillDe(ja, AF(), TEC.form);
+  S.aba = "bico"; render(); window.scrollTo(0, 0); }
+function prefillDe(e, A, f){
+  const idx = (arr, nome) => arr.findIndex(m => m.nome === nome);
+  (e.tentativas || []).forEach(t => {
+    const k = idx(A.medidas, t.nome); if (k < 0) return;
+    if (t.n === 3) f.rep = {k, v: t.valor}; else f.med[k] = t.valor;
+  });
+  (e.itens || []).forEach(t => { const j = idx(A.itens, t.nome); if (j >= 0 && t.status) f.itens[j] = t.status; });
+  f.obs = e.obs || "";
+  return f;
+}
 function abreBomba(i){ abreBico(i, bicosDe(S.bombas[i])[0]); }
 function giraPara(r){
   TEC.rot = ((r - 1) % FRAMES + FRAMES) % FRAMES + 1;
@@ -472,7 +486,8 @@ function viewBico(){
     ? `<label class="f item2"><input type="checkbox" ${f.itens[i] === "nok" ? "checked" : ""} onchange="marcaItem(${i}, this.checked ? 'nok' : 'ok')"> <b>${esc(t.nome)}</b> (marque se houver)</label>`
     : `<div class="item2"><div class="nome">${esc(t.nome)}</div><div class="seg"><button class="${f.itens[i] === "ok" ? "on ok" : ""}" onclick="marcaItem(${i}, 'ok')">OK</button><button class="${f.itens[i] === "nok" ? "on nok" : ""}" onclick="marcaItem(${i}, 'nok')">Fora</button></div></div>`).join("");
   return `<div class="card">
-    ${ja ? `<div class="aviso-rev">Este bico já foi aferido nesta rodada. Ao salvar, o novo registro substitui o anterior.</div>` : ""}
+    ${ja ? `<div class="aviso-rev">Este bico já foi aferido nesta rodada. Os valores gravados estão marcados abaixo. Ao salvar, o novo registro substitui o anterior.</div>
+    ${(ja.fotos || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${ja.fotos.map(p => `<img data-p="${p}" alt="" style="width:88px;height:66px;object-fit:cover;border-radius:8px">`).join("")}</div>` : ""}` : ""}
     <div class="bico-topo">${quadroBomba(b, 'class="holo-bico"')}
       <div><h2>Bico ${pad(TEC.bico)}</h2><span class="prod-pill">${esc(prodBico(b))}</span></div></div></div>
     ${cartoes}${rep}${bannerBico(f)}
