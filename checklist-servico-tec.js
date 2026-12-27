@@ -174,15 +174,19 @@ async function carregaVeeder(silencioso){
   if (!silencioso) render();
 }
 /* Veeder-Root por tanque: S-10 = tanque 03 (bicos 05 e 06); gasolina = tanques 04, 05, 11 e 12 */
+/* pista diesel: S-10 nos tanques 03 (bicos 05 e 06), 06, 07 e 10; S-500 no tanque 08. Pista gasolina: 04, 05, 11 e 12 */
 const TANQUES_GAS = ["04", "05", "11", "12"];
-const SLOTS = [{k: "s10", comb: "s10", nome: "S-10 · tanque 03"}, {k: "s500", comb: "s500", nome: "S-500"}, ...TANQUES_GAS.map(t => ({k: "gasolina-" + t, comb: "gasolina", nome: "Gasolina · tanque " + t}))];
+const TANQUES_S10 = ["03", "06", "07", "10"];
+const SLOTS = [...TANQUES_S10.map(t => ({k: t === "03" ? "s10" : "s10-" + t, comb: "s10", nome: "S-10 · tanque " + t})), {k: "s500-08", comb: "s500", nome: "S-500 · tanque 08"}, ...TANQUES_GAS.map(t => ({k: "gasolina-" + t, comb: "gasolina", nome: "Gasolina · tanque " + t}))];
 const VEEDER_COMB = SLOTS.map(s => s.k);
-const NOME_COMB = Object.fromEntries([...SLOTS.map(s => [s.k, s.nome]), ["gasolina", "Gasolina (sem tanque informado)"]]);
+const NOME_COMB = Object.fromEntries([...SLOTS.map(s => [s.k, s.nome]), ["gasolina", "Gasolina (sem tanque informado)"], ["s500", "S-500 (sem tanque informado)"]]);
+/* prints antigos, gravados sem tanque */
+const LEGADOS = ["gasolina", "s500"];
 const combDoProd = p => p === "S10" ? "s10" : p === "S500" ? "s500" : p === GASOLINA ? "gasolina" : "";
 /* setor: só entram os tanques dos combustíveis aferidos nesta rodada */
 const slotsDaLista = lista => { const cs = new Set((lista || []).map(e => combDoProd(e.produto || ""))); return SLOTS.filter(s => cs.has(s.comb)); };
 /* prints que existem no relatório (inclui os antigos, sem tanque) */
-const slotsComPrint = v => [...VEEDER_COMB, "gasolina"].filter(c => v && v[c] && ((v[c].antes || []).length || (v[c].depois || []).length));
+const slotsComPrint = v => [...VEEDER_COMB, ...LEGADOS].filter(c => v && v[c] && ((v[c].antes || []).length || (v[c].depois || []).length));
 /* prints do Veeder-Root por combustível: etapa antes/depois + comb diesel/gasolina */
 function vDe(c, et){ return (TEC.veeder || []).filter(v => v.comb === c && v.etapa === et).flatMap(v => v.fotos || []); }
 function cntVeeder(c, et){ return vDe(c, et).length; }
@@ -576,7 +580,7 @@ async function salvaFechamento(){
   if (!(TEC.form.ass || {}).diesel) return toast("Falta a assinatura do frentista do diesel.");
   if (!(TEC.form.ass || {}).gasolina) return toast("Falta a assinatura do frentista da gasolina.");
   if (!(TEC.form.ass || {}).lider) return toast("Falta a assinatura do líder.");
-  const FUEL = slotsDaLista(F.lista).map(sl => sl.k), CARRY = cntVeeder("gasolina") ? ["gasolina"] : [];
+  const FUEL = slotsDaLista(F.lista).map(sl => sl.k), CARRY = LEGADOS.filter(c => cntVeeder(c));
   const falta = [];
   for (const c of FUEL) {
     if (!cntVeeder(c, "antes") && !PEND[pk(c, "antes")].length) falta.push(NOME_COMB[c].toLowerCase() + " (início)");
