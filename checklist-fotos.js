@@ -129,6 +129,7 @@ function garantirFotos(){
   if (FOTOS_RESTAURADAS) return; FOTOS_RESTAURADAS = true;
   restauraPend().catch(e => toast("Não consegui recuperar as fotos guardadas: " + e.message));
   sobeFilaPendente().catch(() => {});
+  iniciaRascunhoTelas();
 }
 
 /* ---------- rascunho da bomba no sistema (tipo "rascunho"; o leitor ignora, só volta se a bomba for reaberta) ---------- */
@@ -157,3 +158,55 @@ async function restauraRascunhoBico(){
   f.med = ult.med || {}; f.rep = ult.rep || null; f.itens = ult.itens || {}; f.obs = ult.obs || "";
   render();
 }
+
+/* ---------- visita do técnico e fechamento: rascunho no sistema (tipo "rascunho_tela"; o leitor ignora) ---------- */
+const RT_ULT = {}, RT_RESTAURADO = {};
+let RT_TIMER = null;
+function snapTela(){
+  if (S.aba === "tecnico" && TEC.visita) {
+    const V = TEC.visita;
+    return {k: "visita", v: {tec: V.tec, dia: V.dia, itens: V.itens, obs: V.obs, dec: V.dec, tecnico: (TEC.form && TEC.form.ass && TEC.form.ass.tecnico) || null}};
+  }
+  if (S.aba === "fechar" && TEC.fech) {
+    const g = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
+    return {k: "fechar", v: {rodada: TEC.fech.rodada, ass: (TEC.form && TEC.form.ass) || {}, nomeD: g("fNomeD"), nomeG: g("fNomeG"), lider: g("fLider"), obs: TEC.obsTxt || ""}};
+  }
+  return null;
+}
+async function gravaRascunhoTela(k, v){
+  await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome: LS.get(K.nome, "") || "", obs: "rascunho:" + k, bombas: [{tipo: "rascunho_tela", tela: k, v, quando: agora()}]}, {prefer: "return=minimal"});
+}
+/* a cada 3 s: se a visita ou o fechamento mudou, grava a versão nova no sistema */
+async function salvaRascunhoTela(){
+  const s = snapTela(); if (!s) return;
+  const txt = JSON.stringify(s.v);
+  if (RT_ULT[s.k] === txt) return;
+  RT_ULT[s.k] = txt;
+  try { await gravaRascunhoTela(s.k, s.v); } catch (e) { RT_ULT[s.k] = null; }
+}
+/* depois de salvar com sucesso: marca o rascunho como encerrado (versão vazia) */
+async function encerraRascunhoTela(k){
+  RT_ULT[k] = null;
+  await gravaRascunhoTela(k, null);
+}
+/* ao abrir a tela: volta a última versão (só se a tela estiver vazia) */
+async function restauraRascunhoTela(k){
+  if (RT_RESTAURADO[k]) return; RT_RESTAURADO[k] = true;
+  const regs = await api("GET", "/rest/v1/sv_afericoes?select=criado_em,bombas&filial=eq." + encodeURIComponent(S.filial) + "&obs=eq.rascunho:" + k + "&order=criado_em.desc&limit=1") || [];
+  const v = regs[0] && (regs[0].bombas || [])[0] && regs[0].bombas[0].v;
+  if (!v) return;
+  if (k === "visita") {
+    if (v.dia !== S.dia) return;
+    const V = visitaAtual();
+    if (V.itens.length || V.obs || Object.keys(V.dec || {}).length) return;
+    V.tec = v.tec || V.tec; V.itens = v.itens || []; V.obs = v.obs || ""; V.dec = v.dec || {};
+    TEC.form = TEC.form || {}; TEC.form.ass = {...(TEC.form.ass || {}), ...(v.tecnico ? {tecnico: v.tecnico} : {})};
+  } else if (k === "fechar") {
+    if (!TEC.fech || v.rodada !== TEC.fech.rodada) return;
+    if (TEC.obsTxt || Object.keys((TEC.form && TEC.form.ass) || {}).length) return;
+    TEC.form = TEC.form || {}; TEC.form.ass = {...(v.ass || {})}; TEC.obsTxt = v.obs || "";
+    TEC.fechRasc = {nomes: {diesel: v.nomeD, gasolina: v.nomeG}, lider: v.lider};
+  }
+  render();
+}
+function iniciaRascunhoTelas(){ if (!RT_TIMER) RT_TIMER = setInterval(() => salvaRascunhoTela(), 3000); }
