@@ -142,7 +142,7 @@ async function rodadaParaSalvar(){
 }
 /* registro mais recente de uma bomba+bico (lista vem do mais novo para o mais antigo) */
 function ultimoBico(nome, bico){
-  for (const a of (TEC.afs || [])) for (const b of a.bombas) if (b.bomba === nome && b.bico === bico) return {a, b};
+  for (const a of (TEC.afs || [])) for (const b of a.bombas) if (!b.tipo && b.bomba === nome && b.bico === bico) return {a, b};
   return null;
 }
 const reparoAberto = (nome, bico) => { const u = ultimoBico(nome, bico); return !!(u && u.b.reparo); };
@@ -381,7 +381,7 @@ function abreBico(i, n){
   /* bico já aferido nesta rodada: mostra o que foi gravado (valores, itens, observação) já marcado */
   const b = S.bombas[i], ja = b && (TEC.rod || []).find(e => e.bomba === b.nome && e.bico === n);
   if (ja) TEC.form = prefillDe(ja, AF(), TEC.form);
-  S.aba = "bico"; render(); window.scrollTo(0, 0); restauraBico(); }
+  S.aba = "bico"; render(); window.scrollTo(0, 0); restauraBico(); restauraRascunhoBico().catch(() => {}); }
 function prefillDe(e, A, f){
   const idx = (arr, nome) => arr.findIndex(m => m.nome === nome);
   (e.tentativas || []).forEach(t => {
@@ -420,11 +420,11 @@ function quadroBomba(b, extra){
       <img id="giroImg" src="bombas/360/f${pad(TEC.rot)}.webp" alt="${esc(b.nome)} em 360°" draggable="false"></div>`;
 }
 function viewBomba(){ return viewBico(); }
-function marcaItem(i, s){ TEC.form.itens[i] = s; render(); }
-function escolheMedida(k, v){ TEC.form.med[k] = v; render(); }
-function escolheRep(k){ TEC.form.rep = {k}; render(); }
-function escolheRepValor(v){ TEC.form.rep = Object.assign({}, TEC.form.rep, {v}); render(); }
-function semRep(){ TEC.form.rep = null; render(); }
+function marcaItem(i, s){ TEC.form.itens[i] = s; rascunhoBico(); render(); }
+function escolheMedida(k, v){ TEC.form.med[k] = v; rascunhoBico(); render(); }
+function escolheRep(k){ TEC.form.rep = {k}; rascunhoBico(); render(); }
+function escolheRepValor(v){ TEC.form.rep = Object.assign({}, TEC.form.rep, {v}); rascunhoBico(); render(); }
+function semRep(){ TEC.form.rep = null; rascunhoBico(); render(); }
 /* valor que vale: a 3ª aferição (se houver) substitui a 1ª/2ª daquela medida */
 const valorFinal = (f, k) => (f.rep && f.rep.k === k && f.rep.v !== undefined) ? f.rep.v : f.med[k];
 /* regra da manutenção (usada ao aferir e ao reler registros antigos):
@@ -496,9 +496,9 @@ function viewBico(){
     ${cartoes}${rep}${bannerBico(f)}
     <div class="card">${passo(4, "Itens do bico")}${itens}</div>
     ${vazCard(f, A)}
-    <div class="card">${passo(5, "Quem aferiu")}<label class="f">Frentista (quem está fazendo)<input id="afNome" class="inp" value="${esc(LS.get(K.nome, ""))}"></label></div>
+    <div class="card">${passo(5, "Quem aferiu")}<label class="f">Frentista (quem está fazendo)<input id="afNome" class="inp" oninput="rascunhoBico()" value="${esc(LS.get(K.nome, ""))}"></label></div>
     <div class="card">${passo(5, "Observação e fotos (opcionais)")}
-      <label class="f">Observação<textarea class="inp" rows="3" oninput="TEC.form.obs = this.value">${esc(f.obs)}</textarea></label>
+      <label class="f">Observação<textarea class="inp" rows="3" oninput="TEC.form.obs = this.value; rascunhoBico()">${esc(f.obs)}</textarea></label>
       ${linhaPend("bfotos", "Fotos deste bico (opcional)", 0)}
       <button class="btn" onclick="salvaBico()">💾 Salvar este bico</button>
       <button class="btn sec" onclick="abreAfericao()">Voltar sem salvar</button></div>`;
@@ -1270,7 +1270,7 @@ const sentidoMed = m => { const ref = m.aceitos.reduce((a, c) => Math.abs(c - m.
 function ultimaAfericaoHTML(){
   garantirTec();
   const linhas = [];
-  for (const a of (TEC.afs || [])) for (const b of a.bombas) linhas.push({...b, dia: a.dia, quem: a.nome});
+  for (const a of (TEC.afs || [])) for (const b of a.bombas) if (!b.tipo) linhas.push({...b, dia: a.dia, quem: a.nome});
   if (!linhas.length) return "";
   const rid = linhas[0].rodada, ult = linhas.filter(x => x.rodada === rid);
   const pior = ult.some(x => x.reparo);
