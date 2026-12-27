@@ -349,7 +349,7 @@ function viewAferCarros(){
     const id = bicosDe(b)[0], e = feitos.get(b.nome + "|" + id);
     const ant = !e ? aferidaRecente(b.nome, id) : null;
     const st = e ? (e.reparo ? "man" : "ok") : (ant ? "ok" : "pend"), lbl = e ? (e.reparo ? "⚠️ Manutenção" : "✅ Dentro do padrão") : (ant ? "✅ Aferida em " + dataBr(ant) : "Pendente");
-    return `<div class="bomba-tile st-${st}" role="button" tabindex="0" onclick="abreBico(${S.bombas.indexOf(b)}, ${id})">
+    return `<div class="bomba-tile st-${st}" role="button" tabindex="0" onclick="${!e && ant ? `abreAntAfer('${esc(b.nome)}', ${id})` : `abreBico(${S.bombas.indexOf(b)}, ${id})`}">
       <div class="bt-top"><b>Bico ${pad(numBomba(b))}</b>${e ? `<button class="bt-x" title="Excluir desta aferição" onclick="event.stopPropagation();excluiBico('${esc(b.nome)}', ${id})">✕</button>` : ""}</div>
       <span class="bt-prod">${esc(prodBico(b))}</span><em>${lbl}</em></div>`;
   };
@@ -1102,7 +1102,7 @@ function visitaAtual(){ if (!TEC.visita) TEC.visita = {dia: S.dia, tec: LS.get(K
 function viewTecnico(){
   garantirTec();
   if (TEC.pend === null) carregaPend();
-  garantirPendAf();
+  garantirPendAf(); iniciaSync(false);
   if (TEC.visitaRel) return relatorioVisita();
   const V = visitaAtual();
   const marcado = (b, n) => V.itens.some(x => x.bomba === b.nome && x.bico === n);
@@ -1207,7 +1207,7 @@ function viewManut(){
 function atualizaAvisos(){ const box = document.getElementById("avisoBox"); if (box) box.innerHTML = avisoBanner(); }
 async function carregaAvisos(){
   if (!isAdmin() || !S.filial) return;
-  carregaPend(true);
+  carregaPend(true); iniciaSync(true);
   try { TEC.avisos = await api("GET", "/rest/v1/sv_avisos?select=*&filial=eq." + encodeURIComponent(S.filial) + "&lido_em=is.null&order=criado_em.desc&limit=20") || []; atualizaAvisos(); }
   catch (e) { /* sem internet: tenta de novo no próximo ciclo */ }
 }
