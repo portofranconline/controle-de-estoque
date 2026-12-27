@@ -783,8 +783,33 @@ async function baixarRelatorio(kind){
     const urls = await embutirFotos(R.urls);
     const ruins = kind === "visita" ? [] : R.lista.filter(e => e.reparo);
     const box = ov.querySelector("#pdfbox");
-    box.style.cssText = "width:760px;background:#fff;padding:10px;font-family:Arial,Helvetica,sans-serif;color:#111;font-size:10px";
-    box.insertAdjacentHTML("afterbegin", "<style>#pdfbox .tgrid{gap:4px;margin-top:3px}#pdfbox .tgrid img{width:78px!important;height:58px!important;border-radius:3px}#pdfbox .tanque{margin-top:6px}#pdfbox .reg{margin:3px 0}#pdfbox h2,#pdfbox h3{margin:6px 0 2px!important;font-size:12px!important}#pdfbox p{margin:2px 0!important}</style>");
+    box.style.cssText = "width:760px;background:#fff;padding:6px;font-family:Arial,Helvetica,sans-serif;color:#111;font-size:10px";
+    box.insertAdjacentHTML("afterbegin", "<style>" + `#pdfbox{font-size:9px}
+#pdfbox .folha{padding:2px;border:0;overflow:visible}
+#pdfbox .grade{min-width:0!important;width:100%;table-layout:fixed}
+#pdfbox .grade th{font-size:7px;padding:2px 1px;line-height:1.05}
+#pdfbox .grade td{font-size:8px;padding:1px 2px;line-height:1.1}
+#pdfbox .grade td.bico{font-size:9px;white-space:normal}
+#pdfbox .pill{font-size:7.5px;padding:1px 3px}
+#pdfbox .cab td{padding:3px 5px}
+#pdfbox .cab img{height:26px}
+#pdfbox .cab .tit{font-size:12px}
+#pdfbox .info{padding:3px 5px;font-size:9.5px;gap:4px}
+#pdfbox .final{margin-top:5px;padding:5px 8px;font-size:11px}
+#pdfbox .final small{font-size:9px}
+#pdfbox .rodape{margin-top:5px}
+#pdfbox .rodape td{height:30px;font-size:8.5px;padding:2px}
+#pdfbox .sigbox{height:26px}
+#pdfbox .ass-f{max-height:26px;max-width:130px}
+#pdfbox .litros{margin-top:5px}
+#pdfbox .litros td,#pdfbox .litros th{font-size:9px;padding:2px 4px}
+#pdfbox .tanque{margin-top:5px}
+#pdfbox h2{font-size:11px;margin:5px 0 2px}
+#pdfbox h3{font-size:10px;margin:4px 0 1px}
+#pdfbox p{margin:1px 0}
+#pdfbox .reg{margin:2px 0;font-size:9px}
+#pdfbox .tgrid{gap:3px;margin-top:2px}
+#pdfbox .tgrid img{width:56px!important;height:42px!important;border-radius:2px}` + "</style>");
     box.innerHTML = kind === "visita" ? visitaHTML({...R, urls}) : folhaHTML({...R, urls}) + (ruins.length ? `<div style="margin-top:14px"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls})}</div>` : "");
     await new Promise(r => setTimeout(r, 400));
     const cv = await window.html2canvas(box, {scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false});
