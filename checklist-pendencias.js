@@ -16,9 +16,36 @@ function aferidaRecente(bomba, bico){
 }
 async function carregaPend(silencioso){
   if (!TEC.pend) TEC.pend = [];
-  try { TEC.pend = await api("GET", "/rest/v1/sv_pendencias?select=*&filial=eq." + encF(S.filial) + "&tipo=eq.reparo&resolvida_em=is.null&order=criado_em.asc&limit=300") || []; }
-  catch (e) { if (!silencioso) toast("Não consegui ler as bombas para mexer: " + e.message); }
+  try {
+    const todas = await api("GET", "/rest/v1/sv_pendencias?select=*&filial=eq." + encF(S.filial) + "&tipo=eq.reparo&order=criado_em.asc&limit=1000") || [];
+    TEC.pend = todas.filter(p => !p.resolvida_em);
+    TEC.pendBaixa = new Map();   // bico -> último dia em que foi arrumado
+    for (const p of todas) if (p.resolvida_em) { const d = String(p.resolvida_em).slice(0, 10), k = p.bomba + "|" + p.bico; if (!TEC.pendBaixa.has(k) || d > TEC.pendBaixa.get(k)) TEC.pendBaixa.set(k, d); }
+  } catch (e) { if (!silencioso) toast("Não consegui ler as bombas para mexer: " + e.message); }
   if (silencioso && typeof atualizaAvisos === "function") atualizaAvisos(); else render();
+}
+/* última leitura de cada bico nas aferições com relatório */
+function leiturasAtuais(){
+  const ult = new Map();
+  for (const x of TEC.rels || []) for (const e of (x.f.lista || [])) {
+    const k = e.bomba + "|" + e.bico, dia = x.f.dia || "", prev = ult.get(k);
+    if (!prev || dia >= prev.dia) ult.set(k, {dia, e, quem: x.f.nome_frentista || ""});
+  }
+  return ult;
+}
+/* fila do técnico: pendências abertas + bombas fora do normal na última aferição e ainda não arrumadas */
+function filaTecnico(){
+  const base = (TEC.pend || []).slice();
+  if (!TEC.rels) return base;
+  const ks = new Set(base.map(p => p.bomba + "|" + p.bico));
+  for (const [k, u] of leiturasAtuais()) {
+    if (!u.e.reparo || ks.has(k)) continue;
+    const baixa = (TEC.pendBaixa || new Map()).get(k);
+    if (baixa && baixa >= u.dia) continue;
+    const [bomba, bico] = k.split("|");
+    base.push({id: "v|" + k, virtual: true, tipo: "reparo", bomba, bico: +bico, dia: u.dia, motivos: u.e.motivos || [], quem: u.quem, ultima_visita: ""});
+  }
+  return base;
 }
 /* chamada ao gerar o aviso de reparo: uma pendência por bico (se já houver aberta, atualiza) */
 async function criaPendReparo(bomba, bico, motivos, quem){
@@ -28,11 +55,12 @@ async function criaPendReparo(bomba, bico, motivos, quem){
 }
 function pendTecHTML(V){
   if (TEC.pend === null) return "";
-  if (!TEC.pend.length) return `<div class="card"><h2>🔧 Bombas para mexer</h2><p class="meta">Nenhuma bomba pendente. ✅</p></div>`;
+  const lista = filaTecnico();
+  if (!lista.length) return `<div class="card"><h2>🔧 Bombas para mexer</h2><p class="meta">${TEC.rels ? "Nenhuma bomba para mexer. ✅" : "Carregando as bombas…"}</p></div>`;
   const dec = V.dec || {};
-  return `<div class="card" style="border:2px solid #dc2626"><h2>🔧 Bombas para mexer (${TEC.pend.length})</h2>
-    <p class="meta">Toque na bomba: marque <b>Está OK</b> ou <b>Não finalizou</b> e escreva a observação (o que fez ou o que faltou). Quem não finalizou fica pendente para outro dia.</p>
-    ${TEC.pend.map(p => {
+  return `<div class="card" style="border:2px solid #dc2626"><h2>🔧 Bombas para mexer (${lista.length})</h2>
+    <p class="meta">Arrume uma por uma. Toque na bomba: <b>✅ Está OK</b> (arrumada) ou <b>⏳ Não finalizou</b> (fica pendente para a próxima vinda, com a observação do que faltou).</p>
+    ${lista.map(p => {
       const d = dec[p.id] || {}, ok = d.estado === "arrumado", pe = d.estado === "pendente";
       const ant = aferidaRecente(p.bomba, p.bico);
       return `<div style="border-top:1px solid #e2e8f0;padding:8px 0">
@@ -53,7 +81,7 @@ function setPendTxt(id, t){ const V = visitaAtual(); V.dec = V.dec || {}; V.dec[
 /* grava a visita: arrumadas saem da fila; as que ficaram pendentes continuam com a data da última visita */
 async function salvaManutencao(){
   const V = visitaAtual(), tec = (V.tec || "").trim(), dia = V.dia || S.dia, dec = V.dec || {};
-  const pend = TEC.pend || [];
+  let pend = filaTecnico();
   if (!tec) return toast("Digite o nome do técnico.");
   const sem = pend.find(p => !dec[p.id] || !dec[p.id].estado);
   if (sem) return toast("Falta decidir: " + sem.bomba + " · Bico " + sem.bico + " (arrumada ou fica pendente).");
@@ -63,6 +91,12 @@ async function salvaManutencao(){
   if (!pend.length && !V.itens.length) return toast("Nenhuma bomba para registrar.");
   if (!(TEC.form.ass || {}).tecnico) return toast("Falta a assinatura do técnico.");
   try {
+    /* bombas da fila que ainda não estavam no banco entram agora (com a decisão) */
+    for (let i = 0; i < pend.length; i++) if (pend[i].virtual) {
+      const nid = uuid();
+      await api("POST", "/rest/v1/sv_pendencias", {id: nid, filial: S.filial, dia: pend[i].dia, tipo: "reparo", bomba: pend[i].bomba, bico: pend[i].bico, motivos: pend[i].motivos || [], quem: pend[i].quem || ""}, {prefer: "return=minimal"});
+      dec[nid] = dec[pend[i].id]; pend[i] = {...pend[i], id: nid, virtual: false};
+    }
     const hora = agora();
     const fotos = []; for (const f of PEND.vis) fotos.push(await enviaFoto(f, "manutencao"));
     const veeder = {};
@@ -218,11 +252,8 @@ async function sincronizaPend(silencioso){
     let mudou = false;
     for (const [k, u] of ult) {
       const [bomba, bico] = k.split("|");
-      if (u.e.reparo) {
-        if (abertas.has(k) || (baixadas.has(k) && baixadas.get(k) >= u.dia)) continue;
-        await api("POST", "/rest/v1/sv_pendencias", {id: uuid(), filial: S.filial, dia: u.dia, tipo: "reparo", bomba, bico: +bico, motivos: u.e.motivos || [], quem: u.quem}, {prefer: "return=minimal"});
-        mudou = true;
-      } else if (abertas.has(k) && abertas.get(k).dia <= u.dia) {
+      if (u.e.reparo) continue;   // bomba para mexer: entra na fila do técnico (filaTecnico) e vira pendência ao salvar
+      if (abertas.has(k) && abertas.get(k).dia <= u.dia) {
         await api("PATCH", "/rest/v1/sv_pendencias?id=eq." + abertas.get(k).id, {resolvida_em: new Date().toISOString(), resolvida_por: "sistema", resolvida_obs: "aferida OK em " + dataBr(u.dia)}, {prefer: "return=minimal"});
         mudou = true;
       }
