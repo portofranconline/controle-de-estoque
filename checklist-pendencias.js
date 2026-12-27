@@ -136,6 +136,7 @@ async function salvaManutencao(){
     for (const p of [...fotos, ...VEEDER_COMB.flatMap(c => [...veeder[c].antes, ...veeder[c].depois])]) urls[p] = await urlFoto(p);
     TEC.visitaRel = {id: docId, dia, hora, tec, linhas: doc, obs, fotos, veeder, assinatura, urls};
     await fotosLimpaGrupos("pend:");   // visita gravada: fotos do aparelho saem
+    await encerraRascunhoTela("visita").catch(() => {});
     TEC.visita = null; TEC.man = null; TEC.pend = null; resetPend(); delete TEC.form.ass.tecnico;
     render(); window.scrollTo(0, 0);
   } catch (e) { toast("Não foi possível salvar: " + e.message); }
