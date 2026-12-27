@@ -153,6 +153,11 @@ function abreAfericao(){ TEC.pump = null; S.aba = "afericao"; render(); window.s
 async function carregaRodada(){
   const id = LS.get(RODADA_KEY, null); if (!id) return [];
   const regs = await api("GET", "/rest/v1/sv_afericoes?select=*&filial=eq." + encodeURIComponent(S.filial) + filtroRodada(id) + "&order=criado_em.asc") || [];
+  /* rodada já finalizada (em outro aparelho ou sem limpeza aqui): o aparelho solta a rodada, sem botão de finalizar */
+  let fim = false; for (const r of regs) for (const e of (r.bombas || [])) {
+    if (e.tipo === "fechamento" || e.tipo === "apagada") fim = true; else if (e.tipo === "reaberta") fim = false;
+  }
+  if (fim) { LS.del(RODADA_KEY); TEC.rodLido = false; return []; }
   const mapa = new Map();
   for (const r of regs) for (const e of r.bombas) { if (e.tipo) continue; const k = e.bomba + "|" + e.bico; if (e.excluido) mapa.delete(k); else mapa.set(k, e); }
   return [...mapa.values()].sort((a, b) => a.bico - b.bico);
@@ -1350,8 +1355,9 @@ function itensManutencao(){
   return filaTecnico().map(p => {
     const u = ult.get(p.bomba + "|" + p.bico), e = u ? u.e : {};
     const vaz = (e.itens || []).some(t => /^vazamento/i.test(t.nome) && t.status === "nok");
+    /* fotos: as do bico + as da observação da aferição em que a bomba foi marcada */
     return {bomba: p.bomba, bico: p.bico, produto: e.produto || "", desde: p.dia || (u && u.dia) || "", quem: (u && u.quem) || p.quem || "",
-      motivos: (p.motivos && p.motivos.length) ? p.motivos : (e.motivos || []), obs: e.obs || "", fotos: e.fotos || [],
+      motivos: (p.motivos && p.motivos.length) ? p.motivos : (e.motivos || []), obs: e.obs || (u && u.obsGeral) || "", fotos: [...(e.fotos || []), ...((u && u.fotosObs) || [])],
       vazamento: vaz, ultima_visita: p.ultima_visita || "", pendente: !!p.ultima_visita};
   });
 }
