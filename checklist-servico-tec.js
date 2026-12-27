@@ -1187,14 +1187,14 @@ async function avisaAdmin(bomba, bico, motivos, quem){
 function avisoBanner(){
   if (!isAdmin()) return "";
   const aviso = pushOk() && TEC.push === false ? `<div class="destaque-rodada"><div><b>🔔 Receber avisos no celular</b><div class="meta">Ative neste celular para ser avisado mesmo com o app fechado.</div></div><button class="btn" onclick="ativaPush()">Ativar</button></div>` : "";
-  const n = (TEC.pend || []).length;
+  const n = filaTecnico().length;
   const linha = n ? `<button class="btn" style="background:#dc2626;color:#fff;margin:0 0 10px" onclick="S.aba='manut';render();window.scrollTo(0,0)">🔧 ${n} bomba${n > 1 ? "s" : ""} para manutenção · ver lista</button>` : "";
   return aviso + linha;
 }
 /* tela própria: bombas para manutenção, uma linha cada, para ver em sequência */
 function viewManut(){
   if (!isAdmin()) return `<div class="card"><p class="meta">Só o administrador vê esta lista.</p></div>`;
-  const lista = TEC.pend || [];
+  const lista = filaTecnico();
   return `<div class="card"><h2>🔧 Bombas para manutenção</h2>
     <p class="meta">${lista.length ? lista.length + " pendente(s). Toque na bomba para abrir a área do técnico e registrar o que foi feito." : "Nenhuma bomba pendente."}</p>
     ${lista.map(p => { const ant = aferidaRecente(p.bomba, p.bico); return `<div onclick="S.aba='tecnico';render();window.scrollTo(0,0)" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #e2e8f0;font-size:14px;cursor:pointer">
