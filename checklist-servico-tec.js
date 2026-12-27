@@ -349,7 +349,7 @@ function fotoPar(cam, gal, cnt){
 function contaFotos(a, b, cnt){ const n = fotosDe(a, b).length; document.getElementById(cnt).textContent = n ? n + " foto(s) escolhida(s)" : "nenhuma foto escolhida"; }
 function fotosDe(a, b){ const e = id => document.getElementById(id); return [...(e(a) ? e(a).files : []), ...(e(b) ? e(b).files : [])]; }
 function viewAferCarros(){
-  garantirTec(); garantirPendAf();
+  garantirTec(); garantirPendAf(); garantirRels();   // relatórios carregados: a fila do técnico pinta os bicos fora do padrão
   const feitos = new Map((TEC.rod || []).map(e => [e.bomba + "|" + e.bico, e]));
   const aberta = LS.get(RODADA_KEY, null);
   const manPend = new Set(filaTecnico().map(p => p.bomba + "|" + p.bico));   // fora do padrão e ainda não arrumado
