@@ -304,6 +304,7 @@ function render(){
   document.getElementById("app").innerHTML = (S.msg ? `<div class="msg on">${esc(S.msg)}</div>` : "") + `<div id="avisoBox">${avisoBanner()}</div>` + corpo;
   S.msg = "";
   animaCartoes();
+  if (typeof preencheFotos === "function") preencheFotos();
 }
 /* cartões entram suavemente ao aparecer (igual aos outros sites) */
 let ioRv = null;
