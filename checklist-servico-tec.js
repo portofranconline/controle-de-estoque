@@ -342,7 +342,7 @@ function fotoPar(cam, gal, cnt){
 function contaFotos(a, b, cnt){ const n = fotosDe(a, b).length; document.getElementById(cnt).textContent = n ? n + " foto(s) escolhida(s)" : "nenhuma foto escolhida"; }
 function fotosDe(a, b){ const e = id => document.getElementById(id); return [...(e(a) ? e(a).files : []), ...(e(b) ? e(b).files : [])]; }
 function viewAferCarros(){
-  garantirTec();
+  garantirTec(); garantirPendAf();
   const feitos = new Map((TEC.rod || []).map(e => [e.bomba + "|" + e.bico, e]));
   const aberta = LS.get(RODADA_KEY, null);
   const tile = b => {
@@ -355,7 +355,7 @@ function viewAferCarros(){
   const grupo = (titulo, lista) => lista.length ? `<h3 class="grp">${titulo}</h3><div class="grade-bombas">${lista.map(tile).join("")}</div>` : "";
   const total = S.bombas.length, n = S.bombas.filter(b => feitos.has(b.nome + "|" + bicosDe(b)[0])).length, pct = total ? Math.round(n / total * 100) : 0;
   const man = (TEC.rod || []).filter(e => e.reparo).length;
-  return `<div class="card"><h2>📏 Aferição das bombas</h2>
+  return `${pendAfHTML()}<div class="card"><h2>📏 Aferição das bombas</h2>
     <div class="prog"><i style="width:${pct}%"></i></div>
     <p class="meta"><b>${n} de ${total}</b> bicos aferidos${aberta ? ` · <b>${man}</b> precisam de manutenção` : ""}. Toque no bico para aferir. Rápida e lenta são obrigatórias; a terceira só se precisar.</p>
     ${aberta ? `<button class="btn" onclick="finalizaRodada()">✅ Finalizar aferição e gerar relatório</button>` : ""}
@@ -1100,6 +1100,7 @@ async function salvaBombas(){
 function visitaAtual(){ if (!TEC.visita) TEC.visita = {dia: S.dia, tec: LS.get(K.nome, ""), itens: [], obs: ""}; return TEC.visita; }
 function viewTecnico(){
   garantirTec();
+  if (TEC.pend === null) carregaPend();
   if (TEC.visitaRel) return relatorioVisita();
   const V = visitaAtual();
   const marcado = (b, n) => V.itens.some(x => x.bomba === b.nome && x.bico === n);
@@ -1110,11 +1111,11 @@ function viewTecnico(){
   const prints = VEEDER_COMB.map(c => `<h3 style="margin:12px 0 0;font-size:16px">⛽ ${NOME_COMB[c]}</h3>`
     + linhaPend("v" + c + "I", "Início (antes de descarregar)", 0)
     + linhaPend("v" + c + "F", "Final (terminou de descarregar)", 0)).join("");
-  return `<div class="card"><h2>🛠️ Registrar visita do técnico</h2>
+  return `${pendTecHTML(V)}<div class="card"><h2>🛠️ Registrar visita do técnico</h2>
     <p class="meta">Registre cada bico mexido e o que foi feito, com fotos, prints do Veeder-Root e a assinatura do técnico. Ao salvar, sai o relatório da visita, que fica guardado.</p>
     <label class="f">Data<input type="date" class="inp" value="${V.dia || S.dia}" oninput="TEC.visita.dia=this.value"></label>
     <label class="f">Técnico<input class="inp" placeholder="Nome do técnico" value="${esc(V.tec)}" oninput="TEC.visita.tec=this.value"></label>
-    <label class="f">Bicos mexidos <span class="meta">(toque no bico para marcar; toque de novo para tirar)</span></label>
+    <label class="f">Outros bicos mexidos <span class="meta">(os da lista acima não precisam ser marcados aqui)</span></label>
     ${grade}
     ${V.itens.map((it, k) => `<div class="card"><b>${esc(it.bomba)} · Bico ${it.bico}</b>
       <label class="f">O que foi arrumado<textarea class="inp" rows="3" placeholder="Ex.: trocado o bloco, regulado o bico, apertado a mangueira" oninput="TEC.visita.itens[${k}].servico=this.value">${esc(it.servico)}</textarea></label>
@@ -1134,34 +1135,6 @@ function toggleBico(i, n){
   render();
 }
 function remVisita(k){ visitaAtual().itens.splice(k, 1); render(); }
-async function salvaManutencao(){
-  const V = visitaAtual(), tec = (V.tec || "").trim(), dia = V.dia || S.dia;
-  if (!tec) return toast("Digite o nome do técnico.");
-  if (!V.itens.length) return toast("Adicione pelo menos um bico mexido.");
-  if (V.itens.some(x => !(x.servico || "").trim())) return toast("Descreva o que foi feito em cada bico.");
-  if (!(TEC.form.ass || {}).tecnico) return toast("Falta a assinatura do técnico.");
-  try {
-    const hora = agora();
-    const fotos = []; for (const f of PEND.vis) fotos.push(await enviaFoto(f, "manutencao"));
-    const veeder = {};
-    for (const c of VEEDER_COMB) {
-      veeder[c] = {antes: [], depois: []};
-      for (const f of PEND["v" + c + "I"]) veeder[c].antes.push(await enviaFoto(f, "veeder"));
-      for (const f of PEND["v" + c + "F"]) veeder[c].depois.push(await enviaFoto(f, "veeder"));
-    }
-    const assinatura = TEC.form.ass.tecnico, obs = (V.obs || "").trim();
-    const linhas = V.itens.map(x => ({bomba: x.bomba, bico: x.bico, servico: x.servico.trim()}));
-    const rows = V.itens.map(x => ({id: uuid(), filial: S.filial, dia, hora_br: hora, tecnico: tec, bomba: x.bomba + " · Bico " + x.bico, servico: x.servico.trim(), fotos}));
-    await api("POST", "/rest/v1/sv_manutencoes", rows, {prefer: "return=minimal"});
-    const docId = uuid();
-    await api("POST", "/rest/v1/sv_afericoes", {id: docId, filial: S.filial, dia, nome: tec, obs: "visita do técnico", bombas: [{tipo: "visita", dia, hora, tecnico: tec, linhas, obs_geral: obs, fotos, veeder, assinatura}]}, {prefer: "return=minimal"});
-    const urls = {};
-    for (const p of [...fotos, ...VEEDER_COMB.flatMap(c => [...veeder[c].antes, ...veeder[c].depois])]) urls[p] = await urlFoto(p);
-    TEC.visitaRel = {id: docId, dia, hora, tec, linhas, obs, fotos, veeder, assinatura, urls};
-    TEC.visita = null; TEC.man = null; resetPend(); delete TEC.form.ass.tecnico;
-    render(); window.scrollTo(0, 0);
-  } catch (e) { toast("Não foi possível salvar: " + e.message); }
-}
 function relatorioVisita(){
   return `<div class="card"><h2>📋 Relatório da visita do técnico</h2>
     <p class="meta">Documento salvo no sistema. Baixe o PDF para anexar e guardar.</p>
@@ -1202,6 +1175,7 @@ async function avisaAdmin(bomba, bico, motivos, quem){
   const id = uuid();
   try {
     await api("POST", "/rest/v1/sv_avisos", {id, filial: S.filial, dia: S.dia, bomba, bico, motivos, quem}, {prefer: "return=minimal"});
+    try { await criaPendReparo(bomba, bico, motivos, quem); } catch (e) { toast("Pendência para o técnico não gravou: " + e.message); }
     toast("🚨 Administração avisada.");
     // manda o celular dos administradores (se não funcionar, o aviso continua na tela)
     fetch(AUTH.url + "/functions/v1/avisa-reparo", {method: "POST", headers: {apikey: AUTH.key, "Content-Type": "application/json", Authorization: "Bearer " + (await token())}, body: JSON.stringify({aviso_id: id})}).catch(() => {});
