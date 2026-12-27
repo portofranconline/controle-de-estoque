@@ -113,6 +113,7 @@ async function urlFoto(path){
 /* aferições da rodada aberta: cada bico salvo é uma linha em sv_afericoes com o id da rodada dentro de bombas */
 const filtroRodada = id => "&bombas=cs." + encodeURIComponent(JSON.stringify([{rodada: id}]));
 async function garantirTec(){
+  garantirFotos();
   if (TEC.afs === null) { TEC.afs = []; try { TEC.afs = await api("GET", "/rest/v1/sv_afericoes?select=*&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.desc&limit=200") || []; render(); } catch (e) { toast("Não consegui ler as aferições: " + e.message); } }
   TEC.rod = TEC.rod || [];
   if (!LS.get(RODADA_KEY, null) && !TEC.rodChecada) { TEC.rodChecada = true; try { const rid = await rodadaAbertaDoDia(); if (rid) { LS.set(RODADA_KEY, rid); TEC.rodLido = false; } } catch (e) {} }
@@ -249,10 +250,11 @@ function abreCamera(cb){
   liga();
 }
 /* fotos do fechamento ficam guardadas até salvar: chave = combustível (d/g) + início/final (I/F) */
-const PEND = {obs: [], vis: []};
+const PEND = {obs: [], vis: [], bfotos: [], bvaz: []};   // bfotos/bvaz: fotos da bomba aberta
 for (const c of VEEDER_COMB) { PEND[c + "I"] = []; PEND[c + "F"] = []; PEND["v" + c + "I"] = []; PEND["v" + c + "F"] = []; }
 const pk = (c, et) => c + (et === "antes" ? "I" : "F");
-function resetPend(){ for (const k in PEND) PEND[k] = []; }
+/* limpa a memória; as fotos guardadas no aparelho voltam (só somem depois de salvar no banco) */
+function resetPend(){ for (const k in PEND) if (!BICO_KEYS.includes(k)) PEND[k] = []; restauraPend().catch(() => {}); }
 /* miniatura pequena em dataURL (240 px): não some ao rolar a tela, como acontece com foto grande em blob no iPhone/iPad */
 /* fotos do relatório: quem não tem URL pronta busca depois de a tela montar (cache por caminho) */
 const URL_FOTO = new Map();
@@ -287,8 +289,8 @@ async function pintaPend(k){
   if (th.isConnected === false || PEND[k].length !== fotos.length) return;
   th.innerHTML = srcs.map((src, i) => `<div style="position:relative;width:84px;height:84px"><img src="${src}" alt="Foto ${i + 1}" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1"><button onclick="pendTira('${k}', ${i})" style="position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-weight:800;cursor:pointer">✕</button></div>`).join("");
 }
-function pendTira(k, i){ PEND[k].splice(i, 1); pintaPend(k); }
-function pendAdd(k, f){ PEND[k].push(f); pintaPend(k); }
+function pendTira(k, i){ const f = PEND[k][i]; PEND[k].splice(i, 1); if (f) fotoTira(f).catch(() => {}); pintaPend(k); }
+function pendAdd(k, f){ PEND[k].push(f); fotoGuarda(grupoPend(k), f).catch(() => toast("Não consegui guardar a foto neste aparelho. Não feche a tela.")); pintaPend(k); }
 function pendGaleria(k, input){ for (const f of input.files) pendAdd(k, f); input.value = ""; }
 function camPend(k){ abreCamera(f => pendAdd(k, f)); }
 function camVeeder(et, comb){ abreCamera(f => enviaVeederArquivos(et, comb, [f])); }
@@ -375,10 +377,11 @@ function avisoUmaAfericao(){
 function abreBico(i, n){
   if (TEC.bico !== undefined && TEC.pump !== null && TEC.pump !== undefined && (i !== TEC.pump || n !== TEC.bico) && avisoUmaAfericao()) return;
   TEC.pump = i; TEC.bico = n; TEC.rot = 1; TEC.form = {itens: {}, med: {}, rep: null, fotos: [], obs: "", ass: {}}; AS.frentista = null; AS.lider = null;
+  PEND.bfotos = []; PEND.bvaz = [];
   /* bico já aferido nesta rodada: mostra o que foi gravado (valores, itens, observação) já marcado */
   const b = S.bombas[i], ja = b && (TEC.rod || []).find(e => e.bomba === b.nome && e.bico === n);
   if (ja) TEC.form = prefillDe(ja, AF(), TEC.form);
-  S.aba = "bico"; render(); window.scrollTo(0, 0); }
+  S.aba = "bico"; render(); window.scrollTo(0, 0); restauraBico(); }
 function prefillDe(e, A, f){
   const idx = (arr, nome) => arr.findIndex(m => m.nome === nome);
   (e.tentativas || []).forEach(t => {
@@ -408,7 +411,7 @@ function passaBomba(d){
   const n = S.bombas.length; if (!n) return;
   const f = TEC.form || {};
   if (avisoUmaAfericao()) return;
-  if (Object.keys(f.med || {}).length || Object.keys(f.itens || {}).length || (f.fotos || []).length) return toast("Salve ou cancele este bico antes de trocar.");
+  if (Object.keys(f.med || {}).length || Object.keys(f.itens || {}).length || PEND.bfotos.length || PEND.bvaz.length) return toast("Salve ou cancele este bico antes de trocar.");
   const i = ((TEC.pump || 0) + d + n) % n; abreBico(i, bicosDe(S.bombas[i])[0]);
 }
 function quadroBomba(b, extra){
@@ -467,8 +470,7 @@ function vazCard(f, A){
   if (!vaz) return "";
   return `<div class="card" style="border:2px solid #dc2626"><h2>📸 Foto do vazamento (obrigatória)</h2>
     <p class="meta">Você marcou vazamento neste bico. A foto é obrigatória para salvar.</p>
-    <input type="file" accept="image/*" multiple class="inp" onchange="TEC.form.fotosVaz=[...this.files];this.nextElementSibling.textContent=this.files.length+' foto(s) escolhida(s)'">
-    <p class="meta">${(f.fotosVaz || []).length} foto(s) escolhida(s)</p></div>`;
+    ${linhaPend("bvaz", "Foto do vazamento", 0)}</div>`;
 }
 function viewBico(){
   const b = S.bombas[TEC.pump]; if (!b) return viewAferCarros();
@@ -486,6 +488,7 @@ function viewBico(){
     ? `<label class="f item2"><input type="checkbox" ${f.itens[i] === "nok" ? "checked" : ""} onchange="marcaItem(${i}, this.checked ? 'nok' : 'ok')"> <b>${esc(t.nome)}</b> (marque se houver)</label>`
     : `<div class="item2"><div class="nome">${esc(t.nome)}</div><div class="seg"><button class="${f.itens[i] === "ok" ? "on ok" : ""}" onclick="marcaItem(${i}, 'ok')">OK</button><button class="${f.itens[i] === "nok" ? "on nok" : ""}" onclick="marcaItem(${i}, 'nok')">Fora</button></div></div>`).join("");
   return `<div class="card">
+    <button class="btn sec" style="margin:0 0 10px;width:auto" onclick="abreAfericao()">◀ Voltar</button>
     ${ja ? `<div class="aviso-rev">Este bico já foi aferido nesta rodada. Os valores gravados estão marcados abaixo. Ao salvar, o novo registro substitui o anterior.</div>
     ${(ja.fotos || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${ja.fotos.map(p => `<img data-p="${p}" alt="" style="width:88px;height:66px;object-fit:cover;border-radius:8px">`).join("")}</div>` : ""}` : ""}
     <div class="bico-topo">${quadroBomba(b, 'class="holo-bico"')}
@@ -496,7 +499,7 @@ function viewBico(){
     <div class="card">${passo(5, "Quem aferiu")}<label class="f">Frentista (quem está fazendo)<input id="afNome" class="inp" value="${esc(LS.get(K.nome, ""))}"></label></div>
     <div class="card">${passo(5, "Observação e fotos (opcionais)")}
       <label class="f">Observação<textarea class="inp" rows="3" oninput="TEC.form.obs = this.value">${esc(f.obs)}</textarea></label>
-      <label class="f">Fotos (opcional)<input type="file" accept="image/*" multiple class="inp" onchange="TEC.form.fotos = [...this.files]"></label>
+      ${linhaPend("bfotos", "Fotos deste bico (opcional)", 0)}
       <button class="btn" onclick="salvaBico()">💾 Salvar este bico</button>
       <button class="btn sec" onclick="abreAfericao()">Voltar sem salvar</button></div>`;
 }
@@ -535,7 +538,7 @@ async function salvaBico(){
   if (!nome) return toast("Digite quem está fazendo.");
   const s = avaliaBico(f);
   if (s.faltam.length) return toast("Falta: " + s.faltam[0]);
-  if (A.itens.some((t, i) => /^vazamento/i.test(t.nome) && f.itens[i] === "nok") && !(f.fotosVaz || []).length) return toast("Vazamento marcado: tire a foto do vazamento.");
+  if (A.itens.some((t, i) => /^vazamento/i.test(t.nome) && f.itens[i] === "nok") && !PEND.bvaz.length) return toast("Vazamento marcado: tire a foto do vazamento.");
   LS.set(K.nome, nome);
   const medidas = A.medidas.map((m, k) => { const v = valorFinal(f, k); return {nome: m.nome, valor: v, aceitos: m.aceitos, aceito: m.aceitos.includes(v)}; });
   const tentativas = A.medidas.map((m, k) => ({nome: m.nome, valor: f.med[k], n: 1}))
@@ -543,10 +546,12 @@ async function salvaBico(){
   const itens = A.itens.map((t, i) => ({nome: t.nome, tipo: t.tipo, status: f.itens[i] || "ok"}));
   let rodada; try { rodada = await rodadaParaSalvar(); } catch (e) { return toast("Não consegui conferir a aferição aberta: " + e.message); }
   try {
-    const fotos = []; for (const x of (f.fotos || [])) fotos.push(await enviaFoto(x, "afericao"));
-    for (const x of (f.fotosVaz || [])) fotos.push(await enviaFoto(x, "afericao"));
+    const fotos = []; for (const x of PEND.bfotos) fotos.push(await enviaFoto(x, "afericao"));
+    for (const x of PEND.bvaz) fotos.push(await enviaFoto(x, "afericao"));
     const entrada = {bomba: b.nome, bico: TEC.bico, produto: prodBico(b), medidas, tentativas, itens, reparo: s.reparo, motivos: s.motivos, obs: (f.obs || "").trim(), fotos, rodada};
     await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "", bombas: [entrada]}, {prefer: "return=minimal"});
+    await fotosLimpaGrupos("bico:" + bicoChave() + ":");   // gravado no banco: as cópias do aparelho saem
+    PEND.bfotos = []; PEND.bvaz = [];
     if (s.reparo) avisaAdmin(b.nome, TEC.bico, s.motivos, nome);
     TEC.afs = null; TEC.rodLido = false; TEC.form = {}; S.aba = "afericao";
     toast(s.reparo ? `⚠️ Bico ${TEC.bico}: precisa de manutenção` : `✅ Bico ${TEC.bico}: OK`); render(); window.scrollTo(0, 0);
@@ -646,6 +651,7 @@ async function salvaFechamento(){
     for (const p of tanque) urls[p] = await urlFoto(p);
     for (const p of vTodos) urls[p] = await urlFoto(p);
     for (const p of fotosObs) urls[p] = await urlFoto(p);
+    await fotosLimpaGrupos("pend:"); resetPend();   // fechamento gravado: fotos do aparelho saem
     LS.del(RODADA_KEY); TEC.rod = []; TEC.rodN = 0; TEC.rodLido = false; TEC.afs = null; TEC.rels = null; TEC.relsOk = false; TEC.fech = null; TEC.form = {}; TEC.veederOk = false; TEC.veeder = []; TEC.reab = null; resetPend();
     TEC.resultado = {dia: S.dia, nome, nomes: {diesel: nomeD, gasolina: nomeG}, nomeLider: lider, lista: F.lista, urls, rodada: F.rodada, ass, tanque, veeder, obs: obsGeral, fotosObs, salvo: new Date().toISOString()};
     S.aba = "resultado"; render(); window.scrollTo(0, 0);
