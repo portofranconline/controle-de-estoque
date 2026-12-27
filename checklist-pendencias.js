@@ -29,7 +29,7 @@ function leiturasAtuais(){
   const ult = new Map();
   for (const x of TEC.rels || []) for (const e of (x.f.lista || [])) {
     const k = e.bomba + "|" + e.bico, dia = x.f.dia || "", prev = ult.get(k);
-    if (!prev || dia >= prev.dia) ult.set(k, {dia, e, quem: x.f.nome_frentista || ""});
+    if (!prev || dia >= prev.dia) ult.set(k, {dia, e, quem: x.f.nome_frentista || "", fotosObs: x.f.fotos_obs || [], obsGeral: x.f.obs_geral || ""});
   }
   return ult;
 }
