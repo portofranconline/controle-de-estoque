@@ -546,8 +546,8 @@ async function salvaBico(){
   const itens = A.itens.map((t, i) => ({nome: t.nome, tipo: t.tipo, status: f.itens[i] || "ok"}));
   let rodada; try { rodada = await rodadaParaSalvar(); } catch (e) { return toast("Não consegui conferir a aferição aberta: " + e.message); }
   try {
-    const fotos = []; for (const x of PEND.bfotos) fotos.push(await enviaFoto(x, "afericao"));
-    for (const x of PEND.bvaz) fotos.push(await enviaFoto(x, "afericao"));
+    const fotos = []; for (const x of PEND.bfotos) fotos.push(await caminhoFoto(x, "afericao"));
+    for (const x of PEND.bvaz) fotos.push(await caminhoFoto(x, "afericao"));
     const entrada = {bomba: b.nome, bico: TEC.bico, produto: prodBico(b), medidas, tentativas, itens, reparo: s.reparo, motivos: s.motivos, obs: (f.obs || "").trim(), fotos, rodada};
     await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "", bombas: [entrada]}, {prefer: "return=minimal"});
     await fotosLimpaGrupos("bico:" + bicoChave() + ":");   // gravado no banco: as cópias do aparelho saem
@@ -637,11 +637,11 @@ async function salvaFechamento(){
     const veeder = {};
     for (const c of [...FUEL, ...CARRY]) {
       veeder[c] = {antes: vDe(c, "antes"), depois: vDe(c, "depois")};
-      for (const et of ["antes", "depois"]) for (const f of (PEND[pk(c, et)] || [])) veeder[c][et].push(await enviaFoto(f, "veeder"));
+      for (const et of ["antes", "depois"]) for (const f of (PEND[pk(c, et)] || [])) veeder[c][et].push(await caminhoFoto(f, "veeder"));
     }
     const vTodos = [...FUEL, ...CARRY].flatMap(c => [...veeder[c].antes, ...veeder[c].depois]);
     const obsGeral = (document.getElementById("fObs").value || "").trim();
-    const fotosObs = [...((TEC.reab || {}).fotos_obs || [])]; for (const f of PEND.obs) fotosObs.push(await enviaFoto(f, "obs"));
+    const fotosObs = [...((TEC.reab || {}).fotos_obs || [])]; for (const f of PEND.obs) fotosObs.push(await caminhoFoto(f, "obs"));
     const ass = {diesel: TEC.form.ass.diesel, gasolina: TEC.form.ass.gasolina, lider: TEC.form.ass.lider};
     const fech = {tipo: "fechamento", rodada: F.rodada, dia: S.dia, nome_frentista: nome, nomes: {diesel: nomeD, gasolina: nomeG}, nome_lider: lider, assinaturas: ass, fotos_tanque: tanque, lista: F.lista, veeder, obs_geral: obsGeral, fotos_obs: fotosObs};
     await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "fechamento", bombas: [fech]}, {prefer: "return=minimal"});
