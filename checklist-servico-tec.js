@@ -352,10 +352,13 @@ function viewAferCarros(){
   garantirTec(); garantirPendAf();
   const feitos = new Map((TEC.rod || []).map(e => [e.bomba + "|" + e.bico, e]));
   const aberta = LS.get(RODADA_KEY, null);
+  const manPend = new Set(filaTecnico().map(p => p.bomba + "|" + p.bico));   // fora do padrão e ainda não arrumado
   const tile = b => {
     const id = bicosDe(b)[0], e = feitos.get(b.nome + "|" + id);
     const ant = !e ? aferidaRecente(b.nome, id) : null;
-    const st = e ? (e.reparo ? "man" : "ok") : (ant ? "ok" : "pend"), lbl = e ? (e.reparo ? "⚠️ Manutenção" : "✅ Dentro do padrão") : (ant ? "✅ Aferida em " + dataBr(ant) : "Pendente");
+    const mp = !e && manPend.has(b.nome + "|" + id);
+    const st = e ? (e.reparo ? "man" : "ok") : mp ? "man" : (ant ? "ok" : "pend");
+    const lbl = e ? (e.reparo ? "⚠️ Manutenção" : "✅ Dentro do padrão") : mp ? "⚠️ Fora do padrão · manutenção pendente" : (ant ? "✅ Aferida em " + dataBr(ant) : "Pendente");
     return `<div class="bomba-tile st-${st}" role="button" tabindex="0" onclick="${!e && ant ? `abreAntAfer('${esc(b.nome)}', ${id})` : `abreBico(${S.bombas.indexOf(b)}, ${id})`}">
       <div class="bt-top"><b>Bico ${pad(numBomba(b))}</b>${e ? `<button class="bt-x" title="Excluir desta aferição" onclick="event.stopPropagation();excluiBico('${esc(b.nome)}', ${id})">✕</button>` : ""}</div>
       <span class="bt-prod">${esc(prodBico(b))}</span><em>${lbl}</em></div>`;
@@ -1355,9 +1358,9 @@ function itensManutencao(){
   return filaTecnico().map(p => {
     const u = ult.get(p.bomba + "|" + p.bico), e = u ? u.e : {};
     const vaz = (e.itens || []).some(t => /^vazamento/i.test(t.nome) && t.status === "nok");
-    /* fotos: as do bico + as da observação da aferição em que a bomba foi marcada */
+    /* fotos: só as da observação da aferição em que a bomba foi marcada (não as fotos do bico) */
     return {bomba: p.bomba, bico: p.bico, produto: e.produto || "", desde: p.dia || (u && u.dia) || "", quem: (u && u.quem) || p.quem || "",
-      motivos: (p.motivos && p.motivos.length) ? p.motivos : (e.motivos || []), obs: e.obs || (u && u.obsGeral) || "", fotos: [...(e.fotos || []), ...((u && u.fotosObs) || [])],
+      motivos: (p.motivos && p.motivos.length) ? p.motivos : (e.motivos || []), obs: e.obs || (u && u.obsGeral) || "", fotos: (u && u.fotosObs) || [],
       vazamento: vaz, ultima_visita: p.ultima_visita || "", pendente: !!p.ultima_visita};
   });
 }
@@ -1392,11 +1395,10 @@ async function baixaVisitaPdf(id){
 function solicHTML(R){
   const im = p => `<img data-p="${p}" src="${(R.urls || {})[p] || ""}" alt="">`;
   const filial = (S.perfil || {}).nome_filial || "";
-  const linhas = R.lista.map(l => `<tr><td class="bico">${esc(l.bomba)} · Bico ${pad(l.bico)}<div>${esc(l.produto)}</div></td>
+  const linhas = R.lista.map(l => `<tr><td class="bico">${esc(l.bomba)} · Bico ${pad(l.bico)}<div>${esc(l.produto)}</div><div>${dataBr(l.desde)} ${esc(l.quem)}</div></td>
     <td style="text-align:left">${esc((l.motivos || []).join(" · "))}</td>
     <td>${l.vazamento ? '<span class="pill fora">SIM</span>' : '<span class="pill ok">NÃO</span>'}</td>
     <td style="text-align:left">${esc(l.obs || "—")}</td>
-    <td>${dataBr(l.desde)}<div>${esc(l.quem)}</div></td>
     <td style="text-align:left">${l.pendente ? "Ficou pendente: " + esc(l.ultima_visita) : "Aguardando visita"}</td></tr>`).join("");
   const fotos = R.lista.filter(l => (l.fotos || []).length).map(l => `<p><b>${esc(l.bomba)} · Bico ${pad(l.bico)}</b></p><div class="tgrid">${l.fotos.map(im).join("")}</div>`).join("");
   return `<style>${FOLHA_CSS}</style><div class="folha">
@@ -1404,7 +1406,7 @@ function solicHTML(R){
       <td class="tit">SOLICITAÇÃO DE MANUTENÇÃO DAS BOMBAS<span>Posto Aldo · ${esc(filial)}</span></td>
       <td class="cod">PEDIDO AO TÉCNICO<span>${R.lista.length} bomba(s)</span></td></tr></table>
     <div class="info"><span><b>UNIDADE:</b> ${esc(filial)}</span><span><b>CÓDIGO DA FILIAL:</b> ${esc(S.filial || "")}</span><span><b>EMITIDO EM:</b> ${esc(dataHora(new Date().toISOString()))}</span></div>
-    <table class="grade"><tr><th>BOMBA / BICO</th><th>MOTIVO</th><th>VAZAMENTO</th><th>OBSERVAÇÃO</th><th>DESDE</th><th>SITUAÇÃO</th></tr>${linhas || '<tr><td colspan="6">Nenhuma bomba para manutenção.</td></tr>'}</table>
+    <table class="grade"><tr><th>BOMBA / BICO</th><th>MOTIVO</th><th>VAZAMENTO</th><th>OBSERVAÇÃO</th><th>SITUAÇÃO</th></tr>${linhas || '<tr><td colspan="5">Nenhuma bomba para manutenção.</td></tr>'}</table>
     ${fotos ? `<div class="tanque"><b>Fotos das observações</b>${fotos}</div>` : ""}
   </div>`;
 }
