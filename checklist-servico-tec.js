@@ -590,8 +590,9 @@ function viewFechar(){
   TEC.form = TEC.form || {};
   if (RB && !TEC.form.ass) TEC.form.ass = {...(RB.assinaturas || {})};
   if (RB && TEC.obsTxt === undefined) TEC.obsTxt = RB.obs_geral || "";
-  const nomeIni = k => RB && RB.nomes ? (RB.nomes[k] || "") : LS.get(K.nome, "");
-  const liderIni = RB ? (RB.nome_lider || "") : LS.get(LIDER_KEY, "");
+  const nomeIni = k => (TEC.fechRasc && TEC.fechRasc.nomes[k]) || (RB && RB.nomes ? (RB.nomes[k] || "") : LS.get(K.nome, ""));
+  const liderIni = (TEC.fechRasc && TEC.fechRasc.lider) || (RB ? (RB.nome_lider || "") : LS.get(LIDER_KEY, ""));
+  restauraRascunhoTela("fechar").catch(() => {});
   const folha = '<div id="previaRel">' + previaFech() + '</div>';
   return `<div class="card"><h2>Fechamento da aferição</h2>
     <p class="meta">Confira o relatório, assine e anexe os prints do Veeder-Root (início e final de cada combustível).</p>${folha}</div>
@@ -646,6 +647,7 @@ async function salvaFechamento(){
     const fech = {tipo: "fechamento", rodada: F.rodada, dia: S.dia, nome_frentista: nome, nomes: {diesel: nomeD, gasolina: nomeG}, nome_lider: lider, assinaturas: ass, fotos_tanque: tanque, lista: F.lista, veeder, obs_geral: obsGeral, fotos_obs: fotosObs};
     await api("POST", "/rest/v1/sv_afericoes", {id: uuid(), filial: S.filial, dia: S.dia, nome, obs: "fechamento", bombas: [fech]}, {prefer: "return=minimal"});
     await api("POST", "/rest/v1/sv_marcacoes", {id: uuid(), filial: S.filial, dia: S.dia, item_id: "afericao", acao: "feito", nome, hora_br: agora()}, {prefer: "return=minimal"});
+    await encerraRascunhoTela("fechar").catch(() => {});   // fechamento gravado: rascunho encerrado
     const urls = {};
     for (const e of F.lista) for (const p of (e.fotos || [])) urls[p] = await urlFoto(p);
     for (const p of tanque) urls[p] = await urlFoto(p);
@@ -1121,7 +1123,7 @@ async function salvaBombas(){
 /* ---------- visitas do técnico (vira documento salvo: itens, observação, fotos, prints do Veeder-Root e assinatura) ---------- */
 function visitaAtual(){ if (!TEC.visita) TEC.visita = {dia: S.dia, tec: LS.get(K.nome, ""), itens: [], obs: ""}; return TEC.visita; }
 function viewTecnico(){
-  garantirTec();
+  garantirTec(); restauraRascunhoTela("visita").catch(() => {});
   if (TEC.pend === null) carregaPend();
   garantirPendAf(); iniciaSync(false);
   if (TEC.visitaRel) return relatorioVisita();
