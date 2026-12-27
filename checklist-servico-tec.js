@@ -666,8 +666,9 @@ async function garantirRels(force){
   try {
     /* uma leitura só: fechamentos, bicos de aferições em aberto e apagadas (apagar = registro novo, nada some do banco) */
     const regs = await api("GET", "/rest/v1/sv_afericoes?select=id,criado_em,dia,nome,bombas&filial=eq." + encodeURIComponent(S.filial) + "&order=criado_em.asc&limit=1000") || [];
-    const apagadas = new Set(), fech = new Map(), grupos = new Map(), veed = new Map();
+    const apagadas = new Set(), fech = new Map(), grupos = new Map(), veed = new Map(), visitas = [];
     for (const r of regs) for (const e of (r.bombas || [])) {
+      if (e.tipo === "visita") { visitas.push({id: r.id, criado: r.criado_em, v: e}); continue; }
       const rid = e.rodada; if (!rid) continue;
       if (e.tipo === "apagada") { apagadas.add(rid); continue; }
       if (e.tipo === "fechamento") { fech.set(rid, {id: r.id, criado: r.criado_em, f: e}); continue; }
@@ -679,6 +680,7 @@ async function garantirRels(force){
       if (e.excluido) grupos.get(rid).mapa.delete(k); else grupos.get(rid).mapa.set(k, e);
     }
     TEC.rels = [...fech.values()].filter(x => !apagadas.has(x.f.rodada)).map(x => ({...x, veed: veed.get(x.f.rodada) || []}));
+    TEC.visitas = visitas.sort((a, b) => a.criado < b.criado ? 1 : -1);
     TEC.abertas = [...grupos].filter(([rid]) => !fech.has(rid) && !apagadas.has(rid))
       .map(([rid, g]) => ({rodada: rid, dia: g.dia, nome: g.nome, lista: [...g.mapa.values()].sort((a, b) => a.bico - b.bico)}))
       .filter(a => a.lista.length);
@@ -717,6 +719,7 @@ function domingoDa(iso){
 function viewRelatorios(){
   garantirRels();
   if (!TEC.relsOk || !TEC.rels) return `<div class="card"><p class="meta">Carregando relatórios…</p></div>`;
+  const topo = blocosManutencao();
   const abertas = TEC.abertas || [];
   const blocoAberto = abertas.length ? `<div class="card"><h2>⏳ Aferições em aberto</h2>
     <p class="meta">Bicos já salvos, mas a aferição ainda não foi finalizada. Ela vira relatório ao tocar em Finalizar.</p>
@@ -724,7 +727,7 @@ function viewRelatorios(){
       <div class="meta">${a.lista.map(e => "Bico " + pad(e.bico) + " (" + esc(e.bomba) + ")" + (e.reparo ? " ⚠️" : "")).join(" · ")}</div></div>
       <button class="t" onclick="event.stopPropagation();continuaRodada('${a.rodada}')">Continuar</button>
       <button class="t" onclick="event.stopPropagation();apagaRodada('${a.rodada}', true)">🗑️ Apagar</button></div>`).join("")}</div>` : "";
-  if (!TEC.rels.length) return `${blocoAberto}<div class="card"><h2>📚 Relatórios gerais</h2><p class="meta">Nenhum relatório finalizado ainda. Ao finalizar uma aferição, ela aparece aqui.</p></div>`;
+  if (!TEC.rels.length) return `${topo}${blocoAberto}<div class="card"><h2>📚 Relatórios gerais</h2><p class="meta">Nenhum relatório finalizado ainda. Ao finalizar uma aferição, ela aparece aqui.</p></div>`;
   const semanas = new Map();
   for (const x of TEC.rels) { const dom = domingoDa(x.f.dia); if (!semanas.has(dom)) semanas.set(dom, []); semanas.get(dom).push(x); }
   const ordem = [...semanas.keys()].sort().reverse();
@@ -733,7 +736,7 @@ function viewRelatorios(){
       <div class="meta">${esc(f.nome_frentista)} · líder ${esc(f.nome_lider)} · ${f.lista.length} bicos · ${ruins ? "⚠️ " + ruins + " para manutenção" : "✅ tudo OK"}</div></div>
       <button class="t" onclick="abreRelatorio('${x.id}')">Abrir</button>
       <button class="t" onclick="event.stopPropagation();apagaRodada('${f.rodada}', false)">🗑️</button></div>`; };
-  return `${blocoAberto}<div class="card"><h2>📚 Relatórios gerais</h2>
+  return `${topo}${blocoAberto}<div class="card"><h2>📚 Relatórios gerais</h2>
     <p class="meta">Aferições finalizadas, agrupadas por semana (começa no domingo).</p></div>
     ${ordem.map(dom => { const lista = semanas.get(dom).sort((a, b) => a.f.dia < b.f.dia ? 1 : -1);
       const ruins = lista.reduce((n, x) => n + x.f.lista.filter(e => e.reparo).length, 0);
@@ -797,7 +800,7 @@ function semConteudo(cv){
 }
 /* PDF A4 deitado: a folha é desenhada numa tela visível (sobreposição), vira imagem e é dividida em páginas */
 async function baixarRelatorio(kind){
-  const R = kind === "visita" ? TEC.visitaRel : TEC.resultado; if (!R) return;
+  const R = kind === "visita" ? TEC.visitaRel : kind === "solic" ? TEC.solic : TEC.resultado; if (!R) return;
   const ov = document.createElement("div");
   ov.style.cssText = "position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto;padding:8px";
   ov.innerHTML = '<p style="font-family:Arial;font-weight:700;margin:6px 0">Gerando o PDF… aguarde</p><div id="pdfbox"></div>';
@@ -834,7 +837,7 @@ async function baixarRelatorio(kind){
 #pdfbox .reg{margin:2px 0;font-size:9px}
 #pdfbox .tgrid{gap:3px;margin-top:2px}
 #pdfbox .tgrid img{width:56px!important;height:42px!important;border-radius:2px}` + "</style>");
-    box.innerHTML = kind === "visita" ? visitaHTML({...R, urls}) : folhaHTML({...R, urls}) + (ruins.length ? `<div style="margin-top:14px"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls})}</div>` : "");
+    box.innerHTML = kind === "visita" ? visitaHTML({...R, urls}) : kind === "solic" ? solicHTML({...R, urls}) : folhaHTML({...R, urls}) + (ruins.length ? `<div style="margin-top:14px"><h2>Bicos para manutenção · fotos</h2>${laudoCorpo({lista: ruins, urls})}</div>` : "");
     await new Promise(r => setTimeout(r, 400));
     const cv = await window.html2canvas(box, {scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false});
     if (semConteudo(cv)) throw new Error("o PDF saiu em branco, tente de novo");
@@ -847,7 +850,7 @@ async function baixarRelatorio(kind){
       if (pg > 0) pdf.addPage("a4", "portrait");
       pdf.addImage(sl.toDataURL("image/jpeg", 0.92), "JPEG", 8, 8, W, h / pxMm);
     }
-    const nome = kind === "visita" ? `visita-tecnico-${S.filial || "filial"}-${R.dia}.pdf` : `afericao-${S.filial || "filial"}-${R.dia}.pdf`;
+    const nome = kind === "visita" ? `manutencao-visita-${S.filial || "filial"}-${R.dia}.pdf` : kind === "solic" ? `solicitacao-manutencao-${S.filial || "filial"}-${R.dia}.pdf` : `afericao-${S.filial || "filial"}-${R.dia}.pdf`;
     const arq = new File([pdf.output("blob")], nome, {type: "application/pdf"});
     ov.remove();
     if (navigator.canShare && navigator.canShare({files: [arq]})) {
@@ -1140,6 +1143,7 @@ function viewTecnico(){
     <p class="meta">Registre cada bico mexido e o que foi feito, com fotos, prints do Veeder-Root e a assinatura do técnico. Ao salvar, sai o relatório da visita, que fica guardado.</p>
     <label class="f">Data<input type="date" class="inp" value="${V.dia || S.dia}" oninput="TEC.visita.dia=this.value"></label>
     <label class="f">Técnico<input class="inp" placeholder="Nome do técnico" value="${esc(V.tec)}" oninput="TEC.visita.tec=this.value"></label>
+    <label class="f">Líder que acompanhou<select class="inp" onchange="TEC.visita.lider=this.value"><option value="">Escolha…</option>${LIDERES.map(n => `<option value="${esc(n)}" ${n === V.lider ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
     <label class="f">Outros bicos mexidos <span class="meta">(os da lista acima não precisam ser marcados aqui)</span></label>
     ${grade}
     ${V.itens.map((it, k) => `<div class="card"><b>${esc(it.bomba)} · Bico ${it.bico}</b>
@@ -1148,7 +1152,7 @@ function viewTecnico(){
     <label class="f">Observação geral<textarea class="inp" rows="3" placeholder="Observação da visita (se não teve nada, deixe em branco)" oninput="TEC.visita.obs=this.value">${esc(V.obs || "")}</textarea></label>
     <div class="card"><h2>📷 Fotos do que foi feito</h2>${linhaPend("vis", "Fotos (se tiver)", 0)}</div>
     <div class="card"><h2>🧾 Prints do Veeder-Root</h2><p class="meta">Início e final de cada combustível, se a visita mexeu no tanque.</p>${prints}</div>
-    <div class="card"><h2>✍️ Assinatura do técnico</h2>${assinaturaBox("tecnico", "Assinatura do técnico")}</div>
+    <div class="card"><h2>✍️ Assinaturas</h2><div class="ass-row">${assinaturaBox("tecnico", "Assinatura do técnico")}${assinaturaBox("liderVis", "Assinatura do líder")}</div></div>
     <button class="btn" onclick="salvaManutencao()">💾 Salvar visita e gerar relatório</button></div>
   <div class="card"><h2>Histórico de visitas</h2>
     ${TEC.man === null ? "<p class=\"meta\">Carregando…</p>" : TEC.man.length ? TEC.man.map(m => `<div class="reg"><b>${esc(m.dia)} ${esc(m.hora_br || "")}</b> · ${esc(m.tecnico)} · ${esc(m.bomba)}<div>${esc(m.servico)}</div></div>`).join("") : '<p class="meta">Nenhuma visita registrada.</p>'}</div>`;
@@ -1182,13 +1186,13 @@ function visitaHTML(R){
   return `<style>${FOLHA_CSS}</style><div class="folha">
     <table class="cab"><tr>
       <td style="width:18%"><img src="logo-aldo.png" alt="Posto Aldo"></td>
-      <td class="tit">RELATÓRIO DA VISITA DO TÉCNICO<span>Posto Aldo · ${esc(filial)}</span></td>
+      <td class="tit">MANUTENÇÃO DAS BOMBAS<span>Relatório da visita do técnico</span><span>Posto Aldo · ${esc(filial)}</span></td>
       <td class="cod">VISITA TÉCNICA<span>Nº ${esc(String(R.id || "").slice(0, 6).toUpperCase())}</span></td></tr></table>
     <div class="info"><span><b>UNIDADE:</b> ${esc(filial)}</span><span><b>CÓDIGO DA FILIAL:</b> ${esc(S.filial || "")}</span><span><b>DATA DA VISITA:</b> ${dataBr(R.dia)}</span><span><b>HORA:</b> ${esc(R.hora || "")}</span><span><b>TÉCNICO:</b> ${esc(R.tec || "")}</span></div>
     <table class="grade"><tr><th>BOMBA / BICO</th><th>O QUE FOI FEITO</th></tr>${R.linhas.map(l => `<tr><td class="bico">${esc(l.bomba)} · Bico ${pad(l.bico)}</td><td style="text-align:left">${esc(l.servico)}</td></tr>`).join("")}</table>
     <div class="tanque"><b>Observação geral</b><p>${R.obs ? esc(R.obs) : "nenhuma"}</p>${(R.fotos || []).length ? `<div class="tgrid">${R.fotos.map(im).join("")}</div>` : ""}</div>
     ${blocos ? `<div class="tanque"><b>Prints do Veeder-Root</b>${blocos}</div>` : ""}
-    <table class="rodape"><tr>${sig(R.assinatura, R.tec, "Técnico")}${sig(null, "", "Responsável do posto")}</tr></table>
+    <table class="rodape"><tr>${sig(R.assinatura, R.tec, "Técnico")}${sig(R.assinatura_lider, R.lider, "Líder do posto")}</tr></table>
   </div>`;
 }
 
@@ -1337,4 +1341,64 @@ async function alteraRelatorio(rid){
     TEC.relsOk = false; TEC.reab = x ? x.f : null; TEC.form = {...(TEC.form || {}), ass: {...((x && x.f.assinaturas) || {})}}; TEC.obsTxt = undefined;
     continuaRodada(rid); await carregaVeeder(true); render();
   } catch (e) { toast("Não foi possível reabrir: " + e.message); }
+}
+
+/* ---------- manutenção: pedido ao técnico (PDF) e visitas já feitas ---------- */
+/* bombas da fila com o que foi visto na aferição: motivo, observação, vazamento e fotos */
+function itensManutencao(){
+  const ult = leiturasAtuais();
+  return filaTecnico().map(p => {
+    const u = ult.get(p.bomba + "|" + p.bico), e = u ? u.e : {};
+    const vaz = (e.itens || []).some(t => /^vazamento/i.test(t.nome) && t.status === "nok");
+    return {bomba: p.bomba, bico: p.bico, produto: e.produto || "", desde: p.dia || (u && u.dia) || "", quem: (u && u.quem) || p.quem || "",
+      motivos: (p.motivos && p.motivos.length) ? p.motivos : (e.motivos || []), obs: e.obs || "", fotos: e.fotos || [],
+      vazamento: vaz, ultima_visita: p.ultima_visita || "", pendente: !!p.ultima_visita};
+  });
+}
+function blocosManutencao(){
+  const lista = itensManutencao();
+  const solic = `<div class="card" style="border:2px solid #dc2626"><h2>🔧 Manutenção das bombas</h2>
+    <p class="meta">${lista.length ? lista.length + " bomba(s) para o técnico arrumar. O PDF traz o motivo, a observação, se tem vazamento e as fotos." : "Nenhuma bomba para manutenção."}</p>
+    ${lista.length ? `<button class="btn" onclick="baixarSolicitacao()">⬇️ Baixar PDF da solicitação</button>` : ""}</div>`;
+  const feitas = (TEC.visitas || []).length ? `<div class="card"><h2>🧾 Manutenções já feitas</h2>
+    ${TEC.visitas.map(x => `<div class="item" style="display:flex;align-items:center;gap:10px"><div class="nome"><b>${dataBr(x.v.dia)} ${esc(x.v.hora || "")}</b> · ${esc(x.v.tecnico || "")}
+      <div class="meta">${(x.v.linhas || []).length} bico(s) · líder ${esc(x.v.lider || "—")}</div></div>
+      <button class="t" onclick="baixaVisitaPdf('${x.id}')">⬇️ PDF</button></div>`).join("")}</div>` : "";
+  return solic + feitas;
+}
+async function baixarSolicitacao(){
+  const lista = itensManutencao(); if (!lista.length) return toast("Nenhuma bomba para manutenção.");
+  const urls = {};
+  try { for (const l of lista) for (const p of l.fotos) urls[p] = await urlFoto(p); } catch (e) { toast("Algumas fotos não carregaram: " + e.message); }
+  TEC.solic = {dia: S.dia, lista, urls};
+  baixarRelatorio("solic");
+}
+/* PDF de uma visita já salva (mesmo documento que sai ao finalizar) */
+async function baixaVisitaPdf(id){
+  const x = (TEC.visitas || []).find(v => v.id === id); if (!x) return;
+  const e = x.v, urls = {}, ve = e.veeder || {};
+  const todas = [...(e.fotos || []), ...VEEDER_COMB.flatMap(c => [...((ve[c] || {}).antes || []), ...((ve[c] || {}).depois || [])])];
+  try { for (const p of todas) urls[p] = await urlFoto(p); } catch (err) { toast("Algumas fotos não carregaram: " + err.message); }
+  TEC.visitaRel = {id, dia: e.dia, hora: e.hora, tec: e.tecnico, linhas: e.linhas || [], obs: e.obs_geral || "", fotos: e.fotos || [], veeder: ve, assinatura: e.assinatura, lider: e.lider, assinatura_lider: e.assinatura_lider, urls};
+  baixarRelatorio("visita");
+}
+/* documento da solicitação: bombas, motivo, observação, vazamento e fotos */
+function solicHTML(R){
+  const im = p => `<img data-p="${p}" src="${(R.urls || {})[p] || ""}" alt="">`;
+  const filial = (S.perfil || {}).nome_filial || "";
+  const linhas = R.lista.map(l => `<tr><td class="bico">${esc(l.bomba)} · Bico ${pad(l.bico)}<div>${esc(l.produto)}</div></td>
+    <td style="text-align:left">${esc((l.motivos || []).join(" · "))}</td>
+    <td>${l.vazamento ? '<span class="pill fora">SIM</span>' : '<span class="pill ok">NÃO</span>'}</td>
+    <td style="text-align:left">${esc(l.obs || "—")}</td>
+    <td>${dataBr(l.desde)}<div>${esc(l.quem)}</div></td>
+    <td style="text-align:left">${l.pendente ? "Ficou pendente: " + esc(l.ultima_visita) : "Aguardando visita"}</td></tr>`).join("");
+  const fotos = R.lista.filter(l => (l.fotos || []).length).map(l => `<p><b>${esc(l.bomba)} · Bico ${pad(l.bico)}</b></p><div class="tgrid">${l.fotos.map(im).join("")}</div>`).join("");
+  return `<style>${FOLHA_CSS}</style><div class="folha">
+    <table class="cab"><tr><td style="width:18%"><img src="logo-aldo.png" alt="Posto Aldo"></td>
+      <td class="tit">SOLICITAÇÃO DE MANUTENÇÃO DAS BOMBAS<span>Posto Aldo · ${esc(filial)}</span></td>
+      <td class="cod">PEDIDO AO TÉCNICO<span>${R.lista.length} bomba(s)</span></td></tr></table>
+    <div class="info"><span><b>UNIDADE:</b> ${esc(filial)}</span><span><b>CÓDIGO DA FILIAL:</b> ${esc(S.filial || "")}</span><span><b>EMITIDO EM:</b> ${esc(dataHora(new Date().toISOString()))}</span></div>
+    <table class="grade"><tr><th>BOMBA / BICO</th><th>MOTIVO</th><th>VAZAMENTO</th><th>OBSERVAÇÃO</th><th>DESDE</th><th>SITUAÇÃO</th></tr>${linhas || '<tr><td colspan="6">Nenhuma bomba para manutenção.</td></tr>'}</table>
+    ${fotos ? `<div class="tanque"><b>Fotos das observações</b>${fotos}</div>` : ""}
+  </div>`;
 }
